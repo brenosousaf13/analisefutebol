@@ -132,7 +132,7 @@ Types are defined in [src/types/](src/types/).
 | (removida) | `/nova-analise` | Redireciona para `/`: a análise livre nasce na Home (botão "+"). `CreateAnalysis.tsx` ficou sem uso |
 | `Campinho` | `/campinho` | Placeholder — a definir |
 | `MyAnalyses` | `/biblioteca` | User's analysis dashboard |
-| `ViewAnalysis` | `/ver-analise/:id` | Visualização somente leitura de uma análise |
+| (removida) | `/ver-analise/:id` | Redireciona para o editor da análise (`/analysis-complete/saved/:id`) |
 | `Analysis` | `/analise`, `/analise/:id`, `/analysis/saved/:id` | Main editor (tactical field + sidebar) |
 | `FullAnalysisPage` | `/analysis-complete/saved/:id` | Full analysis editor (main use) |
 | `SharedAnalysis` | `/s/:token` | Public shared view |
@@ -291,39 +291,10 @@ jogo hoje." e sugere "Criar partida".
 intervalo do plano, a lista de competições, a busca de times, o elenco como reservas, as temporadas por campeonato, os jogos de um time (busca oculta), a temporada na Biblioteca e as regras antigas da agenda. Layout e interação foram conferidos no Edge
 headless (CDP) com a Home real — veja "Verifique mudança visual com screenshot".
 
-### Tela de visualização (`ViewAnalysis`)
+### Tela de visualização (removida em 11/2026)
 
-Somente leitura. Aberta pelo "Abrir" da Home; a edição fica atrás do botão de
-lápis do próprio cabeçalho, que leva para `FullAnalysisPage`.
-
-- **Cabeçalho**: campeonato e data ladeiam o confronto numa grade
-  `1fr / auto / 1fr`, a 10% da própria coluna — o placar fica centralizado e os
-  dois não ficam colados nas pontas.
-- **Campeonato e placar são os reais da API-Football**, buscados por
-  `getFixturesByIds([matchId])` (mesma chamada e mesmo cache de 6h da Home). Sem
-  `fixture_id`, ou se a chamada falhar, cai no que está salvo no banco.
-- **A caixa do campo é a mesma da tela de edição**: `aspect-ratio: 105/68` com
-  `w-full`, orientação horizontal no desktop e vertical abaixo de `lg`
-  (`useIsMobile`). ⚠️ A orientação vertical dentro de uma caixa sem altura
-  definida mede **zero** — foi assim que o campo sumiu da tela uma vez.
-- **Abas de cena** usam o próprio `AnalysisTabs` em `readOnly`, renderizadas
-  **fora** do `TacticalField` (por `tabsSlot` elas ligam um `pt-12` que come a
-  altura). Só aparecem quando a análise tem mais de um board. A cena ativa troca
-  jogadores, setas, retângulos e bola — `AnalysisBoard` e a raiz de
-  `AnalysisData` expõem os mesmos campos, então não há conversão no meio.
-- **Posse de bola** usa a mesma semântica do editor (`FullAnalysisMode`): quem tem
-  a posse aparece na fase ofensiva e o adversário na defensiva. O switcher
-  também escolhe **qual anotação aparece** — só a do time com a posse, com a
-  largura exata do campo (os dois são irmãos `w-full` na coluna central).
-- **Indicadores de anotação, gol e assistência vivem só na lista lateral.** O
-  marcador do jogador em campo não tem nenhum indicativo — nem aqui nem no
-  editor (a decisão está no próprio `TacticalField`).
-- Gols e assistências vêm de `events` com `type: 'goal'`, associados ao elenco
-  **por nome** (`nameKey` em [src/utils/playerTally.ts](src/utils/playerTally.ts)) —
-  `MatchEvent` guarda `player_name`/`secondary_player_name`, não ids. Jogador
-  renomeado depois do evento deixa de casar.
-- O download usa `html2canvas` em import dinâmico (chunk próprio de ~200 kB) e
-  captura **a fase visível no momento**, não as duas.
+`ViewAnalysis` foi apagada. `/ver-analise/:id` redireciona para o editor da mesma análise
+(`/analysis-complete/saved/:id`), para links antigos não caírem na Home. A leitura pública continua em `/s/:token`.
 
 ### Key Services
 
@@ -472,7 +443,7 @@ pm: `node --test scripts/eraser-hit.test.mjs`); o clique é tratado no contêine
 `homeArrowsDef`, `homeRectanglesDef`, `homeBallOff`). A posse do visitante continua gravada em cada cena
 (`awayPlayersOff` + `homePlayersDef`, `awayArrowsDef`, `awayRectanglesDef`, `awayBallOff`), e
 `splitLegacyPossession` a mostra como uma **aba própria** ("Posse Palmeiras", "Contra-ataque · Palmeiras"),
-montada em memória no editor, na `ViewAnalysis` e em `/s/:token`. Regras que garantem que nada se perde:
+montada em memória no editor e em `/s/:token`. Regras que garantem que nada se perde:
 
 - As cenas originais **não são alteradas**: a posse do visitante delas continua no banco. A aba só é criada
   quando essa posse mostra algo que a do mandante não mostra (posição, seta, retângulo, bola da raiz).
@@ -498,7 +469,7 @@ Detalhes que já custaram retrabalho:
   (`PlayerBadge` no desktop; `RosterList`, usado no celular, recebe `teamBgColor`).
 - **Nenhum indicativo de anotação ou evento no marcador do jogador.** No desktop
   as listas laterais mostram só a anotação; gols e assistências aparecem só na
-  lista do celular (`RosterList`) e na tela de visualização.
+  lista do celular (`RosterList`).
 - O **nome do técnico não é editável**: vem sempre da escalação da API-Football
   (`getLineups`), e o valor do banco só vale se a API não responder.
 - A coluna do time mostra **escudo acima do nome**, sem contador de jogadores, e

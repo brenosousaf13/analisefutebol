@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import Analysis from './pages/Analysis';
 import Library from './pages/Library';
 import Login from './pages/Login';
@@ -11,7 +11,12 @@ import SharedAnalysis from './pages/SharedAnalysis';
 import FullAnalysisPage from './pages/FullAnalysisPage';
 import Home from './pages/Home';
 import Campinho from './pages/Campinho';
-import ViewAnalysis from './pages/ViewAnalysis';
+
+/** /ver-analise/:id (tela removida) -> editor da mesma analise. */
+function ViewAnalysisRedirect() {
+  const { id } = useParams();
+  return <Navigate to={id ? `/analysis-complete/saved/${id}` : '/'} replace />;
+}
 
 function App() {
   return (
@@ -45,12 +50,8 @@ function App() {
               </ProtectedRoute>
             } />
 
-            {/* Visualizacao somente leitura de uma analise salva */}
-            <Route path="/ver-analise/:id" element={
-              <ProtectedRoute>
-                <ViewAnalysis />
-              </ProtectedRoute>
-            } />
+            {/* A tela de visualizacao saiu (11/2026): links antigos abrem o editor */}
+            <Route path="/ver-analise/:id" element={<ViewAnalysisRedirect />} />
 
             <Route path="/analise" element={
               <ProtectedRoute>
