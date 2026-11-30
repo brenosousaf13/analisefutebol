@@ -115,3 +115,21 @@ export function ConfirmDialog({ title, description, confirmLabel, busy, onConfir
         </Modal>
     );
 }
+/* ───────────── foto do jogador (iniciais enquanto carrega ou sem foto) ───────────── */
+
+/** Jogadores criados à mão têm id gerado localmente: só ids da API-Football têm foto. */
+function playerPhotoUrl(playerId: number): string | undefined {
+    if (!Number.isInteger(playerId) || playerId <= 0 || playerId >= 1e8) return undefined;
+    return getProxiedLogoUrl(`https://media.api-sports.io/football/players/${playerId}.png`);
+}
+
+export function PlayerAvatar({ playerId, name, large }: { playerId: number; name: string; large?: boolean }) {
+    const src = playerPhotoUrl(playerId);
+    const [failed, setFailed] = useState(false);
+    return (
+        <span className={`lib-avatar${large ? ' lg' : ''}`} aria-hidden="true">
+            {initials(name)}
+            {src && !failed && <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />}
+        </span>
+    );
+}

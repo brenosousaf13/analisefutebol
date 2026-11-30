@@ -55,13 +55,15 @@ export interface AnotacaoItem extends ItemBase {
     playerKey: string;
     number: number | null;
     teamName: string;
+    /** Adversário do time do jogador naquela partida (rodapé "vs Adversário"). */
+    opponentName: string;
     noteHtml: string;
     noteText: string;
 }
 export type LibraryItem = PartidaItem | MidiaItem | AnotacaoItem;
 
 export const KIND_LABEL: Record<LibraryKind, string> = { partida: 'Partida', midia: 'Mídia', anotacao: 'Anotação' };
-export const TAB_LABEL: Record<TabKey, string> = { tudo: 'Tudo', partidas: 'Partidas', midias: 'Mídias', anotacoes: 'Anotações' };
+export const TAB_LABEL: Record<TabKey, string> = { tudo: 'Tudo', partidas: 'Partidas', midias: 'Mídias', anotacoes: 'Jogadores' };
 export const TAB_KINDS: Record<TabKey, LibraryKind[]> = {
     tudo: ['partida', 'midia', 'anotacao'], partidas: ['partida'], midias: ['midia'], anotacoes: ['anotacao'],
 };
@@ -124,6 +126,7 @@ export function buildLibraryItems(input: {
     for (const [k, { row, text }] of best) {
         const analysis = byId.get(row.analysis_id)!;
         const teamName = row.team === 'away' ? analysis.away_team_name : analysis.home_team_name;
+        const opponentName = (row.team === 'away' ? analysis.home_team_name : analysis.away_team_name) ?? '';
         const set = playersByAnalysis.get(analysis.id) ?? new Set<string>();
         set.add(row.name);
         playersByAnalysis.set(analysis.id, set);
@@ -144,6 +147,7 @@ export function buildLibraryItems(input: {
             playerKey: `${normalize(row.name)}|${normalize(teamName)}`,
             number: row.number ?? null,
             teamName,
+            opponentName,
             noteHtml: row.note,
             noteText: text,
         });
@@ -308,7 +312,7 @@ export function groupItems(items: LibraryItem[], group: GroupKey): LibraryGroup[
             if (Number.isNaN(d.getTime())) add('0000-00', 'Sem data', item);
             else add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, `${MONTHS[d.getMonth()]} de ${d.getFullYear()}`, item);
         } else if (group === 'tipo') {
-            add(item.kind, { partida: 'Partidas', midia: 'Mídias', anotacao: 'Anotações' }[item.kind], item);
+            add(item.kind, { partida: 'Partidas', midia: 'Mídias', anotacao: 'Jogadores' }[item.kind], item);
         } else {
             add(item.competition ? normalize(item.competition) : '~sem', item.competition || NO_COMPETITION, item);
         }

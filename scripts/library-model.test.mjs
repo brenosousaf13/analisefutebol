@@ -93,7 +93,7 @@ test('agrupar: nenhum nao cria grupo; mes, tipo e competicao nunca criam grupo v
     const meses = groupItems(sorted, 'mes');
     assert.deepEqual(meses.map(g => g.label), ['Novembro de 2026', 'Outubro de 2026', 'Setembro de 2026']);
     assert.equal(meses.reduce((n, g) => n + g.items.length, 0), items.length);
-    assert.deepEqual(groupItems(sorted, 'tipo').map(g => g.label), ['Partidas', 'Mídias', 'Anotações']);
+    assert.deepEqual(groupItems(sorted, 'tipo').map(g => g.label), ['Partidas', 'Mídias', 'Jogadores']);
     const comps = groupItems(sorted, 'competicao');
     assert.deepEqual(comps.map(g => g.label), ['Brasileirão', NO_COMPETITION]);
     assert.equal(comps.at(-1).items.length, 2); // a3 e a midia sem partida

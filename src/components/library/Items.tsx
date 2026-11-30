@@ -3,7 +3,7 @@ import {
     KIND_LABEL, competitionLabel, formatDay, formatRelative,
     type AnotacaoItem, type LibraryItem, type MidiaItem, type PartidaItem, type SortKey,
 } from '../../utils/libraryModel';
-import { Checkbox, Crest, PitchLines } from './ui';
+import { Checkbox, Crest, PitchLines, PlayerAvatar } from './ui';
 import { detailText, initials, linkedText, providerLabel } from './helpers';
 import { ItemMenu, type MenuEntry } from './Menus';
 
@@ -90,7 +90,7 @@ export function ItemCard({ item, selected, checked, selectable, menu, partidaTit
         <li className={classes}>
             {selectable && <span className="lib-card-check"><Checkbox checked={checked} onChange={onCheck} label={`Selecionar ${item.title}`} /></span>}
             <button type="button" className="lib-card-main" onClick={onSelect} onDoubleClick={onOpen} aria-pressed={selected}>
-                {item.kind === 'anotacao' ? <NoteBody item={item} when={when} partida={item.analysisId ? partidaTitle(item.analysisId) : undefined} /> : (
+                {item.kind === 'anotacao' ? <NoteBody item={item} when={when} /> : (
                     <>
                         <span className="lib-cover">
                             {item.kind === 'partida' ? <PartidaCover item={item} /> : <MediaCover item={item} />}
@@ -112,18 +112,18 @@ export function ItemCard({ item, selected, checked, selectable, menu, partidaTit
     );
 }
 
-function NoteBody({ item, when, partida }: { item: AnotacaoItem; when: string; partida?: string }) {
+function NoteBody({ item, when }: { item: AnotacaoItem; when: string }) {
     return (
         <>
             <span className="lib-note-head">
-                <span className="lib-avatar" aria-hidden="true">{initials(item.playerName)}</span>
+                <PlayerAvatar playerId={item.playerId} name={item.playerName} />
                 <span style={{ minWidth: 0 }}>
                     <span className="lib-title" style={{ WebkitLineClamp: 1 }}>{item.playerName}</span>
                     <span className="lib-meta" style={{ display: 'block' }}>{item.number ? `#${item.number} · ` : ''}{item.teamName}</span>
                 </span>
             </span>
             <span className="lib-note-text">{item.noteText}</span>
-            <span className="lib-note-foot">Anotação · {when}{partida ? ` · ${partida}` : ''}</span>
+            <span className="lib-note-foot">{[item.opponentName && `vs ${item.opponentName}`, when].filter(Boolean).join(' · ')}</span>
         </>
     );
 }

@@ -5,8 +5,8 @@ import { loadPartidaPreview, type PartidaPreview, type PitchPlayer } from '../..
 import { KIND_LABEL, formatDay, formatRelative, type AnotacaoItem, type LibraryItem, type MidiaItem, type PartidaItem } from '../../utils/libraryModel';
 import { parseVideoUrl } from '../../utils/mediaEmbed';
 import { playerNoteHtml } from '../../utils/playerNotes';
-import { Crest } from './ui';
-import { initials, providerLabel } from './helpers';
+import { Crest, PlayerAvatar } from './ui';
+import { providerLabel } from './helpers';
 import { ItemMenu, type MenuEntry } from './Menus';
 
 /* ───────────── campo somente para leitura ───────────── */
@@ -138,7 +138,7 @@ function PartidaPanel({ item, items, menu, previewCache, onClose, onSelectKey, o
                                 const note = items.find((i): i is AnotacaoItem => i.kind === 'anotacao' && i.analysisId === a.id && i.playerName === name);
                                 return (
                                     <button key={name} type="button" className="lib-person" style={{ border: 0 }} onClick={() => note && onSelectKey(note.key)}>
-                                        <span className="lib-avatar">{initials(name)}</span>{name}
+                                        <PlayerAvatar playerId={note?.playerId ?? 0} name={name} />{name}
                                     </button>
                                 );
                             })}
@@ -179,7 +179,7 @@ function AnotacaoPanel({ item, items, analysesById, onClose, onSelectKey, onOpen
             <Head tag="Anotação" onClose={onClose} />
             <div className="lib-panel-body">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <span className="lib-avatar lg" aria-hidden="true">{initials(item.playerName)}</span>
+                    <PlayerAvatar playerId={item.playerId} name={item.playerName} large />
                     <div style={{ minWidth: 0 }}>
                         <h2 className="lib-h2">{item.playerName}</h2>
                         <div className="lib-sub">{item.number ? `#${item.number} · ` : ''}{item.teamName}</div>
