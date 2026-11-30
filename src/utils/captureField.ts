@@ -20,8 +20,15 @@ export async function downloadFieldImage(
     // pixels abaixo do lugar no PNG (número fora do centro do botão, nome
     // escorregando para fora da etiqueta). Só durante a captura, essa div
     // de medição passa a usar line-height normal, como o texto real.
+    // A mesma div usa uma <img> de 1px alinhada na linha de base como régua,
+    // mas o reset do Tailwind deixa toda img como display:block: a régua cai
+    // para a linha de baixo e o texto sai ~6px abaixo (número escorregando
+    // para fora do quadrado). Ela volta a ser inline só durante a captura.
     const metricsFix = document.createElement('style');
-    metricsFix.textContent = 'body > div[style*="visibility: hidden"] { line-height: normal !important; }';
+    metricsFix.textContent = [
+        'body > div[style*="visibility: hidden"] { line-height: normal !important; }',
+        'body > div[style*="visibility: hidden"] > img { display: inline !important; }',
+    ].join('\n');
     document.head.appendChild(metricsFix);
     let canvas: HTMLCanvasElement;
     try {
