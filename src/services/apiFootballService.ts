@@ -39,6 +39,11 @@ const TEAM_SEARCH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const SQUAD_CACHE_PREFIX = 'zona14_squad_v1_';
 const SQUAD_TTL_MS = 24 * 60 * 60 * 1000;
 const SQUAD_CACHE_MAX_ENTRIES = 30;
+const TEAM_FIXTURES_PREFIX = 'zona14_team_fixtures_v1_';
+const TEAM_FIXTURES_TTL_MS = 30 * 60 * 1000;
+const TEAM_FIXTURES_LAST = 15;
+const TEAM_FIXTURES_CACHE_MAX_ENTRIES = 12;
+const teamFixturesRequests = new Map<number, Promise<ApiFixture[]>>();
 const teamSearchMemory = new Map<string, TeamOption[]>();
 const teamSearchRequests = new Map<string, Promise<TeamOption[]>>();
 
@@ -220,6 +225,22 @@ function pruneSquadCache() {
     } catch { /* storage indisponível */ }
 }
 
+function pruneTeamFixturesCache() {
+    try {
+        const keys: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key?.startsWith(TEAM_FIXTURES_PREFIX)) keys.push(key);
+        }
+        if (keys.length <= TEAM_FIXTURES_CACHE_MAX_ENTRIES) return;
+        const stamped = keys.map(key => {
+            try { return { key, ts: (JSON.parse(localStorage.getItem(key) ?? 'null') as { ts: number } | null)?.ts ?? 0 }; }
+            catch { return { key, ts: 0 }; }
+        }).sort((a, b) => a.ts - b.ts);
+        for (const { key } of stamped.slice(0, keys.length - TEAM_FIXTURES_CACHE_MAX_ENTRIES)) localStorage.removeItem(key);
+    } catch { /* storage indisponível */ }
+}
+
 /** Times de um termo mais curto, já pesquisado, que contêm todos os deste (ou undefined). */
 function coveredByShorterTerm(term: string, remember = true): TeamOption[] | undefined {
     for (const [shorter, teams] of teamSearchMemory) {
@@ -322,6 +343,40 @@ export const apiFootballService = {
     async getDayFixtures(date: string, scope: 'tracked' | 'all' = 'tracked'): Promise<ApiFixture[]> {
         const all = await loadDay(date);
         return scope === 'all' ? all : all.filter(isTrackedLeague);
+    },
+
+    /**
+     * Últimos jogos de um time nas competições acompanhadas, do mais recente para o mais antigo.
+     * Uma consulta (`team` + `last`), guardada por 30 minutos e compartilhada entre chamadas
+     * simultâneas. ⚠️ O plano gratuito da API bloqueia `last`: o erro de plano chega como
+     * FootballPlanError. A busca por time só chama isto com TEAM_GAMES_SEARCH_ENABLED ligado.
+     */
+    async getTeamFixtures(teamId: number): Promise<ApiFixture[]> {
+        const cacheKey = `${TEAM_FIXTURES_PREFIX}${teamId}`;
+        try {
+            const cached = JSON.parse(localStorage.getItem(cacheKey) ?? 'null') as { data: ApiFixture[]; ts: number } | null;
+            if (cached && Array.isArray(cached.data) && Date.now() - cached.ts < TEAM_FIXTURES_TTL_MS) return cached.data;
+        } catch { /* cache inválido */ }
+
+        const running = teamFixturesRequests.get(teamId);
+        if (running) return running;
+        const promise = (async () => {
+            const response = await apiClient.get<ApiFootballResponse<ApiFixture>>('/fixtures', {
+                params: { team: teamId, last: TEAM_FIXTURES_LAST, timezone: 'America/Sao_Paulo' },
+                timeout: 20000,
+            });
+            if (!Array.isArray(response.data.response)) throw new Error('Resposta de jogos do time inválida.');
+            const games = response.data.response
+                .filter(isTrackedLeague)
+                .sort((a, b) => (b.fixture?.timestamp ?? 0) - (a.fixture?.timestamp ?? 0));
+            try {
+                localStorage.setItem(cacheKey, JSON.stringify({ data: games, ts: Date.now() }));
+                pruneTeamFixturesCache();
+            } catch { /* storage cheio */ }
+            return games;
+        })();
+        teamFixturesRequests.set(teamId, promise);
+        try { return await promise; } finally { teamFixturesRequests.delete(teamId); }
     },
 
     /** Esquece o intervalo de datas do plano (útil depois de trocar de plano). */

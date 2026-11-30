@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, PlusCircle } from 'lucide-react';
-import Header from '../components/Header';
+import AppLayout from '../layouts/AppLayout';
 import MatchBuilder from '../components/MatchBuilder';
 import { analysisService } from '../services/analysisService';
 import { apiFootballService } from '../services/apiFootballService';
@@ -165,10 +165,8 @@ const CreateAnalysisLinesPage: React.FC = () => {
     };
 
     return (
-        <div className="h-screen overflow-y-auto w-full text-white flex flex-col bg-gray-900">
-            <Header />
-
-            <div className="pt-24 px-4 sm:px-8 pb-8 flex-1 flex flex-col items-center justify-start">
+        <AppLayout>
+            <div className="flex flex-col items-center justify-start">
 
                 {/* Page Title */}
                 <div className="w-full max-w-5xl mb-8 flex items-center gap-4">
@@ -178,7 +176,7 @@ const CreateAnalysisLinesPage: React.FC = () => {
                         </button>
                     )}
                     <div>
-                        <h1 className="text-3xl font-bold text-white">
+                        <h1 className="text-[44px] leading-none text-white">
                             {view === 'selection' ? 'Criar Análise' :
                                 view === 'match_builder' ? 'Montar Partida' : 'Análise Personalizada'}
                         </h1>
@@ -196,12 +194,13 @@ const CreateAnalysisLinesPage: React.FC = () => {
                             {options.map((option) => (
                                 <button
                                     key={option.type}
+                                    data-theme="dark"
                                     onClick={() => handleSelect(option.type)}
                                     disabled={!option.available || isCreating}
                                     className={`
-                                        relative group overflow-hidden rounded-2xl h-[500px] w-full border-2 border-transparent transition-all
+                                        relative group overflow-hidden rounded-xl h-[440px] w-full border-2 border-transparent transition-all
                                         ${option.available
-                                            ? 'cursor-pointer hover:border-accent-green hover:shadow-2xl hover:scale-[1.01]'
+                                            ? 'cursor-pointer hover:border-accent-green'
                                             : 'cursor-not-allowed opacity-60 grayscale'
                                         }
                                     `}
@@ -221,7 +220,7 @@ const CreateAnalysisLinesPage: React.FC = () => {
                                     {/* Content - Bottom Left */}
                                     <div className="absolute bottom-0 left-0 w-full p-8 text-left translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
 
-                                        <h3 className="text-3xl font-bold text-white mb-2 uppercase tracking-wide">
+                                        <h3 className="text-[28px] font-semibold tracking-[-0.025em] text-white mb-2">
                                             {option.title}
                                         </h3>
                                         <p className="text-gray-300 text-lg max-w-md leading-relaxed">
@@ -312,7 +311,7 @@ const CreateAnalysisLinesPage: React.FC = () => {
                     )}
                 </div>
             </div>
-        </div>
+        </AppLayout>
     );
 };
 

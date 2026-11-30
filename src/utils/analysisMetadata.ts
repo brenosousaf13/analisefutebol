@@ -21,6 +21,18 @@ export function readCoachNotes(metadata: Record<string, unknown>): CoachNotes {
     };
 }
 
+/** Ids dos goleiros (posição "G" da API-Football), guardados em events._meta sem mexer no schema. */
+export function readGoalkeeperIds(metadata: Record<string, unknown>): Set<number> {
+    const value = metadata.goalkeeperIds;
+    return new Set(Array.isArray(value) ? value.filter((id): id is number => Number.isSafeInteger(id)) : []);
+}
+
+/** Metadados a gravar na criação: só os goleiros reais, com id da API. */
+export function goalkeeperMetadata(...groups: Array<readonly { id: number; isGoalkeeper?: boolean }[]>): Record<string, unknown> {
+    const ids = [...new Set(groups.flat().filter(p => p.isGoalkeeper && p.id > 0).map(p => p.id))];
+    return ids.length ? { goalkeeperIds: ids } : {};
+}
+
 /** Preserva video e metadados antigos sem criar um evento visivel na linha do tempo. */
 export function eventsWithMetadata<T extends { type?: string }>(events: readonly T[], metadata: Record<string, unknown>) {
     const merged = { ...readAnalysisMetadata(events), ...metadata, type: '_meta' };

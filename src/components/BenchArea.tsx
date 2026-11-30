@@ -79,7 +79,7 @@ const BenchArea: React.FC<BenchAreaProps> = ({
                             >
                                 {/* Player circle - Responsive size */}
                                 <div
-                                    className="w-[27px] h-[27px] rounded-full flex items-center justify-center font-bold text-[10px] group-hover:scale-110 transition-transform shrink-0 drop-shadow-md bg-[#090909]"
+                                    className="w-[27px] h-[27px] rounded-full flex items-center justify-center font-bold text-[10px] group-hover:scale-110 transition-transform shrink-0 drop-shadow-md bg-surface-base"
                                     style={{
                                         backgroundColor: player.backgroundColor || teamBgColor,
                                         color: player.borderColor || player.color || teamColor || '#9CA3AF',

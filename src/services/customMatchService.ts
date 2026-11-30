@@ -1,6 +1,7 @@
 import { analysisService } from './analysisService';
 import { apiFootballService } from './apiFootballService';
 import { squadToBench } from '../utils/squadToBench';
+import { goalkeeperMetadata } from '../utils/analysisMetadata';
 import type { TeamOption } from '../types/teamOption';
 
 export interface CustomMatchInput {
@@ -8,10 +9,20 @@ export interface CustomMatchInput {
     away: TeamOption;
     /** Nome da competição (da lista acompanhada ou digitado). */
     competition: string;
+    /** Temporada ("2026" ou "2025/26"). */
+    season: string;
     /** AAAA-MM-DD */
     date: string;
     /** HH:MM, opcional. */
     time?: string;
+}
+
+export interface OneTeamInput {
+    team: TeamOption;
+    competition: string;
+    season: string;
+    /** AAAA-MM-DD */
+    date: string;
 }
 
 export interface CustomMatchResult {
@@ -33,8 +44,11 @@ export async function createAnalysisFromTeams(input: CustomMatchInput): Promise<
         apiFootballService.getSquad(away.id).catch(() => []),
     ]);
 
+    const homeBench = squadToBench(homeSquad, true);
+    const awayBench = squadToBench(awaySquad, false);
     const analysisId = await analysisService.createBlankAnalysis('analise_completa', {
         titulo: `${home.name} vs ${away.name}`,
+        events: [{ type: '_meta', ...goalkeeperMetadata(homeBench, awayBench) }],
         matchId: null,
         matchDate: input.date,
         matchTime: input.time || undefined,
@@ -49,9 +63,10 @@ export async function createAnalysisFromTeams(input: CustomMatchInput): Promise<
         homePlayersOff: [],
         awayPlayersDef: [],
         awayPlayersOff: [],
-        homeSubstitutes: squadToBench(homeSquad, true),
-        awaySubstitutes: squadToBench(awaySquad, false),
+        homeSubstitutes: homeBench,
+        awaySubstitutes: awayBench,
     });
+    await analysisService.setSeason(analysisId, input.season);
 
     return {
         analysisId,
@@ -60,4 +75,40 @@ export async function createAnalysisFromTeams(input: CustomMatchInput): Promise<
             ...(awaySquad.length === 0 ? [away.name] : []),
         ],
     };
+}
+
+/**
+ * Análise de um time só (por exemplo, para estudar o modelo de jogo). O time ocupa o lado "casa":
+ * campo vazio e o elenco completo na lista de reservas. O lado visitante nasce vazio, sem nome.
+ *
+ * ⚠️ O editor ainda espera dois times; o campo para um time só será refeito junto com a tela do
+ * campo (decisão do Lucas, 11/2026). Até lá a análise abre no editor atual com o lado visitante vazio.
+ */
+export async function createAnalysisFromTeam(input: OneTeamInput): Promise<CustomMatchResult> {
+    const { team } = input;
+    const squad = await apiFootballService.getSquad(team.id).catch(() => []);
+
+    const bench = squadToBench(squad, true);
+    const analysisId = await analysisService.createBlankAnalysis('analise_completa', {
+        titulo: `Análise de ${team.name}`,
+        events: [{ type: '_meta', ...goalkeeperMetadata(bench) }],
+        matchId: null,
+        matchDate: input.date,
+        competition: input.competition,
+        homeTeam: team.name,
+        awayTeam: '',
+        homeTeamLogo: team.logo,
+        awayTeamLogo: '',
+        homeScore: 0,
+        awayScore: 0,
+        homePlayersDef: [],
+        homePlayersOff: [],
+        awayPlayersDef: [],
+        awayPlayersOff: [],
+        homeSubstitutes: bench,
+        awaySubstitutes: [],
+    });
+    await analysisService.setSeason(analysisId, input.season);
+
+    return { analysisId, missingSquads: squad.length === 0 ? [team.name] : [] };
 }

@@ -1,23 +1,35 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import type { Player } from '../types/Player';
 import type { Arrow } from '../types/Arrow';
 import type { Rectangle } from '../types/Rectangle';
-import { getPlayerSize, getFontSize } from '../utils/playerCoordinates';
+import { getPlayerSize } from '../utils/playerCoordinates';
 import { fieldDisplayName } from '../utils/playerName';
+import FieldDrawingLayer from './analysis/FieldDrawingLayer';
+import { SoccerBall } from './icons/SoccerBall';
+import { findErased, hasErased } from '../utils/eraserHit';
+import type { FieldDrawing, NewFieldDrawing } from '../types/FieldDrawing';
+import './TacticalField.css';
 
 interface TacticalFieldProps {
     players: Player[];
     onPlayerMove: (id: number, pos: { x: number, y: number }) => void;
     onPlayerClick?: (player: Player) => void;
     onPlayerDoubleClick?: (player: Player) => void;
+    /** Botao direito (ou toque longo) sobre a peca: abre o menu de acoes do jogador. */
+    onPlayerContextMenu?: (player: Player, clientX: number, clientY: number) => void;
     selectedPlayerId?: number | null;
     /**
      * Usado apenas para saber quais jogadores sao clicaveis (tem anotacao).
      * Nao desenha mais nenhum indicador sobre o marcador.
      */
     playerNotes?: { [key: number]: string };
-    mode?: 'move' | 'draw' | 'rectangle';
+    mode?: 'move' | 'draw' | 'rectangle' | 'line' | 'circle' | 'text';
+    drawings?: FieldDrawing[];
+    onAddDrawing?: (drawing: NewFieldDrawing) => void;
+    onUpdateDrawing?: (drawing: FieldDrawing) => void;
+    onRemoveDrawing?: (id: string) => void;
+    drawingColor?: string;
     arrows?: Arrow[];
     onAddArrow?: (arrow: Omit<Arrow, 'id'>) => void;
     onRemoveArrow?: (id: string) => void;
@@ -54,84 +66,70 @@ interface TacticalFieldProps {
     onFieldBoundsChange?: (bounds: { left: number; width: number }) => void;
 }
 
-// ... (FieldLines component logic was updated in previous step via overwrite, but we need to match the previous tool call's expectation or just strictly follow the lines here)
-// Actually the previous tool call updated the component definition `const FieldLines...`.
-// Now we need to update the usage inside `return`.
-
-// Wait, the previous replacement replaced the *entire* FieldLines definition AND the start of TacticalField.
-// So `orientation` is already destructured in `TacticalField`.
-// We just need to update the interface (if it wasn't valid TS before, but I can't update interface in previous call easily if line numbers gap).
-// Ah, the previous call started at line 36 and went to ~100.
-// Interface is at lines 7-33. I need to update interface separately.
-
-// Let's first update the interface (lines 7-33).
-// Then update the usage of FieldLines and aspect ratio (lines 479-488).
-
-// This step: Update Interface.
-
-
-// Field Lines Component
+// Marcações do campo. Posições em % do gramado (as mesmas de sempre, porque
+// os jogadores usam coordenadas percentuais); arcos e escanteios usam
+// cqw/cqh/cqmin — o campo é um "container" — para continuarem redondos.
 const FieldLines: React.FC<{ orientation: 'vertical' | 'horizontal' }> = ({ orientation }) => {
     const isVertical = orientation === 'vertical';
+    // Eixo do comprimento (gol a gol) e da largura, em unidades de container.
+    const len = isVertical ? 'cqh' : 'cqw';
+    const wid = isVertical ? 'cqw' : 'cqh';
+    // Raio do círculo central (22% da largura do campo, como antes).
+    const r = `11${wid}`;
+    // Marca do pênalti: 11 m de 16,5 m da grande área (16% do comprimento).
+    const spot = 3 + 16 * (11 / 16.5);
+    const ends = isVertical ? (['top', 'bottom'] as const) : (['left', 'right'] as const);
+    const cross = isVertical ? 'left' : 'top';
+    const corner = '2.4cqmin';
 
     return (
         <div className="absolute inset-0 pointer-events-none">
-            {/* Outer Border */}
-            <div className="absolute inset-[3%] border-2 border-white/40 rounded-sm" />
+            {/* Linhas laterais e de fundo */}
+            <div className="z14-line rounded-[1px]" style={{ inset: '3%' }} />
 
-            {/* Center Line */}
-            <div className={`absolute bg-white/40 ${isVertical
-                ? 'left-[3%] right-[3%] top-1/2 h-0.5 -translate-y-1/2'
-                : 'top-[3%] bottom-[3%] left-1/2 w-0.5 -translate-x-1/2'
-                }`} />
+            {/* Linha do meio */}
+            <div className="z14-line-fill" style={isVertical
+                ? { left: '3%', right: '3%', top: '50%', height: 2, transform: 'translateY(-50%)' }
+                : { top: '3%', bottom: '3%', left: '50%', width: 2, transform: 'translateX(-50%)' }} />
 
-            {/* Center Circle — aspect-ratio:1 keeps it round regardless of field height */}
-            <div
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 border-2 border-white/40 rounded-full"
-                style={isVertical
-                    ? { width: '22%', aspectRatio: '1 / 1' }
-                    : { height: '22%', aspectRatio: '1 / 1' }
-                }
-            />
+            {/* Círculo central — aspect-ratio 1 mantém redondo em qualquer altura */}
+            <div className="z14-line rounded-full left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                style={isVertical ? { width: '22%', aspectRatio: '1 / 1' } : { height: '22%', aspectRatio: '1 / 1' }} />
+            <div className="z14-line-fill left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full" />
 
-            {/* Center Dot */}
-            <div className="absolute left-1/2 top-1/2 w-2 h-2 bg-white/40 rounded-full -translate-x-1/2 -translate-y-1/2" />
+            {/* Escanteios */}
+            {(['top', 'bottom'] as const).flatMap(v => (['left', 'right'] as const).map(h => (
+                <div key={v + h} className="z14-clip" style={{ [v]: '3%', [h]: '3%', width: corner, height: corner }}>
+                    <div className="z14-line rounded-full" style={{ [v]: `calc(${corner} * -1)`, [h]: `calc(${corner} * -1)`, width: `calc(${corner} * 2)`, height: `calc(${corner} * 2)` }} />
+                </div>
+            )))}
 
-            {/* Areas - Vertical Logic */}
-            {isVertical && (
-                <>
-                    {/* Top Penalty */}
-                    <div className="absolute left-1/2 -translate-x-1/2 border-2 border-white/40 border-t-0"
-                        style={{ top: '3%', width: '58%', height: '16%' }} />
-                    {/* Top Goal */}
-                    <div className="absolute left-1/2 -translate-x-1/2 border-2 border-white/40 border-t-0"
-                        style={{ top: '3%', width: '28%', height: '6%' }} />
-                    {/* Bottom Penalty */}
-                    <div className="absolute left-1/2 -translate-x-1/2 border-2 border-white/40 border-b-0"
-                        style={{ bottom: '3%', width: '58%', height: '16%' }} />
-                    {/* Bottom Goal */}
-                    <div className="absolute left-1/2 -translate-x-1/2 border-2 border-white/40 border-b-0"
-                        style={{ bottom: '3%', width: '28%', height: '6%' }} />
-                </>
-            )}
-
-            {/* Areas - Horizontal Logic */}
-            {!isVertical && (
-                <>
-                    {/* Left Penalty */}
-                    <div className="absolute top-1/2 -translate-y-1/2 border-2 border-white/40 border-l-0"
-                        style={{ left: '3%', height: '58%', width: '16%' }} />
-                    {/* Left Goal */}
-                    <div className="absolute top-1/2 -translate-y-1/2 border-2 border-white/40 border-l-0"
-                        style={{ left: '3%', height: '28%', width: '6%' }} />
-                    {/* Right Penalty */}
-                    <div className="absolute top-1/2 -translate-y-1/2 border-2 border-white/40 border-r-0"
-                        style={{ right: '3%', height: '58%', width: '16%' }} />
-                    {/* Right Goal */}
-                    <div className="absolute top-1/2 -translate-y-1/2 border-2 border-white/40 border-r-0"
-                        style={{ right: '3%', height: '28%', width: '6%' }} />
-                </>
-            )}
+            {ends.map(end => {
+                const open = { [`border${end[0].toUpperCase()}${end.slice(1)}Width`]: 0 };
+                const centered = isVertical
+                    ? { left: '50%', transform: 'translateX(-50%)' }
+                    : { top: '50%', transform: 'translateY(-50%)' };
+                return (
+                    <React.Fragment key={end}>
+                        {/* Grande área */}
+                        <div className="z14-line" style={{ ...open, ...centered, [end]: '3%', [isVertical ? 'width' : 'height']: '58%', [isVertical ? 'height' : 'width']: '16%' }} />
+                        {/* Pequena área */}
+                        <div className="z14-line" style={{ ...open, ...centered, [end]: '3%', [isVertical ? 'width' : 'height']: '28%', [isVertical ? 'height' : 'width']: '6%' }} />
+                        {/* Marca do pênalti */}
+                        <div className="z14-line-fill h-1.5 w-1.5 rounded-full" style={{ [end]: `${spot}%`, [cross]: '50%', transform: isVertical ? `translate(-50%, ${end === 'top' ? '-50%' : '50%'})` : `translate(${end === 'left' ? '-50%' : '50%'}, -50%)` }} />
+                        {/* Meia-lua: só a parte do círculo que fica fora da grande área */}
+                        <div className="z14-clip" style={{ [end]: '19%', [isVertical ? 'left' : 'top']: 0, [isVertical ? 'right' : 'bottom']: 0, [isVertical ? 'height' : 'width']: '10%' }}>
+                            <div className="z14-line rounded-full" style={{
+                                [end]: `calc(${spot - 19}${len} - ${r})`,
+                                [cross]: `calc(50${isVertical ? 'cqw' : 'cqh'} - ${r})`,
+                                width: `calc(${r} * 2)`, height: `calc(${r} * 2)`,
+                            }} />
+                        </div>
+                        {/* Gol com rede, por fora da linha de fundo */}
+                        <div className="z14-goal" style={{ ...centered, [end]: `calc(3% - 1.9${len})`, [isVertical ? 'width' : 'height']: '10.8%', [isVertical ? 'height' : 'width']: `calc(1.9${len} + 1px)`, [`border${end[0].toUpperCase()}${end.slice(1)}Width`]: 2, [`border${(end === 'left' ? 'right' : end === 'right' ? 'left' : end === 'top' ? 'bottom' : 'top').replace(/^./, s => s.toUpperCase())}Width`]: 0 }} />
+                    </React.Fragment>
+                );
+            })}
         </div>
     );
 };
@@ -141,9 +139,11 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
     onPlayerMove,
     onPlayerClick: _onPlayerClick,
     onPlayerDoubleClick,
+    onPlayerContextMenu,
     selectedPlayerId,
     playerNotes = {},
     mode = 'move',
+    drawings = [], onAddDrawing, onUpdateDrawing, onRemoveDrawing, drawingColor = '#FFFFFF',
     arrows = [],
     onAddArrow,
     onRemoveArrow,
@@ -167,6 +167,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
     tabsSlot,
     onFieldBoundsChange,
 }) => {
+    const markerPrefix = useId().replace(/:/g, '');
     const containerRef = useRef<HTMLDivElement>(null);
     const [draggingPlayer, setDraggingPlayer] = useState<Player | null>(null);
     const [draggingBall, setDraggingBall] = useState(false);
@@ -225,13 +226,36 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
         return null;
     };
 
+    // Toque longo (tablet): abre o menu do jogador se o dedo nao se mexer.
+    const longPressRef = useRef<{ timer: number; x: number; y: number } | null>(null);
+    const cancelLongPress = () => {
+        if (longPressRef.current) window.clearTimeout(longPressRef.current.timer);
+        longPressRef.current = null;
+    };
+    useEffect(() => cancelLongPress, []);
+
     // === PLAYER DRAGGING ===
     const handlePlayerMouseDown = (e: React.MouseEvent | React.TouchEvent, player: Player) => {
-        if (mode === 'draw') return;
+        if (mode !== 'move' || isEraserMode) return;
         if ('button' in e && e.button !== 0) return;
 
         const coords = getEventCoords(e);
         if (!coords) return;
+
+        if ('touches' in e && onPlayerContextMenu) {
+            cancelLongPress();
+            const { clientX, clientY } = coords;
+            longPressRef.current = {
+                x: clientX, y: clientY,
+                timer: window.setTimeout(() => {
+                    longPressRef.current = null;
+                    setDraggingPlayer(null);
+                    setDragOffset(null);
+                    setTempPosition(null);
+                    onPlayerContextMenu(player, clientX, clientY);
+                }, 550),
+            };
+        }
 
         const mousePos = getFieldPosition(coords.clientX, coords.clientY);
         if (!mousePos) return;
@@ -257,6 +281,13 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
             const coords = getEventCoords(e);
             if (!coords) return;
 
+            const press = longPressRef.current;
+            if (press) {
+                if (Math.hypot(coords.clientX - press.x, coords.clientY - press.y) < 8) return;
+                window.clearTimeout(press.timer);
+                longPressRef.current = null;
+            }
+
             const pos = getFieldPosition(coords.clientX, coords.clientY);
             if (pos) {
                 // Apply offset to get original center position relative to new mouse pos
@@ -272,6 +303,10 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
         };
 
         const handleEnd = (e: MouseEvent | TouchEvent) => {
+            if (longPressRef.current) {
+                window.clearTimeout(longPressRef.current.timer);
+                longPressRef.current = null;
+            }
             const coords = getEventCoords(e);
             if (coords && draggingPlayer) {
                 const pos = getFieldPosition(coords.clientX, coords.clientY);
@@ -312,7 +347,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
 
     // === BALL DRAGGING ===
     const handleBallMouseDown = (e: React.MouseEvent | React.TouchEvent) => {
-        if (readOnly || mode !== 'move' || !onBallMove) return;
+        if (readOnly || isEraserMode || mode !== 'move' || !onBallMove) return;
 
         e.preventDefault();
         e.stopPropagation();
@@ -399,12 +434,12 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
         if ((dx > 2 || dy > 2) && onAddArrow) {
             const s = storePos({ x: currentArrow.startX!, y: currentArrow.startY! });
             const e2 = storePos({ x: currentArrow.endX!, y: currentArrow.endY! });
-            onAddArrow({ startX: s.x, startY: s.y, endX: e2.x, endY: e2.y, color: 'white' });
+            onAddArrow({ startX: s.x, startY: s.y, endX: e2.x, endY: e2.y, color: drawingColor });
         }
 
         setIsDrawing(false);
         setCurrentArrow(null);
-    }, [isDrawing, currentArrow, onAddArrow]);
+    }, [isDrawing, currentArrow, onAddArrow, drawingColor]);
 
     // === RECTANGLE DRAWING ===
     const handleRectStart = useCallback((clientX: number, clientY: number) => {
@@ -571,6 +606,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
 
     // Field event handlers
     const handleFieldMouseDown = (e: React.MouseEvent) => {
+        if (readOnly || isEraserMode || e.button !== 0) return;
         if (mode === 'draw') {
             e.preventDefault();
             handleDrawStart(e.clientX, e.clientY);
@@ -581,6 +617,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
     };
 
     const handleFieldTouchStart = (e: React.TouchEvent) => {
+        if (readOnly || isEraserMode) return;
         const coords = getEventCoords(e);
         if (!coords) return;
 
@@ -591,6 +628,39 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
             e.preventDefault();
             handleRectStart(coords.clientX, coords.clientY);
         }
+    };
+
+    // === BORRACHA EM CIRCULO ===
+    // O circulo e um pouco maior que a bola (1,5x). Qualquer parte dele sobre um
+    // desenho, no momento do clique, apaga esse desenho.
+    const eraserRef = useRef<HTMLDivElement>(null);
+    const eraserTargets = (clientX: number, clientY: number) => {
+        const box = containerRef.current?.getBoundingClientRect();
+        if (!box) return null;
+        // 1,5x o tamanho da bola de referência (0,85), independente do tamanho atual da bola.
+        const radius = Math.max(13, box.width * 0.025 * 0.85 * 1.5 / 2);
+        const center = { x: clientX - box.left, y: clientY - box.top };
+        const found = findErased(center, radius, { width: box.width, height: box.height }, isVertical, { arrows, rectangles, drawings });
+        return { box, radius, center, found };
+    };
+    const moveEraser = (e: React.PointerEvent) => {
+        const el = eraserRef.current;
+        const hit = isEraserMode && !readOnly ? eraserTargets(e.clientX, e.clientY) : null;
+        if (!el || !hit) return;
+        el.style.width = el.style.height = `${hit.radius * 2}px`;
+        el.style.transform = `translate(${hit.center.x - hit.radius}px, ${hit.center.y - hit.radius}px)`;
+        el.style.opacity = '1';
+        el.dataset.hit = hasErased(hit.found) ? 'true' : 'false';
+    };
+    const handleEraserDown = (e: React.PointerEvent) => {
+        if (!isEraserMode || readOnly || e.button !== 0) return;
+        moveEraser(e);
+        const hit = eraserTargets(e.clientX, e.clientY);
+        if (!hit) return;
+        hit.found.arrows.forEach(id => onRemoveArrow?.(id));
+        hit.found.rectangles.forEach(id => onRemoveRectangle?.(id));
+        hit.found.drawings.forEach(id => onRemoveDrawing?.(id));
+        if (eraserRef.current) eraserRef.current.dataset.hit = 'false';
     };
 
     // Responsive Sizing Logic
@@ -660,7 +730,6 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
 
     // Use calculated dimensions or fallback
     const playerSize = getPlayerSize(dimensions.width || 500) * (playerScale || 1);
-    const fontSizes = getFontSize(playerSize);
 
 
     // Double tap detection for touch
@@ -711,28 +780,34 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                     ref={containerRef}
                     /* Alvo estavel para o html2canvas capturar so o campo. */
                     data-field-capture=""
+                    /* O gramado e os jogadores usam sempre as cores do tema escuro. */
+                    data-theme="dark"
+                    data-orientation={orientation}
+                    data-pitch={theme === 'dark' ? 'night' : 'day'}
                     className={`
-                        w-full h-full relative
-                        ${theme === 'dark'
-                            ? 'bg-[#1a1a1a]'
-                            : 'bg-gradient-to-b from-field-green to-[#3d6a4d]'
-                        }
-                        rounded-lg ${tabsSlot ? 'rounded-t-none' : ''} shadow-2xl overflow-hidden select-none
+                        z14-pitch w-full h-full relative
+                        rounded-xl ${tabsSlot ? 'rounded-t-none' : ''} overflow-hidden select-none
                         ${mode === 'draw' || mode === 'rectangle' ? 'cursor-crosshair' : ''}
-                        ${isEraserMode ? 'cursor-pointer' : ''}
+                        ${isEraserMode ? 'cursor-none' : ''}
                         ${mode === 'move' && !isEraserMode ? 'cursor-default' : ''}
                     `}
                     style={{ touchAction: 'none' }}
                     onMouseDown={handleFieldMouseDown}
                     onTouchStart={handleFieldTouchStart}
+                    onPointerDown={isEraserMode ? handleEraserDown : undefined}
+                    onPointerMove={isEraserMode ? moveEraser : undefined}
+                    onPointerLeave={isEraserMode ? () => { if (eraserRef.current) eraserRef.current.style.opacity = '0'; } : undefined}
                 >
+                    {isEraserMode && !readOnly && (
+                        <div ref={eraserRef} aria-hidden data-eraser="" className="z14-eraser pointer-events-none absolute left-0 top-0 z-[60] rounded-full" style={{ opacity: 0 }} />
+                    )}
                     {/* Field Lines */}
                     <FieldLines orientation={orientation} />
 
                     {/* Website Branding */}
-                    <div className="absolute pointer-events-none z-0 opacity-30" style={{ bottom: '3.5%', left: '3.5%' }}>
+                    <div className="absolute pointer-events-none z-0 opacity-40" style={{ bottom: '3.5%', left: 'calc(3% + 2.4cqmin + 6px)' }}>
                         <img
-                            src={theme === 'dark' ? '/url-branco.svg' : '/url-preto.svg'}
+                            src="/url-branco.svg"
                             alt="zona14.app.br"
                             className="h-[8px] sm:h-[10px] w-auto"
                             style={{ display: 'block' }}
@@ -758,15 +833,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                             onMouseDown={handleBallMouseDown}
                             onTouchStart={handleBallMouseDown}
                         >
-                            {/* SVG Soccer Ball */}
-                            <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-md">
-                                <circle cx="50" cy="50" r="48" fill="white" stroke="black" strokeWidth="4" />
-                                <path d="M50 50 L50 20 M50 50 L78 65 M50 50 L22 65" stroke="black" strokeWidth="4" fill="none" />
-                                <circle cx="50" cy="50" r="10" fill="black" />
-                                <circle cx="50" cy="20" r="5" fill="black" />
-                                <circle cx="78" cy="65" r="5" fill="black" />
-                                <circle cx="22" cy="65" r="5" fill="black" />
-                            </svg>
+                            <SoccerBall className="w-full h-full drop-shadow-md" />
                         </div>
                         );
                     })()}
@@ -781,8 +848,9 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                     >
                         {/* Arrow head marker definitions */}
                         <defs>
+                            {arrows.map(arrow => <marker key={arrow.id} id={`${markerPrefix}-${arrow.id}`} markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polygon points="0,0 10,5 0,10 2,5" fill={arrow.color || '#FFFFFF'} /></marker>)}
                             <marker
-                                id="arrowhead"
+                                id={`${markerPrefix}-arrowhead-temp`}
                                 markerWidth="10"
                                 markerHeight="10"
                                 refX="9"
@@ -790,18 +858,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                 orient="auto"
                                 markerUnits="userSpaceOnUse"
                             >
-                                <polygon points="0,0 10,5 0,10 2,5" fill="white" />
-                            </marker>
-                            <marker
-                                id="arrowhead-temp"
-                                markerWidth="10"
-                                markerHeight="10"
-                                refX="9"
-                                refY="5"
-                                orient="auto"
-                                markerUnits="userSpaceOnUse"
-                            >
-                                <polygon points="0,0 10,5 0,10 2,5" fill="rgba(255,255,255,0.6)" />
+                                <polygon points="0,0 10,5 0,10 2,5" fill={drawingColor} />
                             </marker>
                         </defs>
 
@@ -813,18 +870,13 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                 y1={`${isVertical ? arrow.startX : arrow.startY}%`}
                                 x2={`${isVertical ? (100 - arrow.endY) : arrow.endX}%`}
                                 y2={`${isVertical ? arrow.endX : arrow.endY}%`}
-                                stroke="white"
-                                strokeWidth={compact ? "1.5" : (isEraserMode ? "4" : "2")}
+                                stroke={arrow.color || '#FFFFFF'}
+                                strokeWidth={compact ? "1.5" : "2"}
                                 strokeDasharray="8,5"
                                 strokeLinecap="round"
-                                markerEnd="url(#arrowhead)"
+                                markerEnd={`url(#${markerPrefix}-${arrow.id})`}
                                 opacity="0.85"
-                                onClick={isEraserMode ? () => onRemoveArrow?.(arrow.id) : undefined}
-                                style={{
-                                    cursor: isEraserMode ? 'pointer' : 'default',
-                                    pointerEvents: isEraserMode ? 'auto' : 'none' // readOnly is handled by parent container pointer-events-none? No, arrows usually ignore readOnly except for eraser. 
-                                }}
-                                className={isEraserMode ? 'hover:stroke-red-400 transition-colors' : ''}
+                                style={{ cursor: 'default', pointerEvents: 'none' }}
                             />
                         ))}
 
@@ -843,19 +895,17 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                 height={`${rh}%`}
                                 fill={rect.color}
                                 opacity={rect.opacity}
-                                stroke={isEraserMode ? 'rgba(255,100,100,0.8)' : (mode === 'move' ? 'rgba(255,255,100,0.8)' : 'rgba(255,255,255,0.5)')}
-                                strokeWidth={isEraserMode ? "3" : (mode === 'move' ? "2" : "1")}
+                                stroke={rect.color}
+                                strokeWidth={mode === 'move' ? "2" : "1"}
                                 rx="2"
-                                onClick={isEraserMode ? () => onRemoveRectangle?.(rect.id) : undefined}
                                 onMouseDown={mode === 'move' && !isEraserMode ? (e) => {
                                     e.stopPropagation();
                                     handleElementDragStart('rectangle', rect.id, e.clientX, e.clientY);
                                 } : undefined}
                                 style={{
-                                    cursor: isEraserMode ? 'pointer' : (mode === 'move' ? 'grab' : 'default'),
-                                    pointerEvents: (isEraserMode || mode === 'move') ? 'auto' : 'none'
+                                    cursor: mode === 'move' && !isEraserMode ? 'grab' : 'default',
+                                    pointerEvents: mode === 'move' && !isEraserMode ? 'auto' : 'none'
                                 }}
-                                className={isEraserMode ? 'hover:opacity-60 transition-opacity' : ''}
                             />
                             );
                         })}
@@ -867,11 +917,11 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                 y1={`${currentArrow.startY}%`}
                                 x2={`${currentArrow.endX}%`}
                                 y2={`${currentArrow.endY}%`}
-                                stroke="white"
+                                stroke={drawingColor}
                                 strokeWidth="2"
                                 strokeDasharray="8,5"
                                 strokeLinecap="round"
-                                markerEnd="url(#arrowhead-temp)"
+                                markerEnd={`url(#${markerPrefix}-arrowhead-temp)`}
                                 opacity="0.6"
                             />
                         )}
@@ -885,13 +935,16 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                 height={`${Math.abs((currentRect.endY ?? 0) - (currentRect.startY ?? 0))}%`}
                                 fill={rectangleColor}
                                 opacity="0.4"
-                                stroke="rgba(255,255,255,0.7)"
+                                stroke={rectangleColor}
                                 strokeWidth="2"
                                 strokeDasharray="5,5"
                                 rx="2"
                             />
                         )}
                     </svg>
+
+                    <FieldDrawingLayer drawings={drawings} mode={mode} color={drawingColor} vertical={isVertical} readOnly={readOnly} erasing={isEraserMode}
+                        onAdd={onAddDrawing} onUpdate={onUpdateDrawing} onRemove={onRemoveDrawing} />
 
                     {/* Players Layer */}
                     <div className="absolute inset-0 z-40 pointer-events-none">
@@ -910,7 +963,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                     ${isDragging ? 'z-50' : 'z-10 hover:z-40'}
                                     ${readOnly
                                             ? `pointer-events-auto ${playerNotes?.[player.id] ? 'cursor-pointer' : 'cursor-default'}`
-                                            : ((mode === 'draw' || mode === 'rectangle') ? '' : 'cursor-grab active:cursor-grabbing pointer-events-auto')
+                                            : (mode !== 'move' || isEraserMode ? '' : 'cursor-grab active:cursor-grabbing pointer-events-auto')
                                         }
                                 `}
                                     style={{
@@ -923,29 +976,42 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                     onTouchStart={(e) => !readOnly && handlePlayerMouseDown(e, player)}
                                     onTouchEnd={(e) => handlePlayerTouchEnd(e, player)}
                                     onDoubleClick={() => onPlayerDoubleClick?.(player)}
+                                    onContextMenu={!readOnly && onPlayerContextMenu ? (e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        onPlayerContextMenu(player, e.clientX, e.clientY);
+                                    } : undefined}
                                 >
                                     {/* Sem indicador de anotacao/evento aqui: por decisao de design
                                         esses indicativos vivem apenas na lista lateral do time. */}
                                     <div className="relative w-fit">
-                                        <div
-                                            className={`
-                                            rounded-full
-                                            flex items-center justify-center font-bold
-                                            shadow-lg transition-transform duration-75
-                                            ${isDragging ? 'scale-110 ring-2 ring-white' : (readOnly ? '' : 'hover:scale-105')}
-                                            ${selectedPlayerId === player.id ? 'ring-2 ring-green-400' : ''}
-                                        `}
-                                            style={{
-                                                width: compact ? 24 : playerSize,
-                                                height: compact ? 24 : playerSize,
-                                                fontSize: compact ? 10 : fontSizes.number,
-                                                backgroundColor: player.backgroundColor || '#090909',
-                                                color: player.borderColor || player.color || playerColor,
-                                                border: `2px solid ${player.borderColor || player.color || playerColor}`
-                                            }}
-                                        >
-                                            {player.number}
-                                        </div>
+                                        {(() => {
+                                            const size = compact ? 24 : playerSize;
+                                            const isSelected = selectedPlayerId === player.id;
+                                            return (
+                                                <div
+                                                    className={`
+                                                    z14-piece
+                                                    flex items-center justify-center
+                                                    transition-transform duration-75
+                                                    ${isDragging ? 'scale-110' : (readOnly ? '' : 'hover:scale-105')}
+                                                    ${isSelected ? 'z14-piece-selected' : ''}
+                                                `}
+                                                    style={{
+                                                        width: size,
+                                                        height: size,
+                                                        // Quadrado de cantos arredondados: marca do campinho do Zona 14.
+                                                        borderRadius: Math.round(size * 0.3),
+                                                        fontSize: compact ? 11 : Math.round(size * (String(player.number).length > 2 ? 0.36 : 0.44)),
+                                                        color: player.borderColor || player.color || playerColor,
+                                                        '--piece-bg': player.backgroundColor || '#090909',
+                                                        '--piece-accent': player.borderColor || player.color || playerColor,
+                                                    } as React.CSSProperties}
+                                                >
+                                                    <span>{player.number}</span>
+                                                </div>
+                                            );
+                                        })()}
                                     </div>
 
                                     {showLabels && (
@@ -953,12 +1019,10 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                         // nao encolhe a fonte. Tambem nao trunca — sem
                                         // max-width e sem ellipsis, de proposito.
                                         <div
-                                            className="mt-0.5 rounded-sm px-1 py-px text-center font-semibold leading-tight text-white pointer-events-none"
+                                            className="z14-piece-label mt-1 px-1.5 pb-px pt-0.5 text-center pointer-events-none"
                                             style={{
-                                                fontSize: Math.max(7, fontSizes.name),
+                                                fontSize: Math.max(9, Math.round(playerSize * 0.3)),
                                                 whiteSpace: 'nowrap',
-                                                letterSpacing: '-0.01em',
-                                                backgroundColor: 'rgba(0,0,0,0.4)',
                                             }}
                                         >
                                             {fieldDisplayName(player.name)}

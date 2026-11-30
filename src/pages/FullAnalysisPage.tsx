@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Download, Loader2, Save, Share2 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import toast, { Toaster } from 'react-hot-toast';
@@ -9,9 +9,9 @@ import { analysisService, type AnalysisBoard } from '../services/analysisService
 import type { Player } from '../types/Player';
 import type { Arrow } from '../types/Arrow';
 import type { Rectangle } from '../types/Rectangle';
+import type { FieldDrawing, NewFieldDrawing } from '../types/FieldDrawing';
 import { type MatchEvent } from '../components/MatchTimeline';
 
-import CreatePlayerModal from '../components/CreatePlayerModal';
 import NotesModal from '../components/NotesModal';
 import PlayerEditModal from '../components/PlayerEditModal';
 import ShareModal from '../components/ShareModal';
@@ -23,12 +23,14 @@ import AnalysisSidebar from '../components/AnalysisSidebar';
 import EventsSidebar from '../components/EventsSidebar';
 import ColorPickerModal from '../components/ColorPickerModal';
 import { AnalysisTabs } from '../components/AnalysisTabs';
-import HighlightsModal from '../components/HighlightsModal';
+import IconButton from '../components/analysis/IconButton';
 import { downloadFieldImage, fieldFileName } from '../utils/captureField';
 import { apiFootballService } from '../services/apiFootballService';
 import { readAnalysisMetadata, readCoachNotes, eventsWithMetadata, type CoachNotes } from '../utils/analysisMetadata';
+import { collectHiddenPhases, hiddenPhasesFor, possessionSplitMetadata, splitLegacyPossession, type HiddenPhases } from '../utils/legacyScenes';
 import { loadAnalysisCoaches } from '../services/analysisCoaches';
 import { normalizeAnalysisPlayers, normalizePlayerGroups } from '../utils/uniquePlayers.ts';
+import { updatePlayerDetails, updatePlayerGroupDetails } from '../utils/playerNotes';
 
 function FullAnalysisPage() {
     const navigate = useNavigate();
@@ -62,10 +64,12 @@ function FullAnalysisPage() {
     // Anotacao unica por time (HTML). Migration 20260801.
     const [homeNoteHtml, setHomeNoteHtml] = useState('');
     const [awayNoteHtml, setAwayNoteHtml] = useState('');
+    const [notesTeam, setNotesTeam] = useState<'home' | 'away' | null>(null);
 
     // --- Boards State ---
     const [boards, setBoards] = useState<AnalysisBoard[]>([]);
     const [activeBoardId, setActiveBoardId] = useState<string | null>(null);
+    const [fieldDrawings, setFieldDrawings] = useState<FieldDrawing[]>([]);
 
     // Data State (Single Source of Truth for CURRENT Board)
     const [homePlayersDef, setHomePlayersDef] = useState<Player[]>([]);
@@ -105,8 +109,9 @@ function FullAnalysisPage() {
     const [analysisMetadata, setAnalysisMetadata] = useState<Record<string, unknown>>({});
 
     const [events, setEvents] = useState<MatchEvent[]>([]);
+    // Vídeo de destaque das análises da Copa (events._meta). O botão saiu da tela
+    // (11/2026), mas o link continua sendo lido e regravado para não se perder.
     const [videoUrl, setVideoUrl] = useState<string | null>(null);
-    const [showHighlights, setShowHighlights] = useState(false);
 
     // Arrows & Rectangles (Independent Logic)
     const [homeArrows, setHomeArrows] = useState<Record<string, Arrow[]>>({ 'full_home': [] });
@@ -128,7 +133,6 @@ function FullAnalysisPage() {
     const [isShareModalOpen, setIsShareModalOpen] = useState(false);
     const [isAnalysisSidebarOpen, setIsAnalysisSidebarOpen] = useState(false);
     const [isEventsSidebarOpen, setIsEventsSidebarOpen] = useState(false);
-    const [isCreatePlayerModalOpen, setIsCreatePlayerModalOpen] = useState(false);
     const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
     const [isAddEventModalOpen, setIsAddEventModalOpen] = useState(false);
     const [isEventsExpansionModalOpen, setIsEventsExpansionModalOpen] = useState(false);
@@ -145,9 +149,18 @@ function FullAnalysisPage() {
     // Player Interaction State
     const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
     const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
+    // "Editar" do menu abre a janela do jogador já com nome e número em edição.
+    const [editingPlayerFields, setEditingPlayerFields] = useState(false);
+    const openPlayerModal = (player: Player, editFields = false) => {
+        setEditingPlayerFields(editFields);
+        setEditingPlayer(player);
+    };
 
     // Initial Load - Ref to avoid cyclic dependencies in useEffect
     const boardsRef = useRef<AnalysisBoard[]>([]);
+    // Setas e retangulos "ofensivos" do editor antigo: nao aparecem aqui, mas o
+    // salvamento apaga e regrava tudo, entao voltam como vieram (legacyScenes.ts).
+    const hiddenPhasesRef = useRef<Record<string, HiddenPhases>>({});
 
     // Campeonato e placar reais do jogo, como na tela de ver partida.
     // `getFixturesByIds` cacheia por 6h e e a mesma chamada da Home.
@@ -176,8 +189,11 @@ function FullAnalysisPage() {
     useEffect(() => {
         if (routeAnalysisId && routeAnalysisId !== 'new') {
             setLoading(true);
-            analysisService.getAnalysis(routeAnalysisId).then(data => {
-                if (data) {
+            analysisService.getAnalysis(routeAnalysisId).then(loaded => {
+                if (loaded) {
+                    // Epoca do switcher: a posse do visitante vira uma aba (so em memoria).
+                    const data = splitLegacyPossession(loaded);
+                    hiddenPhasesRef.current = collectHiddenPhases(loaded);
                     setLoadedAnalysisId(routeAnalysisId);
                     setCurrentAnalysisId(data.id);
                     setMatchInfo(prev => ({
@@ -281,6 +297,7 @@ function FullAnalysisPage() {
                     setAwayArrows({ 'full_away': aArrowsDef });
                     setHomeRectangles({ 'full_home': hRectsDef });
                     setAwayRectangles({ 'full_away': aRectsDef });
+                    setFieldDrawings(data.fieldDrawings || []);
 
                     setTags(data.tags || []);
 
@@ -335,6 +352,7 @@ function FullAnalysisPage() {
             id,
             title: title || existing?.title || 'Sem Título',
             order: order !== undefined ? order : existing?.order || 0,
+            fieldDrawings,
             homePlayersDef,
             homePlayersOff,
             awayPlayersDef,
@@ -342,13 +360,10 @@ function FullAnalysisPage() {
             homeSubstitutes,
             awaySubstitutes,
             homeArrowsDef: homeArrows['full_home'] || [], // Simplified: using 'full_home' key
-            homeArrowsOff: [], // TODO: Support arrows per phase fully in UI if not already
             awayArrowsDef: awayArrows['full_away'] || [],
-            awayArrowsOff: [],
             homeRectanglesDef: homeRectangles['full_home'] || [],
-            homeRectanglesOff: [],
             awayRectanglesDef: awayRectangles['full_away'] || [],
-            awayRectanglesOff: [],
+            ...hiddenPhasesFor(hiddenPhasesRef.current, id),
             homeBallDef,
             homeBallOff,
             awayBallDef,
@@ -398,6 +413,7 @@ function FullAnalysisPage() {
             // When I switch Back to Null, I need to restore the UI from... where?
             // I need to store the "Default" board in a Ref or State when I leave it.
             defaultBoardRef.current = {
+                fieldDrawings,
                 homePlayersDef, homePlayersOff, awayPlayersDef, awayPlayersOff,
                 homeSubstitutes, awaySubstitutes,
                 homeArrowsDef: homeArrows['full_home'], homeArrowsOff: [],
@@ -430,6 +446,7 @@ function FullAnalysisPage() {
                 setAwayArrows({ 'full_away': def.awayArrowsDef });
                 setHomeRectangles({ 'full_home': def.homeRectanglesDef });
                 setAwayRectangles({ 'full_away': def.awayRectanglesDef });
+                setFieldDrawings(def.fieldDrawings || []);
 
                 setHomeBallDef(def.homeBallDef || { x: 50, y: 50 });
                 setHomeBallOff(def.homeBallOff || { x: 50, y: 50 });
@@ -452,6 +469,7 @@ function FullAnalysisPage() {
                 setAwayArrows({ 'full_away': board.awayArrowsDef });
                 setHomeRectangles({ 'full_home': board.homeRectanglesDef });
                 setAwayRectangles({ 'full_away': board.awayRectanglesDef });
+                setFieldDrawings(board.fieldDrawings || []);
 
                 setHomeBallDef(board.homeBallDef || { x: 50, y: 50 });
                 setHomeBallOff(board.homeBallOff || { x: 50, y: 50 });
@@ -470,6 +488,7 @@ function FullAnalysisPage() {
 
     // Store default board state temporarily when switching tabs
     const defaultBoardRef = useRef<{
+        fieldDrawings?: FieldDrawing[];
         homePlayersDef: Player[]; homePlayersOff: Player[];
         awayPlayersDef: Player[]; awayPlayersOff: Player[];
         homeSubstitutes: Player[]; awaySubstitutes: Player[];
@@ -514,6 +533,7 @@ function FullAnalysisPage() {
                 savedAt: new Date().toISOString(),
                 activeBoardId,
                 defaultBoardSnapshot: defaultBoardRef.current,
+                fieldDrawings,
                 homePlayersDef, homePlayersOff, awayPlayersDef, awayPlayersOff,
                 homeSubstitutes, awaySubstitutes,
                 homeBallDef, homeBallOff, awayBallDef, awayBallOff,
@@ -539,7 +559,7 @@ function FullAnalysisPage() {
         homeBallDef, homeBallOff, awayBallDef, awayBallOff,
         homeArrows, awayArrows,
         homeRectangles, awayRectangles,
-        boards, activeBoardId,
+        boards, activeBoardId, fieldDrawings,
         homeScore, awayScore,
         homeCoach, awayCoach, coachNotes, analysisMetadata,
         homeTeamColor, awayTeamColor, homeTeamBgColor, awayTeamBgColor,
@@ -565,6 +585,7 @@ function FullAnalysisPage() {
         saveCurrentBoardState();
         if (activeBoardId === null) {
             defaultBoardRef.current = {
+                fieldDrawings,
                 homePlayersDef, homePlayersOff, awayPlayersDef, awayPlayersOff,
                 homeSubstitutes, awaySubstitutes,
                 homeArrowsDef: homeArrows['full_home'], homeArrowsOff: [],
@@ -576,6 +597,7 @@ function FullAnalysisPage() {
         }
 
         const newBoard: AnalysisBoard = {
+            fieldDrawings: [],
             id: uuidv4(),
             title: `Cena ${boards.length + 1}`,
             order: boards.length + 1,
@@ -619,6 +641,7 @@ function FullAnalysisPage() {
         setAwayArrows({ 'full_away': [] });
         setHomeRectangles({ 'full_home': [] });
         setAwayRectangles({ 'full_away': [] });
+        setFieldDrawings([]);
         setHasUnsavedChanges(true);
         toast.success('Nova cena criada');
     };
@@ -637,6 +660,7 @@ function FullAnalysisPage() {
     };
 
     const handleRestoreDraft = () => {
+        clearUndo();
         const raw = localStorage.getItem(draftKey);
         if (!raw) return;
         try {
@@ -655,6 +679,7 @@ function FullAnalysisPage() {
             setAwayArrows(d.awayArrows || { 'full_away': [] });
             setHomeRectangles(d.homeRectangles || { 'full_home': [] });
             setAwayRectangles(d.awayRectangles || { 'full_away': [] });
+            setFieldDrawings(d.fieldDrawings || []);
             setBoards(d.boards || []);
             if (d.defaultBoardSnapshot) defaultBoardRef.current = normalizePlayerGroups(d.defaultBoardSnapshot);
             setActiveBoardId(d.activeBoardId ?? null);
@@ -771,24 +796,6 @@ function FullAnalysisPage() {
         }
     };
 
-    const handleCreatePlayer = (data: { name: string; number: number; position: string; target: 'field' | 'bench' }) => {
-        const newPlayer: Player = {
-            id: Date.now(),
-            name: data.name,
-            number: data.number,
-            position: { x: 50, y: 50 }
-        };
-
-        if (data.target === 'bench') {
-            setHomeSubstitutes(prev => [...prev, newPlayer]);
-        } else {
-            setHomePlayersDef(prev => [...prev, newPlayer]);
-            setHomePlayersOff(prev => [...prev, newPlayer]);
-        }
-        setHasUnsavedChanges(true);
-        toast.success('Jogador adicionado ao Time da Casa (Padrão)');
-    };
-
     const handleNoteSave = async (team: 'home' | 'away', content: string) => {
         setAutoSaveStatus('saving');
         if (team === 'home') { setNotasCasa(content); setNotasCasaUpdatedAt(new Date().toISOString()); }
@@ -862,6 +869,7 @@ function FullAnalysisPage() {
                 tipo: 'analise_completa',
 
                 // Default Board Items (Either current state OR from Ref)
+                fieldDrawings: activeBoardId === null ? fieldDrawings : finalDefaultBoard?.fieldDrawings || [],
                 homePlayersDef: activeBoardId === null ? homePlayersDef : finalDefaultBoard?.homePlayersDef || [],
                 homePlayersOff: activeBoardId === null ? homePlayersOff : finalDefaultBoard?.homePlayersOff || [],
                 awayPlayersDef: activeBoardId === null ? awayPlayersDef : finalDefaultBoard?.awayPlayersDef || [],
@@ -875,16 +883,13 @@ function FullAnalysisPage() {
                 awayBallOff: activeBoardId === null ? awayBallOff : finalDefaultBoard?.awayBallOff,
 
                 homeArrowsDef: activeBoardId === null ? homeArrows['full_home'] : finalDefaultBoard?.homeArrowsDef || [],
-                homeArrowsOff: [],
                 awayArrowsDef: activeBoardId === null ? awayArrows['full_away'] : finalDefaultBoard?.awayArrowsDef || [],
-                awayArrowsOff: [],
-
                 homeRectanglesDef: activeBoardId === null ? homeRectangles['full_home'] : finalDefaultBoard?.homeRectanglesDef || [],
-                homeRectanglesOff: [],
                 awayRectanglesDef: activeBoardId === null ? awayRectangles['full_away'] : finalDefaultBoard?.awayRectanglesDef || [],
-                awayRectanglesOff: [],
+                ...hiddenPhasesFor(hiddenPhasesRef.current, null),
 
-                events: eventsWithMetadata(events, { ...analysisMetadata, ...(videoUrl ? { videoUrl } : {}), coachNotes }),
+                // possessionSplit: analise salva sem switcher nao e convertida de novo.
+                events: eventsWithMetadata(events, { ...analysisMetadata, ...possessionSplitMetadata, ...(videoUrl ? { videoUrl } : {}), coachNotes }),
                 tags: tags || [],
 
                 // NEW: Boards
@@ -929,16 +934,63 @@ function FullAnalysisPage() {
         }
     };
 
+    // Desfazer desenho (Ctrl+Z e botao da barra). Cada entrada guarda o inverso do que foi
+    // feito: criar -> apagar; apagar -> recriar. Apagar varios desenhos de uma vez (borracha)
+    // vira um unico passo. Mover desenhos nao entra, e a pilha zera ao trocar de cena.
+    const undoStack = useRef<Array<() => void>>([]);
+    const undoGroup = useRef<Array<() => void> | null>(null);
+    const [undoCount, setUndoCount] = useState(0);
+    const pushUndo = (inverse: () => void) => {
+        if (!undoGroup.current) {
+            const group: Array<() => void> = [];
+            undoGroup.current = group;
+            queueMicrotask(() => {
+                undoGroup.current = null;
+                undoStack.current.push(() => [...group].reverse().forEach(fn => fn()));
+                if (undoStack.current.length > 100) undoStack.current.shift();
+                setUndoCount(undoStack.current.length);
+            });
+        }
+        undoGroup.current.push(inverse);
+    };
+    const clearUndo = () => { undoStack.current = []; setUndoCount(0); };
+    const handleUndo = () => {
+        const undo = undoStack.current.pop();
+        setUndoCount(undoStack.current.length);
+        if (!undo) return;
+        undo();
+        setHasUnsavedChanges(true);
+    };
+    useEffect(() => { clearUndo(); }, [activeBoardId, loadedAnalysisId]);
+
+    const addArrowRaw = (arrow: Arrow, team: 'home' | 'away', phase: string) => {
+        if (team === 'home') setHomeArrows(prev => ({ ...prev, [phase]: [...(prev[phase] || []), arrow] }));
+        else setAwayArrows(prev => ({ ...prev, [phase]: [...(prev[phase] || []), arrow] }));
+    };
+    const removeArrowRaw = (id: string, team: 'home' | 'away', phase: string) => {
+        if (team === 'home') setHomeArrows(prev => ({ ...prev, [phase]: (prev[phase] || []).filter(a => a.id !== id) }));
+        else setAwayArrows(prev => ({ ...prev, [phase]: (prev[phase] || []).filter(a => a.id !== id) }));
+    };
+    const addRectangleRaw = (rect: Rectangle, team: 'home' | 'away', phase: string) => {
+        if (team === 'home') setHomeRectangles(prev => ({ ...prev, [phase]: [...(prev[phase] || []), rect] }));
+        else setAwayRectangles(prev => ({ ...prev, [phase]: [...(prev[phase] || []), rect] }));
+    };
+    const removeRectangleRaw = (id: string, team: 'home' | 'away', phase: string) => {
+        if (team === 'home') setHomeRectangles(prev => ({ ...prev, [phase]: (prev[phase] || []).filter(r => r.id !== id) }));
+        else setAwayRectangles(prev => ({ ...prev, [phase]: (prev[phase] || []).filter(r => r.id !== id) }));
+    };
+
     // Drawing Handlers
     const handleAddArrow = (arrow: Omit<Arrow, 'id'>, team: 'home' | 'away', phase: string) => {
         const newArrow = { ...arrow, id: uuidv4() };
-        if (team === 'home') setHomeArrows(prev => ({ ...prev, [phase]: [...(prev[phase] || []), newArrow] }));
-        else setAwayArrows(prev => ({ ...prev, [phase]: [...(prev[phase] || []), newArrow] }));
+        addArrowRaw(newArrow, team, phase);
+        pushUndo(() => removeArrowRaw(newArrow.id, team, phase));
         setHasUnsavedChanges(true);
     };
     const handleRemoveArrow = (id: string, team: 'home' | 'away', phase: string) => {
-        if (team === 'home') setHomeArrows(prev => ({ ...prev, [phase]: prev[phase].filter(a => a.id !== id) }));
-        else setAwayArrows(prev => ({ ...prev, [phase]: prev[phase].filter(a => a.id !== id) }));
+        const removed = (team === 'home' ? homeArrows : awayArrows)[phase]?.find(a => a.id === id);
+        removeArrowRaw(id, team, phase);
+        if (removed) pushUndo(() => addArrowRaw(removed, team, phase));
         setHasUnsavedChanges(true);
     };
     const handleMoveArrow = (id: string, dx: number, dy: number, team: 'home' | 'away', phase: string) => {
@@ -949,13 +1001,26 @@ function FullAnalysisPage() {
     };
     const handleAddRectangle = (rect: Omit<Rectangle, 'id'>, team: 'home' | 'away', phase: string) => {
         const newRect = { ...rect, id: uuidv4() };
-        if (team === 'home') setHomeRectangles(prev => ({ ...prev, [phase]: [...(prev[phase] || []), newRect] }));
-        else setAwayRectangles(prev => ({ ...prev, [phase]: [...(prev[phase] || []), newRect] }));
+        addRectangleRaw(newRect, team, phase);
+        pushUndo(() => removeRectangleRaw(newRect.id, team, phase));
         setHasUnsavedChanges(true);
     };
     const handleRemoveRectangle = (id: string, team: 'home' | 'away', phase: string) => {
-        if (team === 'home') setHomeRectangles(prev => ({ ...prev, [phase]: prev[phase].filter(r => r.id !== id) }));
-        else setAwayRectangles(prev => ({ ...prev, [phase]: prev[phase].filter(r => r.id !== id) }));
+        const removed = (team === 'home' ? homeRectangles : awayRectangles)[phase]?.find(r => r.id === id);
+        removeRectangleRaw(id, team, phase);
+        if (removed) pushUndo(() => addRectangleRaw(removed, team, phase));
+        setHasUnsavedChanges(true);
+    };
+    const handleAddFieldDrawing = (drawing: NewFieldDrawing) => {
+        const created = { ...drawing, id: uuidv4() } as FieldDrawing;
+        setFieldDrawings(prev => [...prev, created]);
+        pushUndo(() => setFieldDrawings(prev => prev.filter(d => d.id !== created.id)));
+        setHasUnsavedChanges(true);
+    };
+    const handleRemoveFieldDrawing = (id: string) => {
+        const removed = fieldDrawings.find(d => d.id === id);
+        setFieldDrawings(prev => prev.filter(d => d.id !== id));
+        if (removed) pushUndo(() => setFieldDrawings(prev => prev.some(d => d.id === removed.id) ? prev : [...prev, removed]));
         setHasUnsavedChanges(true);
     };
     const handleMoveRectangle = (id: string, dx: number, dy: number, team: 'home' | 'away', phase: string) => {
@@ -981,6 +1046,64 @@ function FullAnalysisPage() {
         setEditingPlayer(null);
         setHasUnsavedChanges(true);
         toast.success('Promovido para titular');
+    };
+
+    /** Troca um titular por um reserva (ou um reserva por um titular), na mesma posição. */
+    const handleSubstitute = (target: Player, replacement: Player) => {
+        const isHomeStarter = homePlayersDef.some(p => p.id === target.id) || homePlayersOff.some(p => p.id === target.id);
+        const isAwayStarter = awayPlayersDef.some(p => p.id === target.id) || awayPlayersOff.some(p => p.id === target.id);
+        const isHomeBench = homeSubstitutes.some(p => p.id === target.id);
+        const isAwayBench = awaySubstitutes.some(p => p.id === target.id);
+        const starter = isHomeStarter || isAwayStarter ? target : replacement;
+        const benchPlayer = isHomeStarter || isAwayStarter ? replacement : target;
+        const updateField = (prev: Player[]) => prev.map(p =>
+            p.id === starter.id ? { ...benchPlayer, position: p.position, isStarter: true } : p
+        );
+
+        if (isHomeStarter || isHomeBench) {
+            setHomeSubstitutes(prev => [...prev.filter(p => p.id !== benchPlayer.id), { ...starter, isStarter: false, position: { x: 50, y: 50 } }]);
+            setHomePlayersDef(updateField); setHomePlayersOff(updateField);
+        } else if (isAwayStarter || isAwayBench) {
+            setAwaySubstitutes(prev => [...prev.filter(p => p.id !== benchPlayer.id), { ...starter, isStarter: false, position: { x: 50, y: 50 } }]);
+            setAwayPlayersDef(updateField); setAwayPlayersOff(updateField);
+        } else return;
+
+        setEditingPlayer(null);
+        setHasUnsavedChanges(true);
+        toast.success(`Entra ${benchPlayer.name}, sai ${starter.name}`);
+    };
+
+    /** Tira o jogador do campo e manda para o banco, com "Desfazer" no aviso. */
+    const handleSendToBench = (player: Player) => {
+        const isHome = homePlayersDef.some(p => p.id === player.id) || homePlayersOff.some(p => p.id === player.id);
+        const isAway = !isHome && (awayPlayersDef.some(p => p.id === player.id) || awayPlayersOff.some(p => p.id === player.id));
+        if (!isHome && !isAway) return;
+        const def = (isHome ? homePlayersDef : awayPlayersDef).find(p => p.id === player.id);
+        const off = (isHome ? homePlayersOff : awayPlayersOff).find(p => p.id === player.id);
+        const [setDef, setOff, setBench] = isHome
+            ? [setHomePlayersDef, setHomePlayersOff, setHomeSubstitutes]
+            : [setAwayPlayersDef, setAwayPlayersOff, setAwaySubstitutes];
+
+        setDef(prev => prev.filter(p => p.id !== player.id));
+        setOff(prev => prev.filter(p => p.id !== player.id));
+        setBench(prev => [...prev, { ...player, isStarter: false, position: { x: 50, y: 50 } }]);
+        setEditingPlayer(null);
+        setHasUnsavedChanges(true);
+
+        const undo = () => {
+            setBench(prev => prev.filter(p => p.id !== player.id));
+            if (def) setDef(prev => prev.some(p => p.id === player.id) ? prev : [...prev, def]);
+            if (off) setOff(prev => prev.some(p => p.id === player.id) ? prev : [...prev, off]);
+            setHasUnsavedChanges(true);
+        };
+        toast(t => (
+            <span className="flex items-center gap-3 text-sm">
+                {player.name} foi para o banco
+                <button type="button" onClick={() => { undo(); toast.dismiss(t.id); }} className="rounded-md bg-white/10 px-2 py-1 text-xs font-semibold hover:bg-white/20">
+                    Desfazer
+                </button>
+            </span>
+        ), { duration: 6000, style: { background: '#111111', color: '#f5f5f5', borderRadius: 8 } });
     };
 
     const handleAddEvent = (newEvent: Omit<MatchEvent, 'id'>) => {
@@ -1023,21 +1146,42 @@ function FullAnalysisPage() {
         setIsAddEventModalOpen(false);
     };
 
-    const handleTeamClick = (team: 'home' | 'away') => {
-        setAnalysisSidebarTab(team);
-        setIsAnalysisSidebarOpen(true);
-        setIsEventsSidebarOpen(false);
+    const handleUpdatePlayerDetails = (player: Player) => {
+        setAllPlayerNotes(previous => ({ ...previous, [player.id]: player.note || '' }));
+        const update = (list: Player[]) => updatePlayerDetails(list, player);
+        setHomePlayersDef(update); setHomePlayersOff(update); setAwayPlayersDef(update); setAwayPlayersOff(update);
+        setHomeSubstitutes(update); setAwaySubstitutes(update);
+        setBoards(previous => previous.map(board => updatePlayerGroupDetails(board, player)));
+        if (defaultBoardRef.current) defaultBoardRef.current = updatePlayerGroupDetails(defaultBoardRef.current, player);
+        setEditingPlayer(player);
+        setHasUnsavedChanges(true);
     };
-
-
 
     return (
         <>
         <AnalysisLayout
             matchInfo={{ ...matchInfo, homeScore, awayScore }}
-            onHeaderTeamClick={handleTeamClick}
-            videoUrl={videoUrl}
-            onHighlightClick={() => setShowHighlights(true)}
+            onHeaderTeamClick={setNotesTeam}
+            actions={
+                <>
+                    <IconButton icon={<Download className="h-[18px] w-[18px]" />} label="Baixar imagem do campinho" onClick={handleDownloadField} isLoading={isDownloading} />
+                    <IconButton icon={<Share2 className="h-[18px] w-[18px]" />} label="Compartilhar análise" onClick={() => setIsShareModalOpen(true)} />
+                    <button
+                        type="button"
+                        onClick={handleSave}
+                        disabled={saveStatus === 'loading'}
+                        title={hasUnsavedChanges ? 'Há alterações não salvas' : 'Salvar análise'}
+                        className="relative ml-1.5 inline-flex h-9 items-center gap-2 rounded-control bg-brand-primary px-3.5 text-sm font-semibold text-nav-dark transition-opacity hover:opacity-90 active:scale-[.98] disabled:opacity-60"
+                    >
+                        {saveStatus === 'loading' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                        {saveStatus === 'loading' ? 'Salvando…' : 'Salvar'}
+                        {hasUnsavedChanges && saveStatus !== 'loading' && (
+                            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface-sunken bg-orange-500" />
+                        )}
+                    </button>
+                    <span className="mx-2 h-6 w-px bg-line" />
+                </>
+            }
             hideNavigationControls
             onClose={handleCloseAnalysis}
         >
@@ -1072,6 +1216,20 @@ function FullAnalysisPage() {
                 </div>
             ) : (
                 <FullAnalysisMode
+                    currentAnalysisId={currentAnalysisId}
+                    onTeamColorsChange={(team, colors) => {
+                        if (team === 'home') { setHomeTeamBgColor(colors.background); setHomeTeamColor(colors.foreground); }
+                        else { setAwayTeamBgColor(colors.background); setAwayTeamColor(colors.foreground); }
+                        setHasUnsavedChanges(true);
+                    }}
+                    fieldDrawings={fieldDrawings}
+                    onAddFieldDrawing={handleAddFieldDrawing}
+                    onUpdateFieldDrawing={drawing => { setFieldDrawings(prev => prev.map(d => d.id === drawing.id ? drawing : d)); setHasUnsavedChanges(true); }}
+                    onRemoveFieldDrawing={handleRemoveFieldDrawing}
+                    onUndo={handleUndo}
+                    canUndo={undoCount > 0}
+                    notesTeam={notesTeam}
+                    onNotesTeamChange={setNotesTeam}
                     homeTeamName={matchInfo.homeTeam}
                     awayTeamName={matchInfo.awayTeam}
                     homeTeamColor={homeTeamColor}
@@ -1113,8 +1271,15 @@ function FullAnalysisPage() {
 
                     onPlayerMove={handlePlayerMove}
                     onPlayerClick={(p) => { setSelectedPlayerId(p.id); }}
-                    onPlayerDoubleClick={(p) => setEditingPlayer(p)}
+                    onPlayerDoubleClick={(p) => openPlayerModal(p)}
                     onBenchPlayerClick={handleBenchPlayerClick}
+                    playerActions={{
+                        substitute: handleSubstitute,
+                        sendToBench: handleSendToBench,
+                        promote: handlePromoteToStarter,
+                        openNotes: player => openPlayerModal(player),
+                        edit: player => openPlayerModal(player, true),
+                    }}
 
                     activeTool={activeTool}
                     onToolChange={setActiveTool}
@@ -1141,7 +1306,6 @@ function FullAnalysisPage() {
                     onSave={handleSave}
                     onExport={handleDownloadField}
                     isDownloading={isDownloading}
-                    onAddPlayer={() => setIsCreatePlayerModalOpen(true)}
                     isSaving={saveStatus === 'loading'}
                     hasUnsavedChanges={hasUnsavedChanges}
                     onShare={() => setIsShareModalOpen(true)}
@@ -1163,12 +1327,6 @@ function FullAnalysisPage() {
             {/* Real Coach Names hidden or custom implementation? */}
             <div className="hidden" />
 
-            <CreatePlayerModal
-                isOpen={isCreatePlayerModalOpen}
-                onClose={() => setIsCreatePlayerModalOpen(false)}
-                onConfirm={handleCreatePlayer}
-                existingNumbers={[]}
-            />
             <ColorPickerModal
                 isOpen={isColorPickerOpen}
                 onClose={() => setIsColorPickerOpen(false)}
@@ -1245,23 +1403,20 @@ function FullAnalysisPage() {
                 onDeleteEvent={handleRemoveEvent}
             />
             <PlayerEditModal
+                currentAnalysisId={currentAnalysisId}
+                team={(() => {
+                    const home = [homePlayersDef, homePlayersOff, homeSubstitutes].flat().some(player => player.id === editingPlayer?.id);
+                    return { name: home ? matchInfo.homeTeam : matchInfo.awayTeam, logo: home ? matchInfo.homeTeamLogo : matchInfo.awayTeamLogo };
+                })()}
+                teamBgColor={[homePlayersDef, homePlayersOff, homeSubstitutes].flat().some(player => player.id === editingPlayer?.id) ? homeTeamBgColor : awayTeamBgColor}
+                onChange={handleUpdatePlayerDetails}
+                onError={message => toast.error(message)}
                 player={editingPlayer}
                 isOpen={!!editingPlayer}
+                startEditing={editingPlayerFields}
                 onClose={() => setEditingPlayer(null)}
                 onSave={(p) => {
-                    // 1. Update Global Notes State
-                    // Always set the note value, even if empty string, to ensure deletion propagates
-                    setAllPlayerNotes(prev => ({ ...prev, [p.id]: p.note || '' }));
-
-                    // 2. Quick update - Preserve position of the target list, only update metadata
-                    const update = (list: Player[]) => list.map(orig =>
-                        orig.id === p.id
-                            ? { ...orig, name: p.name, number: p.number, note: p.note }
-                            : orig
-                    );
-                    setHomePlayersDef(update); setHomePlayersOff(update);
-                    setAwayPlayersDef(update); setAwayPlayersOff(update);
-                    setHomeSubstitutes(update); setAwaySubstitutes(update);
+                    handleUpdatePlayerDetails(p);
                     setEditingPlayer(null);
                     setHasUnsavedChanges(true);
                 }}
@@ -1295,66 +1450,9 @@ function FullAnalysisPage() {
                     if (!editingPlayer) return undefined;
                     const isField = homePlayersDef.some(p => p.id === editingPlayer.id) || homePlayersOff.some(p => p.id === editingPlayer.id) ||
                         awayPlayersDef.some(p => p.id === editingPlayer.id) || awayPlayersOff.some(p => p.id === editingPlayer.id);
-                    return isField ? (p) => {
-                        if (!editingPlayer) return;
-                        const isHome = homePlayersDef.some(pl => pl.id === p.id) || homePlayersOff.some(pl => pl.id === p.id);
-                        if (isHome) {
-                            setHomePlayersDef(prev => prev.filter(pl => pl.id !== p.id));
-                            setHomePlayersOff(prev => prev.filter(pl => pl.id !== p.id));
-                            setHomeSubstitutes(prev => [...prev, { ...p, isStarter: false, position: { x: 50, y: 50 } }]);
-                        } else {
-                            setAwayPlayersDef(prev => prev.filter(pl => pl.id !== p.id));
-                            setAwayPlayersOff(prev => prev.filter(pl => pl.id !== p.id));
-                            setAwaySubstitutes(prev => [...prev, { ...p, isStarter: false, position: { x: 50, y: 50 } }]);
-                        }
-                        setEditingPlayer(null);
-                        setHasUnsavedChanges(true);
-                        toast.success('Enviado para o banco');
-                    } : undefined;
+                    return isField ? handleSendToBench : undefined;
                 })()}
-                onSubstitute={(target, replacement) => {
-                    if (!target) return;
-
-                    const isHomeStarter = homePlayersDef.some(p => p.id === target.id) || homePlayersOff.some(p => p.id === target.id);
-                    const isAwayStarter = awayPlayersDef.some(p => p.id === target.id) || awayPlayersOff.some(p => p.id === target.id);
-                    const isHomeBench = homeSubstitutes.some(p => p.id === target.id);
-                    const isAwayBench = awaySubstitutes.some(p => p.id === target.id);
-
-                    if (isHomeStarter) {
-                        setHomeSubstitutes(prev => [...prev.filter(p => p.id !== replacement.id), { ...target, isStarter: false, position: { x: 50, y: 50 } }]);
-                        const updateField = (prev: Player[]) => prev.map(p =>
-                            p.id === target.id ? { ...replacement, position: p.position, isStarter: true } : p
-                        );
-                        setHomePlayersDef(updateField); setHomePlayersOff(updateField);
-                    } else if (isAwayStarter) {
-                        setAwaySubstitutes(prev => [...prev.filter(p => p.id !== replacement.id), { ...target, isStarter: false, position: { x: 50, y: 50 } }]);
-                        const updateField = (prev: Player[]) => prev.map(p =>
-                            p.id === target.id ? { ...replacement, position: p.position, isStarter: true } : p
-                        );
-                        setAwayPlayersDef(updateField); setAwayPlayersOff(updateField);
-                    } else if (isHomeBench) {
-                        const starter = replacement;
-                        const benchPlayer = target;
-                        setHomeSubstitutes(prev => [...prev.filter(p => p.id !== benchPlayer.id), { ...starter, isStarter: false, position: { x: 50, y: 50 } }]);
-                        const updateField = (prev: Player[]) => prev.map(p =>
-                            p.id === starter.id ? { ...benchPlayer, position: p.position, isStarter: true } : p
-                        );
-                        setHomePlayersDef(updateField); setHomePlayersOff(updateField);
-
-                    } else if (isAwayBench) {
-                        const starter = replacement;
-                        const benchPlayer = target;
-                        setAwaySubstitutes(prev => [...prev.filter(p => p.id !== benchPlayer.id), { ...starter, isStarter: false, position: { x: 50, y: 50 } }]);
-                        const updateField = (prev: Player[]) => prev.map(p =>
-                            p.id === starter.id ? { ...benchPlayer, position: p.position, isStarter: true } : p
-                        );
-                        setAwayPlayersDef(updateField); setAwayPlayersOff(updateField);
-                    }
-
-                    setEditingPlayer(null);
-                    setHasUnsavedChanges(true);
-                    toast.success('Substituição realizada via Modal');
-                }}
+                onSubstitute={(target, replacement) => { if (target) handleSubstitute(target, replacement); }}
             />
             <NotesModal
                 isOpen={isNotesModalOpen}
@@ -1381,14 +1479,6 @@ function FullAnalysisPage() {
             <Toaster position="bottom-right" />
         </AnalysisLayout>
 
-        {showHighlights && videoUrl && (
-            <HighlightsModal
-                videoUrl={videoUrl}
-                homeTeam={matchInfo.homeTeam}
-                awayTeam={matchInfo.awayTeam}
-                onClose={() => setShowHighlights(false)}
-            />
-        )}
         </>
     );
 }

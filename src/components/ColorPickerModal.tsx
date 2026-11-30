@@ -2,16 +2,22 @@ import React from 'react';
 import { X } from 'lucide-react';
 
 const PRESET_COLORS = [
-    '#FDB913',
-    '#005E36',
-    '#ED7203',
-    '#6CABDD',
-    '#034694',
-    '#00C35B',
-    '#DA291C',
-    '#862633',
-    '#090909',
-    '#FFFFFF'
+    '#F4F3EF',
+    '#0A0A0F',
+    '#FF2A2A',
+    '#C2113F',
+    '#6E0C2A',
+    '#FF6A00',
+    '#FFD400',
+    '#FF2E93',
+    '#7A2BF0',
+    '#0A1A6B',
+    '#0B4DFF',
+    '#2EC4FF',
+    '#9FB0D0',
+    '#00593A',
+    '#00A859',
+    '#39E75F',
 ];
 
 interface ColorPickerModalProps {

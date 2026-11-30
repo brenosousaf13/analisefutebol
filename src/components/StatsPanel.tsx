@@ -37,9 +37,9 @@ const StatsPanel: React.FC<StatsPanelProps> = ({
         <div className="flex flex-col h-full bg-panel-dark text-gray-200 gap-4 p-4">
 
             {/* --- NOTES CARD (50%) --- */}
-            <div className="flex-1 min-h-0 flex flex-col bg-[#242938] border border-gray-700 rounded-xl overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col bg-surface-overlay border border-gray-700 rounded-xl overflow-hidden">
                 {/* Header Top Bar */}
-                <div className="bg-[#1e2330] px-4 py-3 flex items-center justify-between border-b border-gray-700">
+                <div className="bg-surface-overlay px-4 py-3 flex items-center justify-between border-b border-gray-700">
                     <div className="w-6"></div> {/* Spacer for centering */}
                     <h3 className="text-gray-400 text-xs font-bold uppercase tracking-wider">NOTAS DE ANÁLISE</h3>
                     <button
@@ -56,13 +56,13 @@ const StatsPanel: React.FC<StatsPanelProps> = ({
                     <div className="flex bg-gray-900/50 p-1 rounded-lg">
                         <button
                             onClick={() => setNotesTab('home')}
-                            className={`px-6 py-1.5 rounded-md text-xs font-bold uppercase transition-all min-w-[100px] ${notesTab === 'home' ? 'bg-[#374151] text-white shadow' : 'text-gray-500 hover:text-gray-300'}`}
+                            className={`px-6 py-1.5 rounded-md text-xs font-bold uppercase transition-all min-w-[100px] ${notesTab === 'home' ? 'bg-gray-700 text-white shadow' : 'text-gray-500 hover:text-gray-300'}`}
                         >
                             Casa
                         </button>
                         <button
                             onClick={() => setNotesTab('away')}
-                            className={`px-6 py-1.5 rounded-md text-xs font-bold uppercase transition-all min-w-[100px] ${notesTab === 'away' ? 'bg-[#374151] text-white shadow' : 'text-gray-500 hover:text-gray-300'}`}
+                            className={`px-6 py-1.5 rounded-md text-xs font-bold uppercase transition-all min-w-[100px] ${notesTab === 'away' ? 'bg-gray-700 text-white shadow' : 'text-gray-500 hover:text-gray-300'}`}
                         >
                             Visitante
                         </button>
@@ -86,7 +86,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({
                 </div>
 
                 {/* Footer */}
-                <div className="p-3 border-t border-gray-700 flex items-center justify-between text-xs bg-[#242938]">
+                <div className="p-3 border-t border-gray-700 flex items-center justify-between text-xs bg-surface-overlay">
                     <span className="text-gray-500">
                         {activeUpdatedAt ? `Última edição: ${formattedDate}` : 'Sem edições'}
                     </span>

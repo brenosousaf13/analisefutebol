@@ -1,10 +1,10 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import CreateAnalysis from './pages/CreateAnalysis';
 import Analysis from './pages/Analysis';
-import MyAnalyses from './pages/MyAnalyses';
+import Library from './pages/Library';
 import Login from './pages/Login';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { AppThemeProvider } from './design-system/AppTheme';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import AdminDashboard from './pages/AdminDashboard';
 import SharedAnalysis from './pages/SharedAnalysis';
@@ -15,6 +15,7 @@ import ViewAnalysis from './pages/ViewAnalysis';
 
 function App() {
   return (
+    <AppThemeProvider>
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
@@ -29,11 +30,8 @@ function App() {
               </ProtectedRoute>
             } />
 
-            <Route path="/nova-analise" element={
-              <ProtectedRoute>
-                <CreateAnalysis />
-              </ProtectedRoute>
-            } />
+            {/* Rota antiga do assistente "Nova análise": a análise livre agora nasce na Home (botão "+") */}
+            <Route path="/nova-analise" element={<Navigate to="/" replace />} />
 
             <Route path="/campinho" element={
               <ProtectedRoute>
@@ -43,7 +41,7 @@ function App() {
 
             <Route path="/biblioteca" element={
               <ProtectedRoute>
-                <MyAnalyses />
+                <Library />
               </ProtectedRoute>
             } />
 
@@ -93,6 +91,7 @@ function App() {
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>
+    </AppThemeProvider>
   );
 }
 

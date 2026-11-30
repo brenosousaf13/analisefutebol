@@ -13,6 +13,9 @@ const GK_NAME = /goleiro|goalkeeper|\bgk\b|\bgol\b/i;
  * na escalacao ("G"/"D"/"M"/"F") numa coluna nova de analysis_players.
  */
 function isGoalkeeper(player: Player): boolean {
+    // Posição real da API-Football (guardada na análise) vale mais que qualquer palpite:
+    // há goleiro com a camisa 22 e reserva de linha com a 1.
+    if (player.isGoalkeeper !== undefined) return player.isGoalkeeper;
     return GK_NAME.test(player.name) || player.number === 1;
 }
 

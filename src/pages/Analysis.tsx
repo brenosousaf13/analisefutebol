@@ -24,7 +24,6 @@ import AddEventModal from '../components/AddEventModal';
 import { type MatchEvent } from '../components/MatchTimeline';
 import EventsExpansionModal from '../components/EventsExpansionModal';
 
-import CreatePlayerModal from '../components/CreatePlayerModal';
 import NotesModal from '../components/NotesModal';
 import PlayerEditModal from '../components/PlayerEditModal';
 import ShareModal from '../components/ShareModal';
@@ -260,7 +259,6 @@ function Analysis() {
 
 
     const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
-    const [isCreatePlayerModalOpen, setIsCreatePlayerModalOpen] = useState(false);
 
     // Player Edit Modal State
     const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
@@ -736,36 +734,6 @@ function Analysis() {
         }));
     };
 
-    const handleCreatePlayer = (data: { name: string; number: number; position: string; target: 'field' | 'bench' }) => {
-        const newPlayer: Player = {
-            id: Date.now(),
-            name: data.name,
-            number: data.number,
-            position: { x: 50, y: 50 }
-        };
-
-        if (data.target === 'bench') {
-            if (viewTeam === 'home') {
-                setHomeSubstitutes(prev => [...prev, newPlayer]);
-            } else {
-                setAwaySubstitutes(prev => [...prev, newPlayer]);
-            }
-        } else {
-            // Check View Mode
-            if (viewMode === 'full') {
-                const updateDef = viewTeam === 'home' ? setFullHomePlayersDef : setFullAwayPlayersDef;
-                const updateOff = viewTeam === 'home' ? setFullHomePlayersOff : setFullAwayPlayersOff;
-                updateDef(prev => [...prev, newPlayer]);
-                updateOff(prev => [...prev, newPlayer]);
-            } else {
-                const updateDef = viewTeam === 'home' ? setHomePlayersDef : setAwayPlayersDef;
-                const updateOff = viewTeam === 'home' ? setHomePlayersOff : setAwayPlayersOff;
-                updateDef(prev => [...prev, newPlayer]);
-                updateOff(prev => [...prev, newPlayer]);
-            }
-        }
-    };
-
     const handleFullBenchPlayerClick = (benchPlayer: Player) => {
         // If a field player is selected, substitute
         if (selectedPlayerId) {
@@ -1020,7 +988,6 @@ function Analysis() {
                     }}
                     onSave={handleSave}
                     onExport={handleExport}
-                    onAddPlayer={() => setIsCreatePlayerModalOpen(true)}
                     isSaving={saveStatus === 'loading'}
                     hasUnsavedChanges={hasUnsavedChanges && saveStatus === 'idle'}
                     onShare={() => setIsShareModalOpen(true)}
@@ -1028,7 +995,7 @@ function Analysis() {
             ) : undefined}
         >
             {loading ? (
-                <div className="flex-1 flex items-center justify-center h-full bg-[#242938]">
+                <div className="flex-1 flex items-center justify-center h-full bg-surface-overlay">
                     <div className="flex flex-col items-center gap-3">
                         <Loader2 className="w-10 h-10 text-accent-green animate-spin" />
                         <span className="text-gray-400 font-medium">Carregando análise...</span>
@@ -1091,8 +1058,7 @@ function Analysis() {
                             onOpenEvents={() => setIsEventsSidebarOpen(true)}
                             onSave={handleSave}
                             onExport={handleExport}
-                            onAddPlayer={() => setIsCreatePlayerModalOpen(true)}
-                            isSaving={saveStatus === 'loading'}
+                                    isSaving={saveStatus === 'loading'}
                             hasUnsavedChanges={hasUnsavedChanges && saveStatus === 'idle'}
                             onShare={() => setIsShareModalOpen(true)}
 
@@ -1271,16 +1237,6 @@ function Analysis() {
                     )}
 
                     {/* Modals */}
-                    <CreatePlayerModal
-                        isOpen={isCreatePlayerModalOpen}
-                        onClose={() => setIsCreatePlayerModalOpen(false)}
-                        onConfirm={handleCreatePlayer}
-                        existingNumbers={[
-                            ...(viewTeam === 'home' ? homePlayersDef : awayPlayersDef).map(p => p.number),
-                            ...(viewTeam === 'home' ? homeSubstitutes : awaySubstitutes).map(p => p.number)
-                        ]}
-                    />
-
                     <NotesModal
                         isOpen={isNotesModalOpen}
                         onClose={() => setIsNotesModalOpen(false)}
@@ -1318,6 +1274,10 @@ function Analysis() {
 
                     {/* Player Edit Modal */}
                     <PlayerEditModal
+                        currentAnalysisId={currentAnalysisId}
+                        team={{ name: viewTeam === 'home' ? matchInfo.homeTeam : matchInfo.awayTeam, logo: viewTeam === 'home' ? matchInfo.homeTeamLogo : matchInfo.awayTeamLogo }}
+                        teamBgColor={viewTeam === 'home' ? homeTeamBgColor : awayTeamBgColor}
+                        onChange={handleSaveEditedPlayer}
                         player={editingPlayer}
                         isOpen={!!editingPlayer}
                         onClose={() => {

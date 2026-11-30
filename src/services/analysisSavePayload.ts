@@ -4,6 +4,7 @@ import type { Player } from '../types/Player';
 import type { Arrow } from '../types/Arrow';
 import type { Rectangle } from '../types/Rectangle';
 import { normalizeAnalysisPlayers } from '../utils/uniquePlayers.ts';
+import { eventsWithFieldDrawings } from '../utils/fieldDrawings.ts';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Team = 'home' | 'away';
@@ -109,7 +110,7 @@ export function buildAnalysisSavePayload(input: AnalysisData) {
             home_coach: data.homeCoach, away_coach: data.awayCoach,
             home_ball_def: data.homeBallDef, home_ball_off: data.homeBallOff,
             away_ball_def: data.awayBallDef, away_ball_off: data.awayBallOff,
-            events: data.events, tags: data.tags,
+            events: eventsWithFieldDrawings(data.events, data.fieldDrawings, data.boards || [], boards.map(b => b.id)), tags: data.tags,
         },
         boards, players, arrows, rectangles,
     };

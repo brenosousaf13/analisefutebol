@@ -17,7 +17,7 @@ const Campinho: React.FC = () => {
                     <LayoutGrid size={26} />
                 </span>
 
-                <h1 className="mb-2 text-2xl font-bold tracking-tight text-content-primary">Campinho</h1>
+                <h1 className="mb-2 text-[36px] leading-none text-content-primary">Campinho</h1>
                 <p className="mb-6 text-sm leading-relaxed text-content-secondary">
                     Esta área ainda está por vir. Quando estiver pronta, ela aparece aqui.
                 </p>

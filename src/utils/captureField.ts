@@ -15,11 +15,24 @@ export async function downloadFieldImage(
     if (!node) throw new Error('Campo não encontrado para captura');
 
     const { default: html2canvas } = await import('html2canvas');
-    const canvas = await html2canvas(node, {
-        backgroundColor: '#0B1111',
-        scale: 2,
-        useCORS: true,
-    });
+    // O html2canvas mede a linha de base das fontes numa div solta no <body>,
+    // que herda o line-height 1.5 da página — e aí todo texto sai alguns
+    // pixels abaixo do lugar no PNG (número fora do centro do botão, nome
+    // escorregando para fora da etiqueta). Só durante a captura, essa div
+    // de medição passa a usar line-height normal, como o texto real.
+    const metricsFix = document.createElement('style');
+    metricsFix.textContent = 'body > div[style*="visibility: hidden"] { line-height: normal !important; }';
+    document.head.appendChild(metricsFix);
+    let canvas: HTMLCanvasElement;
+    try {
+        canvas = await html2canvas(node, {
+            backgroundColor: '#0B1111',
+            scale: 2,
+            useCORS: true,
+        });
+    } finally {
+        metricsFix.remove();
+    }
 
     const link = document.createElement('a');
     link.download = fileName.endsWith('.png') ? fileName : `${fileName}.png`;

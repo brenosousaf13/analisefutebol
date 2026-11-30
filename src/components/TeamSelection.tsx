@@ -79,7 +79,7 @@ export default function TeamSelection({ label, onSelect }: TeamSelectionProps) {
     }
 
     return (
-        <div className="bg-[#242938] rounded-xl p-4 border border-gray-700">
+        <div className="bg-surface-overlay rounded-xl p-4 border border-gray-700">
             <h3 className="text-sm font-bold text-gray-300 mb-4 uppercase tracking-wider">{label}</h3>
 
             <div className="space-y-4">
@@ -88,7 +88,7 @@ export default function TeamSelection({ label, onSelect }: TeamSelectionProps) {
                     <label className="text-xs text-gray-500">País</label>
                     <div className="relative">
                         <select
-                            className="w-full bg-[#1a1f2e] border border-gray-700 rounded-lg px-3 py-2 text-white appearance-none focus:border-green-500 focus:outline-none"
+                            className="w-full bg-surface-raised border border-gray-700 rounded-lg px-3 py-2 text-white appearance-none focus:border-green-500 focus:outline-none"
                             value={selectedCountry || ''}
                             onChange={(e) => {
                                 setSelectedCountry(e.target.value);
@@ -121,7 +121,7 @@ export default function TeamSelection({ label, onSelect }: TeamSelectionProps) {
                         <input
                             type="text"
                             placeholder={selectedCountry ? "Digite o nome do time..." : "Selecione um país primeiro"}
-                            className="w-full bg-[#1a1f2e] border border-gray-700 rounded-lg pl-10 pr-4 py-2 text-white focus:border-green-500 focus:outline-none disabled:opacity-50"
+                            className="w-full bg-surface-raised border border-gray-700 rounded-lg pl-10 pr-4 py-2 text-white focus:border-green-500 focus:outline-none disabled:opacity-50"
                             value={searchTerm}
                             onChange={(e) => {
                                 setSearchTerm(e.target.value);
@@ -136,12 +136,12 @@ export default function TeamSelection({ label, onSelect }: TeamSelectionProps) {
 
                     {/* Search Results Dropdown */}
                     {teams.length > 0 && !selectedTeam && (
-                        <div className="absolute z-10 w-full mt-1 bg-[#1a1f2e] border border-gray-700 rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar">
+                        <div className="absolute z-10 w-full mt-1 bg-surface-raised border border-gray-700 rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar">
                             {teams.map((t) => (
                                 <button
                                     key={t.team.id}
                                     onClick={() => handleTeamSelect(t)}
-                                    className="w-full flex items-center gap-3 p-3 hover:bg-[#242938] transition border-b border-gray-800 last:border-0 text-left"
+                                    className="w-full flex items-center gap-3 p-3 hover:bg-surface-overlay transition border-b border-gray-800 last:border-0 text-left"
                                 >
                                     <TeamLogoImage logoUrl={t.team.logo} teamName={t.team.name} className="w-8 h-8 flex-shrink-0" />
                                     <div>
@@ -156,7 +156,7 @@ export default function TeamSelection({ label, onSelect }: TeamSelectionProps) {
 
                 {/* Selected Team Preview */}
                 {selectedTeam && (
-                    <div className="mt-2 flex items-center justify-center p-4 bg-[#1a1f2e] rounded-lg border border-green-500/30 animate-fadeIn">
+                    <div className="mt-2 flex items-center justify-center p-4 bg-surface-raised rounded-lg border border-green-500/30 animate-fadeIn">
                         {(() => (
                             <>
                                 <Check className="w-5 h-5 text-green-500 mr-2" />

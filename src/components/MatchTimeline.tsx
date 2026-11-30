@@ -41,9 +41,9 @@ const MatchTimeline: React.FC<MatchTimelineProps> = ({ events, onAddClick, onDel
     const sortedEvents = [...events].sort((a, b) => b.minute - a.minute);
 
     return (
-        <div className="flex flex-col h-full bg-[#242938] border border-gray-700 rounded-xl overflow-hidden">
+        <div className="flex flex-col h-full bg-surface-overlay border border-gray-700 rounded-xl overflow-hidden">
             {/* Header Top Bar */}
-            <div className="bg-[#1e2330] px-3 py-3 flex items-center justify-between border-b border-gray-700">
+            <div className="bg-surface-overlay px-3 py-3 flex items-center justify-between border-b border-gray-700">
                 <div className="w-12"></div> {/* Spacer for centering (approx width of buttons) */}
                 <h3 className="text-gray-400 text-xs font-bold uppercase tracking-wider">EVENTOS DA PARTIDA</h3>
                 <div className="flex items-center gap-1">
@@ -80,7 +80,7 @@ const MatchTimeline: React.FC<MatchTimelineProps> = ({ events, onAddClick, onDel
                                 <div className="absolute left-[24px] top-8 bottom-[-14px] w-[1px] bg-gray-700 -z-10 opacity-30"></div>
                             )}
 
-                            <div className="group relative flex items-start gap-3 p-3 rounded-lg border border-gray-700/50 bg-[#1f2937]/50 hover:bg-[#1f2937] hover:border-gray-600 transition-all">
+                            <div className="group relative flex items-start gap-3 p-3 rounded-lg border border-gray-700/50 bg-gray-800/50 hover:bg-gray-800 hover:border-gray-600 transition-all">
                                 {/* Actions (Hover) */}
                                 {!readOnly && (
                                     <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 flex items-center gap-2 transition-opacity">

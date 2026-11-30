@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast, { Toaster } from 'react-hot-toast';
-import { ChevronLeft, Download, Share2, Pencil, Loader2, X } from 'lucide-react';
+import { ChevronLeft, Download, Share2, Pencil, Loader2 } from 'lucide-react';
 import AppLayout from '../layouts/AppLayout';
 import TacticalField from '../components/TacticalField';
 import TeamLogoImage from '../components/TeamLogoImage';
@@ -11,11 +11,13 @@ import { useIsMobile } from '../hooks/useIsMobile';
 import { nameKey, type PlayerTally } from '../utils/playerTally';
 import { downloadFieldImage, fieldFileName } from '../utils/captureField';
 import { sanitizeNoteHtml, isEmptyHtml } from '../utils/sanitizeHtml';
+import PlayerNoteDialog from '../components/analysis/PlayerNoteDialog';
 import { formatShortDate } from '../utils/formatDate';
 import { analysisService } from '../services/analysisService';
 import { apiFootballService } from '../services/apiFootballService';
 import type { AnalysisData, AnalysisBoard } from '../services/analysisService';
 import type { Player } from '../types/Player';
+import { splitLegacyPossession } from '../utils/legacyScenes';
 
 type Possession = 'home' | 'away';
 
@@ -43,6 +45,7 @@ type SceneState = Pick<
     | 'homeArrowsDef' | 'awayArrowsDef'
     | 'homeRectanglesDef' | 'awayRectanglesDef'
     | 'homeBallOff' | 'awayBallOff'
+    | 'fieldDrawings'
 >;
 
 /** Botao de acao do cabecalho — so icone, com o rotulo no title/aria. */
@@ -78,7 +81,8 @@ const IconAction: React.FC<{
  */
 const TeamNotesBox: React.FC<{
     teamName: string; teamColor?: string; notes?: string; noteHtml?: string;
-}> = ({ teamName, teamColor, notes, noteHtml }) => {
+    onPlayerNote?: (id: number) => void;
+}> = ({ teamName, teamColor, notes, noteHtml, onPlayerNote }) => {
     const html = !isEmptyHtml(noteHtml) ? sanitizeNoteHtml(noteHtml) : null;
 
     return (
@@ -96,6 +100,12 @@ const TeamNotesBox: React.FC<{
                 <div
                     className="note-content text-sm leading-relaxed text-content-secondary"
                     dangerouslySetInnerHTML={{ __html: html }}
+                    onClick={e => {
+                        const link = (e.target as Element).closest('a[data-player-id]');
+                        if (!link) return;
+                        e.preventDefault();
+                        onPlayerNote?.(Number(link.getAttribute('data-player-id')));
+                    }}
                 />
             ) : notes?.trim() ? (
                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-content-secondary">{notes}</p>
@@ -118,7 +128,7 @@ const ViewAnalysis: React.FC = () => {
     // null = aba "Principal" (o estado da raiz da analise), igual ao editor.
     const [activeBoardId, setActiveBoardId] = useState<string | null>(null);
     const [fixture, setFixture] = useState<FixtureInfo | null>(null);
-    const [openNote, setOpenNote] = useState<{ name: string; note: string } | null>(null);
+    const [openNote, setOpenNote] = useState<Player | null>(null);
     const [downloading, setDownloading] = useState(false);
     const [sharing, setSharing] = useState(false);
 
@@ -131,7 +141,8 @@ const ViewAnalysis: React.FC = () => {
         analysisService.getAnalysis(id)
             .then(data => {
                 if (cancelled) return;
-                if (data) setAnalysis(data);
+                // Epoca do switcher: a posse do visitante vira uma aba (so em memoria).
+                if (data) setAnalysis(splitLegacyPossession(data));
                 else setNotFound(true);
             })
             .catch(() => { if (!cancelled) setNotFound(true); });
@@ -358,7 +369,7 @@ const ViewAnalysis: React.FC = () => {
                     teamColor={analysis.homeTeamColor}
                     players={homeOnField}
                     tallies={tallies}
-                    onPlayerClick={p => p.note && setOpenNote({ name: p.name, note: p.note })}
+                    onPlayerClick={p => p.note && setOpenNote(p)}
                 />
 
                 {/* Coluna central. Abas, campo e anotacao sao irmaos com w-full,
@@ -418,10 +429,11 @@ const ViewAnalysis: React.FC = () => {
                         <TacticalField
                             players={fieldPlayers}
                             onPlayerMove={() => { /* somente leitura */ }}
-                            onPlayerClick={p => p.note && setOpenNote({ name: p.name, note: p.note })}
+                            onPlayerClick={p => p.note && setOpenNote(p)}
                             playerNotes={playerNotes}
                             readOnly
                             orientation={isMobile ? 'vertical' : 'horizontal'}
+                            drawings={scene.fieldDrawings}
                             arrows={possession === 'home' ? scene.homeArrowsDef : scene.awayArrowsDef}
                             rectangles={possession === 'home' ? scene.homeRectanglesDef : scene.awayRectanglesDef}
                             ballPosition={possession === 'home' ? scene.homeBallOff : scene.awayBallOff}
@@ -438,6 +450,11 @@ const ViewAnalysis: React.FC = () => {
                             teamColor={possession === 'home' ? analysis.homeTeamColor : analysis.awayTeamColor}
                             notes={possession === 'home' ? analysis.notasCasa : analysis.notasVisitante}
                             noteHtml={possession === 'home' ? analysis.homeNoteHtml : analysis.awayNoteHtml}
+                            onPlayerNote={playerId => {
+                                const lists = possession === 'home' ? [analysis.homePlayersDef, analysis.homePlayersOff, analysis.homeSubstitutes] : [analysis.awayPlayersDef, analysis.awayPlayersOff, analysis.awaySubstitutes];
+                                const player = lists.flat().find(p => p.id === playerId);
+                                if (player) setOpenNote({ ...player, note: player.note || 'Nenhuma anotação individual para este jogador.' });
+                            }}
                         />
                     </section>
                 </div>
@@ -449,36 +466,12 @@ const ViewAnalysis: React.FC = () => {
                     teamColor={analysis.awayTeamColor}
                     players={awayOnField}
                     tallies={tallies}
-                    onPlayerClick={p => p.note && setOpenNote({ name: p.name, note: p.note })}
+                    onPlayerClick={p => p.note && setOpenNote(p)}
                 />
             </div>
 
             {/* Anotacao individual do jogador */}
-            {openNote && (
-                <div
-                    className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4 backdrop-blur-sm"
-                    onClick={() => setOpenNote(null)}
-                >
-                    <div
-                        className="w-full max-w-md rounded-card border border-line bg-surface-raised p-5 shadow-pop"
-                        onClick={e => e.stopPropagation()}
-                    >
-                        <div className="mb-3 flex items-start justify-between gap-3">
-                            <h3 className="text-base font-bold text-content-primary">{openNote.name}</h3>
-                            <button
-                                onClick={() => setOpenNote(null)}
-                                aria-label="Fechar"
-                                className="rounded-control p-1 text-content-muted transition-colors hover:text-content-primary"
-                            >
-                                <X size={18} />
-                            </button>
-                        </div>
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-content-secondary">
-                            {openNote.note}
-                        </p>
-                    </div>
-                </div>
-            )}
+            {openNote && <PlayerNoteDialog player={openNote} onClose={() => setOpenNote(null)} />}
 
             <Toaster position="bottom-right" />
         </AppLayout>

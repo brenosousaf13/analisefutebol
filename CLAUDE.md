@@ -19,9 +19,9 @@ No test framework is configured.
 Don't treat a non-zero lint exit as a regression unless the error is in a file you touched.
 
 **Baseline de lint dos arquivos delicados.** `TacticalField.tsx`,
-`FullAnalysisMode.tsx` e `FullAnalysisPage.tsx` somam **17 problemas
-pré-existentes** (8 errors, 9 warnings). Antes de commitar mudanças neles,
-compare — se continuar 17, não houve regressão:
+`FullAnalysisMode.tsx` e `FullAnalysisPage.tsx` somam **16 problemas
+pré-existentes** (8 errors, 8 warnings). Antes de commitar mudanças neles,
+compare — se continuar 16, não houve regressão:
 
 ```bash
 npx eslint src/components/TacticalField.tsx src/components/FullAnalysisMode.tsx src/pages/FullAnalysisPage.tsx
@@ -129,7 +129,7 @@ Types are defined in [src/types/](src/types/).
 |------|-------|---------|
 | `Login` | `/login` | Supabase auth |
 | `Home` | `/` | Home do analista — landing pós-login |
-| `CreateAnalysis` | `/nova-analise` | New analysis wizard |
+| (removida) | `/nova-analise` | Redireciona para `/`: a análise livre nasce na Home (botão "+"). `CreateAnalysis.tsx` ficou sem uso |
 | `Campinho` | `/campinho` | Placeholder — a definir |
 | `MyAnalyses` | `/biblioteca` | User's analysis dashboard |
 | `ViewAnalysis` | `/ver-analise/:id` | Visualização somente leitura de uma análise |
@@ -157,60 +157,83 @@ no catch-all e voltaria para a home, o que confunde.
 
 `AnalysisLayout` + `Header` (antigos) continuam servindo as telas de análise.
 
-### Home (`/`) — "Análise de partida"
+### Home (`/`) — "Jogos de hoje" e "Análise livre"
 
-Refeita em 11/2026 a partir do wireframe do Lucas. O bloco "Últimas análises" e a
-busca da topbar saíram da Home (as análises continuam em `/biblioteca`; os
-componentes `AnalysisAccordionRow` e `SearchDropdown` ficaram sem uso). A tela usa
-`AppLayout bare` e cuida do próprio padding.
+Redesenhada em 11/2026 a partir dos wireframes do Lucas (relatório e wireframe v2 em
+`Documents/ChatGPT/Zona 14/relatorio-home/`). Usa a casca `Z14Shell` ([src/design-system/](src/design-system/),
+design system v0.3, claro/escuro) e o CSS de [z14.css](src/design-system/z14.css). A Home é o ponto de
+partida e tem **dois caminhos** para criar uma análise:
+
+1. **Partida real** — clicar num jogo da agenda cria a análise com a escalação da API
+   ([fixtureAnalysisService](src/services/fixtureAnalysisService.ts)).
+2. **Análise livre** — botão **"+ Análise livre"** (desktop) / **"+"** (celular) no topo, ao lado da busca.
+   Não há botão flutuante nem entrada "Nova" nas barras de navegação (decisão do Lucas).
 
 De cima para baixo ([Home.tsx](src/pages/Home.tsx)):
 
-- **Título e botão "Criar partida"**
-  ([CreateMatchModal](src/components/home/CreateMatchModal.tsx)). Janela com **dois times**
-  ([TeamPicker](src/components/home/TeamPicker.tsx), busca com resultado imediato), a
-  **competição** (lista de `TRACKED_LEAGUES` agrupada + "Outra competição…" com texto livre),
-  **data** e horário opcional. "Criar análise" chama `createAnalysisFromTeams`
-  ([customMatchService.ts](src/services/customMatchService.ts)): análise `analise_completa` com
-  `matchId: null`, **campo vazio** (`homePlayersDef/Off` e `away…` = `[]`) e o **elenco completo**
-  de cada time em `homeSubstitutes`/`awaySubstitutes` ([squadToBench](src/utils/squadToBench.ts):
-  goleiros → defensores → meias → atacantes, depois pelo número). O usuário escolhe os titulares
-  clicando no jogador (o editor o põe no centro do campo). Enquanto o campo está vazio, a lista
-  se chama "Elenco · clique para escalar" em vez de "Suplentes" (`FullAnalysisMode`). Se a API
-  não devolver o elenco de um time, a análise nasce assim mesmo, com aviso.
-  **Busca de times**: [useTeamSearch](src/hooks/useTeamSearch.ts) espera 250 ms e exige 3 letras;
-  `apiFootballService.searchTeamOptions` custa **uma consulta nas 3 primeiras letras** e reaproveita
-  o resultado para qualquer termo mais longo ("fla" responde "flamen"), com cache de 7 dias. Só
-  contam times cujo **nome** contém o termo (a API também casa pelo país: "bra" devolvia 1777).
-  "Brasil", "Alemanha" etc. também pesquisam o nome em inglês (`teamSearchAliases`). Ordem:
-  começa com o termo, time principal antes de base/feminino, países prioritários, nome curto.
-  Elencos ficam em cache por 24 h (`getSquad`).
-- **Filtro de data** ([DateNavigator](src/components/home/DateNavigator.tsx)).
-  ⚠️ **Está oculto**: `AGENDA_DATE_NAVIGATION_ENABLED = false` em
-  [agendaDates.ts](src/utils/agendaDates.ts) enquanto o plano da API-Football for o gratuito
-  (só libera hoje; ver "Plano gratuito" abaixo). A Home mostra sempre hoje. Com um plano pago, trocar
-  a constante para `true` religa tudo, já testado: começa em "Hoje" (calendário de Brasília); as setas
-  recuam até **7 dias** e o texto do meio vira a data ("seg, 02/11"); a da direita volta até hoje, nunca
-  além; clicar no texto abre um calendário próprio com até **6 meses atrás**. Limites em
-  `agendaBounds()`. A seleção é `null` enquanto segue "hoje", então a tela vira o dia sozinha à
-  meia-noite. Datas são sempre texto `AAAA-MM-DD`; use só `addDays`/`addMonths`.
-- **Pesquisar equipe** ([SearchField](src/components/home/SearchField.tsx)). Filtro
-  **instantâneo e local**: ignora maiúsculas e acentos e casa com mandante ou visitante
-  (`matchesSearch`). Não faz consulta nenhuma. O [FixtureGrid](src/components/home/FixtureGrid.tsx)
-  mantém todos os cards no DOM e só esconde (`hidden`) os que não casam — isso evita
-  refazer o observador de escalações a cada letra.
-- **Grid por campeonato**. [FixtureGrid](src/components/home/FixtureGrid.tsx) agrupa por
-  liga (`groupFixturesByLeague`): logo do campeonato (`league.logo` da API, em fundo claro;
-  cai na bandeira se faltar), nome, país e rodada. Brasileirão primeiro, depois a ordem de
-  `LEAGUE_ORDER` em [leagueDisplay.ts](src/utils/leagueDisplay.ts), que também traduz rodadas
-  ("Regular Season - 34" → "Rodada 34") e países. A API chama o Brasileirão de "Serie A/B/C";
-  `LEAGUE_NAMES` troca por "Brasileirão Série A/B/C". Cards em 1/2/3 colunas (mobile/md/xl).
-  [FixtureCard](src/components/home/FixtureCard.tsx) (estrutura pedida pelo Lucas em 10/11,
-  inspirada num app de placares; só a composição importa, o visual é provisório): três colunas —
-  mandante à esquerda (escudo grande **acima** do nome), visitante à direita (idem) e, no meio,
-  o placar ("3 – 3") ou o horário ("21:00"), com a situação logo abaixo: círculo vermelho + minuto
-  (ao vivo), "Encerrada" ou "Escalações confirmadas". Sem data, sem odds e sem rótulo de grupo
-  (o campeonato e a rodada já estão no título da seção). O card inteiro é um botão que cria a análise.
+- **Título** "Jogos de hoje" (sem data e sem contagem). Com a navegação de datas ligada ele acompanha o dia
+  ("Jogos de ontem", "Jogos de sáb, 14/11" — `formatDayTitle`).
+- **Busca** (topo, centralizada). Hoje é um filtro **local e instantâneo** das partidas do dia
+  (`matchesSearch`: ignora maiúsculas e acentos, casa mandante ou visitante). Com
+  `TEAM_GAMES_SEARCH_ENABLED` ligado vira **busca por time com jogos de vários dias** (ver "Recursos ocultos").
+- **Filtros de situação** (Todos · Ao vivo · Próximos · Encerrados) e **Recolher tudo / Expandir tudo**.
+- **Um bloco por campeonato, todos abertos por padrão** ([groupFixturesByLeague](src/utils/leagueDisplay.ts)):
+  logo, nome, país e rodada; o cabeçalho é um botão que recolhe o bloco. Os recolhidos são lembrados neste
+  aparelho (`zona14_home_collapsed_leagues_v1`); com texto na busca eles abrem para mostrar o que casou.
+  Brasileirão primeiro, depois a ordem de `LEAGUE_ORDER`. Cards: [Z14MatchCard](src/design-system/Z14MatchCard.tsx).
+  Todos os cards ficam no DOM e só recebem `hidden` (filtro, recolher): o observador de escalações não é refeito.
+- **Cartão final "Não achou o jogo?"** e os estados vazios ("Nenhum jogo hoje", busca sem resultado, erro da API)
+  oferecem "Criar análise livre".
+
+**Análise livre** ([FreeAnalysisModal](src/components/home/FreeAnalysisModal.tsx); janela no desktop, folha que
+sobe no celular). Passo 1: **Um time** (escudo) ou **Confronto** (dois escudos com "×",
+[ShieldIcons](src/components/home/ShieldIcons.tsx)). Passo 2, tudo **obrigatório** (para a Biblioteca ficar
+organizada): time(s), **campeonato** (`TRACKED_LEAGUES` agrupada + "Outra competição…" com texto livre) e
+**temporada**. No confronto também a data (horário opcional).
+
+- **Temporada** ([seasons.ts](src/utils/seasons.ts)): Brasil, CONMEBOL, Argentina, seleções e Copa do Mundo de
+  Clubes usam o **ano** ("2026"); UEFA, ligas e copas europeias e Liga das Nações usam **"2026/27"** (a temporada
+  vira em julho). A lista muda conforme o campeonato; em "Outra competição" traz os dois formatos. A temporada é
+  sugerida pela data (hoje, ou a data da partida) até o usuário escolher uma. Análises criadas de um jogo da API
+  também recebem temporada (`apiSeasonLabel`).
+- **Onde fica a temporada**: coluna `analyses.season` (migration `20261118_01_add_season.sql`). Como o
+  `save_analysis_v1` não conhece a coluna, ela é gravada logo depois da criação por
+  `analysisService.setSeason` (atualização separada; falhar não derruba a criação) e os salvamentos do editor não
+  mexem nela. Sem a migration o app funciona: a temporada só não é guardada nem mostrada. A Biblioteca mostra
+  "Campeonato · Temporada" (`competitionLabel`) e a temporada entra na busca.
+- **Confronto** → `createAnalysisFromTeams` ([customMatchService](src/services/customMatchService.ts)): campo
+  **vazio** e o **elenco completo** dos dois times em `homeSubstitutes`/`awaySubstitutes`
+  ([squadToBench](src/utils/squadToBench.ts)). O usuário escolhe os titulares clicando no jogador.
+- **Um time** → `createAnalysisFromTeam`: o time ocupa o lado "casa" (campo vazio + elenco completo) e o lado
+  visitante nasce **sem nome**. ⚠️ **O campo para um time só ainda não foi desenhado**: o editor continua
+  esperando dois times e abre com o lado visitante vazio ("?"). O Lucas decidiu (11/2026) **não mexer no campo
+  agora**: ajustar junto com a refação da tela do campo (um lado do campo ou o campo inteiro para o time).
+- **Busca de times** (`TeamPicker`): [useTeamSearch](src/hooks/useTeamSearch.ts) espera 250 ms e exige 3 letras;
+  `apiFootballService.searchTeamOptions` custa **uma consulta nas 3 primeiras letras** e reaproveita o resultado
+  para qualquer termo mais longo, com cache de 7 dias. Só contam times cujo **nome** contém o termo. "Brasil",
+  "Alemanha" etc. também pesquisam o nome em inglês (`teamSearchAliases`). Elencos ficam em cache por 24 h.
+
+**Tutorial do primeiro acesso** ([HomeTour](src/components/home/HomeTour.tsx)): 2 balões sobre a Home de verdade
+(estilo monday.com): um jogo ("Comece por um jogo") e a análise livre ("Ou crie do zero"), com "1 de 2", "Pular",
+"Próximo"/"Entendi", ✕ e Esc. Aparece **uma vez por aparelho** (`zona14_home_tour_v1` no `localStorage`) depois que a
+agenda carrega; sem jogos, só o passo 2. O botão de ajuda da barra lateral (`Z14Shell onHelp`) o abre de novo.
+
+**Recursos ocultos até o lançamento** (dependem do plano pago da API-Football; o Lucas vai migrar o plano no
+lançamento). Ficam prontos e desligados em [agendaDates.ts](src/utils/agendaDates.ts); para ativar, trocar para
+`true` **as duas constantes juntas**:
+
+- `AGENDA_DATE_NAVIGATION_ENABLED` — faixa com os últimos 7 dias ([DayStrip](src/components/home/DayStrip.tsx)) +
+  calendário de até 6 meses atrás. O título acompanha o dia. Limites em `agendaBounds()`. A seleção é `null`
+  enquanto segue "hoje" (a tela vira o dia sozinha à meia-noite). Datas são sempre texto `AAAA-MM-DD`; use só
+  `addDays`/`addMonths`.
+- `TEAM_GAMES_SEARCH_ENABLED` — busca por time com jogos de vários dias
+  ([TeamGames](src/components/home/TeamGames.tsx)): ao digitar 3+ letras aparecem os **times encontrados** (com o
+  país, porque "atletico" é mais de um clube) e, embaixo, os últimos jogos do time escolhido agrupados por dia, mais
+  o jogo de hoje. Clicar num jogo cria a análise como na agenda. Usa `apiFootballService.getTeamFixtures`
+  (`/fixtures?team=…&last=15`, filtrado pelas competições acompanhadas, cache de 30 min). **O plano gratuito bloqueia
+  `last`**: o erro vira um aviso com "Tentar novamente". Com a constante desligada o placeholder é "Buscar equipe
+  nos jogos de hoje"; ligada, "Buscar um time para ver os jogos dele".
+- Ainda não há marcação de "dias com jogos" no calendário (exigiria uma consulta por dia).
 
 **Amistosos internacionais (liga 10).** Não entram todos os jogos que a API traz (centenas, com
 U17/U19/U23 e seleções pequenas): [trackedFixtures.ts](src/utils/trackedFixtures.ts) só deixa passar
@@ -265,7 +288,7 @@ jogo hoje." e sugere "Criar partida".
   e só troca de lista quando algo visível mudou (`sameFixtures`).
 
 **Testes**: `npm run test:agenda` cobre datas/limites, agrupamento, busca, o cache por dia, o
-intervalo do plano, a lista de competições, a busca de times, o elenco como reservas e as regras antigas da agenda. Layout e interação foram conferidos no Edge
+intervalo do plano, a lista de competições, a busca de times, o elenco como reservas, as temporadas por campeonato, os jogos de um time (busca oculta), a temporada na Biblioteca e as regras antigas da agenda. Layout e interação foram conferidos no Edge
 headless (CDP) com a Home real — veja "Verifique mudança visual com screenshot".
 
 ### Tela de visualização (`ViewAnalysis`)
@@ -339,10 +362,10 @@ Two React Contexts in [src/contexts/](src/contexts/):
 - YouTube embed via `https://www.youtube.com/embed/{id}?autoplay=1`
 - `zIndex: 9999` — floats above all analysis UI
 
-Triggered from `FullAnalysisPage` when `videoUrl` is set (extracted from `events._meta`).
-The "Highlights" button appears in the Zona 14 header (right side, desktop only,
-`hidden lg:flex`) only when `videoUrl` is non-null. Props flow:
-`FullAnalysisPage` → `AnalysisLayout` → `Header`.
+Since 11/2026 the editor (`FullAnalysisPage`) **no longer shows the Highlights button**
+(Lucas asked to remove it). `FullAnalysisPage` still reads `videoUrl` from `events._meta`
+and writes it back on save, so the link is not lost. `Header` keeps the `videoUrl` /
+`onHighlightClick` props for other screens.
 
 This is the playback path for analyses created during the Copa; keep it working.
 
@@ -400,23 +423,65 @@ Deployed to Vercel. Config in [vercel.json](vercel.json) rewrites all routes to 
 funcionam bem em desktop e mobile — foram muito trabalhados. Mexa com cuidado e
 sempre compare o baseline de lint acima.
 
-Layout do desktop (o mobile tem um branch próprio, `if (isMobile)`, que **não
-foi tocado** nas últimas mudanças):
+Layout do desktop (redesenho de 11/2026, "versão A" escolhida pelo Lucas no relatório
+`Documents/ChatGPT/Zona 14/relatorio-partida/`). O mobile tem um branch próprio, `if (isMobile)`,
+que continua como antes:
 
-- **Cabeçalho** ([Header.tsx](src/components/Header.tsx)): campeonato | times +
-  placar | data, na mesma grade `1fr / auto / 1fr` da tela de ver partida, dentro
-  de um bloco centralizado na tela — o placar fica no centro exato. Campeonato e
-  placar vêm da API-Football (`getFixturesByIds`), com o banco como fallback.
-- Barra do topo com **posse de bola à esquerda e ferramentas à direita**, ambas
-  sempre visíveis. Não existe mais menu de abrir/fechar ferramentas no desktop.
-- Abaixo, área **rolável com duas telas**: campo e anotação ocupam cada um
-  `h-full` da caixa rolável. O padding entra dentro dos 100% (border-box), então
-  cada bloco vale exatamente uma tela e rolar troca de um para o outro.
-  A **altura manda** e o `TacticalField` preserva a proporção 105x68 — em janela
-  muito larga sobra folga nas laterais, é esperado.
-- As **abas de cena são renderizadas fora do `TacticalField`** no desktop, como
-  o mobile já fazia. Dentro dele elas ligam um `pt-12` que come a altura da
-  caixa e o campo encolhe de novo.
+- **Cabeçalho** ([Header.tsx](src/components/Header.tsx)): cápsula com campeonato | time, placar,
+  time | data (campeonato e data só a partir de `xl`). Grade `1fr / auto / 1fr`: o placar fica no
+  centro exato. À direita, via `actions` do `AnalysisLayout` (só `lg+`): **Baixar, Compartilhar,
+  Salvar** e o X. Sem logo do Zona e **sem botão Highlights** nesta tela (decisão do Lucas): o
+  `videoUrl` de `events._meta` continua sendo lido e regravado no salvamento, só não há botão.
+- **Colunas dos times** ([TeamRosterPanel](src/components/analysis/TeamRosterPanel.tsx)), largura
+  `clamp(184px, 13vw, 232px)`: escudo + nome, olho (ocultar time no campo), notas do time; "Em campo",
+  técnico, "Banco". Número em quadrado arredondado ([PlayerBadge](src/components/analysis/PlayerBadge.tsx)),
+  tracejado no banco. **Sem formação e sem indicativos de gol/cartão/assistência** (decisão do Lucas);
+  só o ícone de anotação. Clique simples no banco ainda põe o reserva em campo (comportamento antigo).
+- **Barra acima do campo**, alinhada à largura do campo: abas de cena em pílula (`AnalysisTabs`, só
+  `lg+`; no celular continuam sem moldura), ferramentas no centro
+  ([FullAnalysisToolbar](src/components/FullAnalysisToolbar.tsx)) e, à direita delas, a fileira de
+  cores da ferramenta de desenho ativa (`DrawingColorPill`). Não há linha de dicas.
+  Abas à esquerda, ferramentas à direita; as cores da ferramenta ativa abrem logo abaixo da barra (só o texto "Cor", largura fixa). Com muitas cenas as abas rolam na horizontal (roda do mouse também) e aparecem setas < > ao lado, desativadas na ponta; o **+** fica fora da área que rola. O fundo da aba ativa é um único bloco que desliza até a aba escolhida. Excluir cena abre uma janelinha interna ancorada na aba (Cancelar/Excluir), não confirm() do navegador.
+- **Borracha** (11/2026): círculo (1,5x o tamanho da bola) que segue o ponteiro e fica vermelho sobre um desenho; clicar apaga **todo desenho que o círculo encosta** (setas, retângulos, linhas, elipses por dentro ou pela beirada, textos). Cálculo em [eraserHit.ts](src/utils/eraserHit.ts) (
+pm: `node --test scripts/eraser-hit.test.mjs`); o clique é tratado no contêiner do campo, não em cada desenho.
+- **Desfazer** (Ctrl+Z e botão na barra; no celular, botão na folha de ferramentas): pilha em FullAnalysisPage com o inverso de cada criação/exclusão de seta, retângulo, linha, círculo e texto; borracha que apaga vários = um passo; mover/editar não entra; zera ao trocar de cena.
+- **Círculo/elipse** desenhado: o clique é um canto da caixa e o ponteiro o canto oposto (elipse inscrita; **Shift** = círculo perfeito). Tem fundo (cor do desenho a 20%). Guardado como `circle` com `radius` (ao longo do comprimento do campo) e `radiusY` opcional (desenhos antigos sem ele continuam círculos; ver `ellipseRadii`).
+- **Bola**: [SoccerBall.tsx](src/components/icons/SoccerBall.tsx) (bola tradicional no campo e ícone da barra).
+- **Atalhos** ([toolShortcuts.ts](src/utils/toolShortcuts.ts)): V mover, A seta, L linha, R retângulo,
+  O círculo, T texto, E borracha, B bola. Ignorados em campos de texto e com janela/menu aberto.
+- **Menu do botão direito** ([PlayerContextMenu](src/components/analysis/PlayerContextMenu.tsx)) na
+  peça em campo, na linha do elenco ou no botão "..." da linha; toque longo (550 ms) na peça em
+  tablets. Em campo: Substituir (submenu com o banco e busca), Retirar do campo, Anotar, Editar.
+  No banco: Colocar em campo, Substituir um titular, Anotar, Editar. Teclas S, Del, Enter, N, F2,
+  Esc. As ações vivem em `FullAnalysisPage` (`handleSubstitute`, `handleSendToBench` com
+  "Desfazer" no aviso, `handlePromoteToStarter`, `openPlayerModal(player, editFields)`); "Editar"
+  abre o `PlayerEditModal` com `startEditing` (nome já selecionado). O menu só existe quando `playerActions` é passado
+  (o modo leitura e o `Analysis.tsx` antigo não passam).
+- **Campo** ([TacticalField.css](src/components/TacticalField.css)): verde-escuro liso do wireframe
+  (base `#1c3226`, linhas `#5f8b72`), igual nos dois temas. **Peças quadradas de cantos
+  arredondados** (raio 30% em px, para o html2canvas): fundo = "Cor principal" do time, número e
+  borda = "Borda + número" (as mesmas cores do editor de cores do time). Número e nome em Inter
+  bold, **sem letter-spacing** (com ele o html2canvas abre buracos nos nomes do PNG).
+- A **altura manda** e o `TacticalField` preserva a proporção 105x68 — em janela muito larga sobra
+  folga nas laterais, é esperado.
+- As **abas de cena são renderizadas fora do `TacticalField`** no desktop. Dentro dele elas ligam
+  um `pt-12` que come a altura da caixa e o campo encolhe de novo.
+
+**Análises da época do switcher de posse** ([legacyScenes.ts](src/utils/legacyScenes.ts), teste
+`npm run test:legacy`). O editor mostra só a posse do mandante (`homePlayersOff` + `awayPlayersDef`,
+`homeArrowsDef`, `homeRectanglesDef`, `homeBallOff`). A posse do visitante continua gravada em cada cena
+(`awayPlayersOff` + `homePlayersDef`, `awayArrowsDef`, `awayRectanglesDef`, `awayBallOff`), e
+`splitLegacyPossession` a mostra como uma **aba própria** ("Posse Palmeiras", "Contra-ataque · Palmeiras"),
+montada em memória no editor, na `ViewAnalysis` e em `/s/:token`. Regras que garantem que nada se perde:
+
+- As cenas originais **não são alteradas**: a posse do visitante delas continua no banco. A aba só é criada
+  quando essa posse mostra algo que a do mandante não mostra (posição, seta, retângulo, bola da raiz).
+- `_meta.possessionSplit: true` impede converter de novo (aba apagada não volta); o editor grava a marca em
+  todo salvamento. `_meta.possessionTabs` lista as abas geradas: a bola delas, que não tem coluna por cena,
+  é refeita a partir da `away_ball_off` da raiz.
+- As fases **ofensivas** do editor antigo (`homeArrowsOff` etc., `Analysis.tsx`) não aparecem no editor, mas
+  o `save_analysis_v1` apaga e regrava tudo: `collectHiddenPhases`/`hiddenPhasesFor` as devolvem no
+  salvamento. Antes desta correção (11/2026) elas eram apagadas ao salvar no editor completo.
 
 Detalhes que já custaram retrabalho:
 
@@ -429,11 +494,11 @@ Detalhes que já custaram retrabalho:
   ([playerName.ts](src/utils/playerName.ts)): caixa alta, primeiro nome
   abreviado, tarja preta a 40%. **Não truncar e não reduzir a fonte** — todos os
   nomes saem no mesmo tamanho, independente do comprimento.
-- A bolinha do número na lista lateral repete as cores do marcador em campo
-  (fundo do time, número e borda na cor do time) — `RosterList` recebe
-  `teamBgColor` para isso.
-- **Nenhum indicativo de anotação ou evento no marcador do jogador.** Os
-  indicadores vivem só nas listas laterais.
+- O quadrado do número na lista lateral repete as cores da peça em campo
+  (`PlayerBadge` no desktop; `RosterList`, usado no celular, recebe `teamBgColor`).
+- **Nenhum indicativo de anotação ou evento no marcador do jogador.** No desktop
+  as listas laterais mostram só a anotação; gols e assistências aparecem só na
+  lista do celular (`RosterList`) e na tela de visualização.
 - O **nome do técnico não é editável**: vem sempre da escalação da API-Football
   (`getLineups`), e o valor do banco só vale se a API não responder.
 - A coluna do time mostra **escudo acima do nome**, sem contador de jogadores, e
@@ -445,25 +510,46 @@ Detalhes que já custaram retrabalho:
   no X no horizontal. Para ficar exato seria preciso persistir o `pos` da
   API-Football numa coluna de `analysis_players`.
 
-**Anotação com formatação** ([RichTextEditor](src/components/analysis/RichTextEditor.tsx)):
-`contentEditable` + `document.execCommand`, sem dependência nova. O
-`execCommand` é deprecated mas funciona em todos os navegadores atuais; como o
-formato salvo é HTML, trocar por tiptap depois é direto. O conteúdo digitado é
-estilizado por `.note-editor` / `.note-content` no `index.css`, porque o
-preflight do Tailwind zera heading e lista.
+**Modais de time, jogador e técnico** (redesenho de 11/2026, "versão A" escolhida pelo Lucas no relatório
+`Documents/ChatGPT/Zona 14/relatorio-modal-time/` e `relatorio-modal-jogador/`; comportamento de abertura testado em
+`prototipo-abertura-modal-time/`). Os três usam a mesma casca, [EntityModalFrame](src/components/analysis/EntityModal.tsx),
+com estilo em `.z14-entity-*` no [z14.css](src/design-system/z14.css) e cores só dos tokens (valem nos dois temas):
 
-- Cabeçalho com **escudo do time**; a barra de formatação fica **no rodapé,
-  dentro da caixa de texto**.
-- Atalhos: `Ctrl/Cmd+B`, e no início da linha `#`, `##`, `-`/`*`, `1.` e
-  `/imagem` seguidos de espaço. "Início da linha" é decidido pelo irmão anterior
-  do nó de texto (nada, `<br>` ou outro bloco) — sem isso um "- " no meio de uma
-  frase viraria lista.
-- ⚠️ O editor vazio guarda um `<p><br></p>` (`ensureBlock`). Sem nenhum bloco, o
-  texto fica solto no próprio `contentEditable` e o `formatBlock` **não tem o que
-  converter** — `#` e `##` apagavam o marcador sem virar título. As listas não
-  sofriam disso porque `insertUnorderedList` cria a própria estrutura.
-- Como esse `<p>` quebra o `:empty`, o placeholder passou a depender de
-  `data-empty`, mantido por `syncPlaceholder` e lido em `index.css`.
+- **Casca**: tamanho do time 960 x 780 (até 24 px de folga); jogador e técnico 700 x 720. Entrada de 200 ms (sobe 8 px,
+  98% a 100%), saída de 120 ms (o modal fica no DOM durante a saída; testes usam `waitFor`). Fundo 55% + blur 2 px; o jogador
+  aberto por cima do time usa `stacked` (fundo 35%). Até 640 px vira folha de baixo com alça (arrastar fecha, 320/220 ms).
+  Movimento reduzido: só fade. O clique no fundo só fecha se começou nele (selecionar texto e soltar fora não fecha).
+  O conteúdo da casca usa `useEntityModal` / `useEntityEscape` / `useEntityCloseHandler` ([entityModalContext.ts](src/components/analysis/entityModalContext.ts)).
+- **Topo**: degradê da cor do time a 38% ([entityModalStyle.ts](src/components/analysis/entityModalStyle.ts)), legível até com as
+  cores claras. Time: escudo 60 px e nome; abas em controle segmentado ([PillTabs](src/components/ui/PillTabs.tsx), `stretch`).
+- **Time** ([TeamNotesModal](src/components/analysis/TeamNotesModal.tsx)): Notas (coluna de leitura de 680 px), Biblioteca
+  ("Partida atual" primeiro, "Anteriores" depois, escudo do time e do adversário) e Editar (duas fileiras de 16 cores com o código
+  da cor, prévia ao vivo do marcador em campo).
+- **Jogador** ([PlayerEditModal](src/components/PlayerEditModal.tsx)): foto, número grande, nome e etiqueta do time. O lápis troca o
+  número e o nome por campos no lugar (Cancelar/Aplicar). O "⋯" abre um menu (`role="menu"`): Enviar para o banco/campo e
+  "Substituir por…", que abre a lista de reservas dentro do modal (foto, busca por nome ou número, voltar). Esc cancela a edição,
+  depois fecha o menu ou a lista, depois o modal. Não há mais a janela "Ações do jogador".
+- **Técnico** ([CoachNotesModal](src/components/CoachNotesModal.tsx)): o mesmo desenho do jogador, sem número, ações nem Biblioteca.
+  Usa o editor rico e **grava a cada alteração** (`onChange`, não mais "Aplicar anotação"). A anotação continua uma string em
+  `events._meta.coachNotes`; texto simples antigo é convertido ao abrir e nota vazia volta a ser `''`.
+- A janela **"Novo jogador"** (CreatePlayerModal/AddPlayerModal) e todos os botões que a abriam foram removidos; o
+  PlayerNotesModal antigo também. Jogadores `isManual` de análises antigas continuam funcionando.
+
+**Anotação com formatação** ([RichTextEditor](src/components/analysis/RichTextEditor.tsx)):
+Tiptap/ProseMirror controla documento, seleção, atalhos e histórico. O formato
+salvo continua HTML sanitizado, compatível com as análises anteriores. Não
+reintroduzir `execCommand`, `innerHTML` no editor vivo ou `Range` do DOM para
+guardar posições de inserção: essa combinação fazia a lista subir para o H1.
+
+- Abre no modal da equipe, com as abas Notas, Biblioteca e Editar. O módulo do
+  editor é carregado sob demanda, ao abrir o modal. Não há botão nem linha de atalhos:
+  o texto do editor vazio ensina o "/" (cada modal tem o seu, via `placeholder`).
+- H1–H3, listas, negrito, desfazer/refazer, `/img` com título obrigatório e
+  `/nome-do-jogador`. Imagens e jogadores são nós do documento.
+- Use `npm run test:notes` para a suíte de regressão no Edge com digitação real.
+  O Vite de testes é isolado, em porta livre, com upload simulado e sem acesso
+  ao banco. As fixtures não são rotas do aplicativo.
+- Implementação e comportamento detalhados em [docs/notes-editor.md](docs/notes-editor.md).
 
 > 🔒 **Todo HTML de anotação passa por `sanitizeNoteHtml`**
 > ([sanitizeHtml.ts](src/utils/sanitizeHtml.ts)) antes de ir para
@@ -491,6 +577,7 @@ degrada de forma controlada sem elas, então não trate ausência como bug:
 | `20260731_add_competition.sql` | coluna "Campeonato" fica vazia; `getMyAnalyses` detecta e refaz a query sem o campo |
 | `20260801_field_texts_and_rich_notes.sql` | anotação com formatação **não é salva**; tabela `analysis_field_texts` não existe |
 | `20260801_storage_policies.sql` | upload de imagem falha com violação de RLS |
+| `20261118_01_add_season.sql` | a temporada da análise ("2026", "2025/26") não é guardada nem mostrada na Biblioteca |
 
 ### Pendências abertas
 
@@ -521,3 +608,23 @@ Deliberately kept, because existing analyses depend on them:
 
 The `copa_highlights` Supabase table was **not** dropped and the `VITE_THESPORTSDB_KEY` /
 `YOUTUBE_API_KEY` env vars were **not** deleted from Vercel — both are now unused.
+
+
+## Biblioteca (`/biblioteca`)
+
+Tela única de consulta do acervo: **partidas** (análises), **mídias** e **anotações de jogadores**.
+Especificação e wireframes: `Documents/ChatGPT/Zona 14/biblioteca-referencias/`.
+
+- Página: `src/pages/Library.tsx`. Componentes em `src/components/library/` (estilos em `library.css`, só variáveis `--z-*`).
+- Regras puras (montar itens, filtrar, ordenar, agrupar, endereço, preferências): `src/utils/libraryModel.ts`.
+  Testes: `npm run test:library`. Links de vídeo: `src/utils/mediaEmbed.ts` (YouTube e Vimeo, tocados em `<iframe>`).
+- Dados: `src/services/libraryService.ts`.
+  - **Partidas** vêm de `analysisService.getMyAnalyses`.
+  - **Anotações** NÃO são uma tabela: são as notas dos jogadores (`analysis_players.note`) de cada análise, uma por
+    (análise, jogador, lado). Para editar, abre-se a análise. Não há exclusão pela Biblioteca.
+  - **Mídias** usam a tabela `library_media` (migration `20261117_01_library_media.sql`). Sem a migration a tela
+    funciona: a aba Mídias fica vazia com aviso. Imagens vão para o bucket `zona14` (mesmas regras das notas, 5 MB).
+- Estado no endereço: `q`, `tipo`, `time`, `jogador`, `competicao`, `item`. Ordem, agrupamento e grade/lista ficam no
+  `localStorage` (`zona14_library_prefs_v1`).
+- Prévia de partida lê `analyses`, `analysis_boards` e `analysis_players` sem chamar `getAnalysis` (que grava "último acesso").
+- Excluir uma partida também tira da Biblioteca as anotações escritas nela; as mídias ligadas só perdem a ligação.

@@ -3,6 +3,7 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight, Check, Shield, User, Calendar, Fil
 import { validateCPF } from '../utils/cpfValidation';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import Z14Logo from '../design-system/Z14Logo';
 
 import { useAuth } from '../contexts/AuthContext';
 
@@ -236,7 +237,7 @@ const Login: React.FC = () => {
     return (
         <div className="flex flex-col lg:flex-row h-screen w-full bg-app-bg font-sans selection:bg-emerald-500 selected:text-white overflow-hidden">
             {/* Left Panel: Immersive Visual */}
-            <div className="relative hidden lg:flex w-5/12 flex-col justify-end overflow-hidden bg-[#1a1a1a] group">
+            <div data-theme="dark" className="relative hidden lg:flex w-5/12 flex-col justify-end overflow-hidden bg-surface-overlay group">
                 {/* Background Image */}
                 <div
                     className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105"
@@ -244,22 +245,18 @@ const Login: React.FC = () => {
                 ></div>
 
                 {/* Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-emerald-950 via-emerald-950/60 to-transparent opacity-90"></div>
-
-                {/* Grid Pattern Overlay */}
-                <div className="absolute inset-0 opacity-10 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] mix-blend-overlay"></div>
-                <div className="absolute inset-0 bg-[linear-gradient(rgba(16,185,129,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(16,185,129,0.05)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:linear-gradient(to_bottom,transparent,black)]"></div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent opacity-90"></div>
 
                 {/* Content */}
                 <div className="relative z-10 p-12 flex flex-col gap-6 text-left">
-                    <div className="w-12 h-1 bg-emerald-500 mb-2"></div>
-                    <h1 className="text-white text-5xl xl:text-6xl font-black leading-tight tracking-tight drop-shadow-lg">
-                        ONDE A ANÁLISE<br />
-                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-white">
-                            VIRA TÁTICA.
+                    <div className="w-12 h-1 rounded-full bg-brand-primary mb-2"></div>
+                    <h1 className="text-white text-[64px] xl:text-[80px] leading-[0.95]">
+                        Onde a análise<br />
+                        <span className="text-brand-primary">
+                            vira tática.
                         </span>
                     </h1>
-                    <p className="text-gray-300 text-lg max-w-md font-light leading-relaxed border-l-2 border-white/20 pl-4">
+                    <p className="text-gray-300 text-lg max-w-md leading-relaxed">
                         Desenhe, revise e apresente suas ideias com uma prancheta feita para analistas.
                     </p>
 
@@ -272,14 +269,11 @@ const Login: React.FC = () => {
                 {/* Mobile decorative background logic */}
                 <div className="absolute inset-0 bg-app-bg -z-10"></div>
 
-                {/* Abstract decorative elements */}
-                <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
-
-                <div className="w-full max-w-[440px] flex flex-col gap-8 bg-card-gradient lg:p-10 lg:rounded-2xl lg:shadow-2xl border border-white/5 my-auto animate-in fade-in zoom-in-95 duration-500">
+                <div className="w-full max-w-[440px] flex flex-col gap-8 lg:p-10 lg:rounded-xl lg:border lg:border-line my-auto animate-in fade-in zoom-in-95 duration-500">
                     {/* Header */}
                     <div className="flex flex-col gap-2">
                         <div className="flex justify-center mb-6">
-                            <img src="/zona14-logo-branco.svg" alt="Zona 14" className="h-[40px] sm:h-[50px] w-auto object-contain" />
+                            <Z14Logo label="Zona 14" className="!h-12" />
                         </div>
                     </div>
 
@@ -305,7 +299,7 @@ const Login: React.FC = () => {
                                     setIsRegistering(false);
                                     setStep(1);
                                 }}
-                                className="w-full py-3 bg-emerald-950 text-white rounded-lg font-bold hover:bg-emerald-900 transition-colors"
+                                className="w-full py-3 bg-brand-primary text-nav-dark rounded-lg font-semibold hover:brightness-95 transition"
                             >
                                 Voltar para o Login
                             </button>
@@ -337,7 +331,7 @@ const Login: React.FC = () => {
                                         {/* Name */}
                                         <label className="flex flex-col gap-1.5 group">
                                             <div className="flex justify-between">
-                                                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest group-focus-within:text-emerald-500 transition-colors">Nome</span>
+                                                <span className="text-xs font-medium text-gray-400 group-focus-within:text-content-primary transition-colors">Nome</span>
                                             </div>
                                             <div className="relative flex items-center">
                                                 <div className="absolute left-3.5 text-gray-500 flex items-center pointer-events-none group-focus-within:text-white transition-colors">
@@ -347,7 +341,7 @@ const Login: React.FC = () => {
                                                     name="firstName"
                                                     value={formData.firstName}
                                                     onChange={handleChange}
-                                                    className={`w-full bg-app-bg border rounded-lg py-3.5 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all shadow-sm ${errors.firstName ? 'border-red-500' : 'border-white/5'}`}
+                                                    className={`w-full bg-surface-base border rounded-lg py-3 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-primary/25 focus:border-brand-primary transition-all shadow-sm ${errors.firstName ? 'border-red-500' : 'border-line-strong'}`}
                                                     placeholder="João"
                                                     type="text"
                                                 />
@@ -358,13 +352,13 @@ const Login: React.FC = () => {
                                         {/* Surname */}
                                         <label className="flex flex-col gap-1.5 group">
                                             <div className="flex justify-between">
-                                                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest group-focus-within:text-emerald-500 transition-colors">Sobrenome</span>
+                                                <span className="text-xs font-medium text-gray-400 group-focus-within:text-content-primary transition-colors">Sobrenome</span>
                                             </div>
                                             <input
                                                 name="lastName"
                                                 value={formData.lastName}
                                                 onChange={handleChange}
-                                                className={`w-full bg-app-bg border rounded-lg py-3.5 px-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all shadow-sm ${errors.lastName ? 'border-red-500' : 'border-white/5'}`}
+                                                className={`w-full bg-surface-base border rounded-lg py-3 px-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-primary/25 focus:border-brand-primary transition-all shadow-sm ${errors.lastName ? 'border-red-500' : 'border-line-strong'}`}
                                                 placeholder="Silva"
                                                 type="text"
                                             />
@@ -374,7 +368,7 @@ const Login: React.FC = () => {
                                         {/* Birth Date */}
                                         <label className="flex flex-col gap-1.5 group">
                                             <div className="flex justify-between">
-                                                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest group-focus-within:text-emerald-500 transition-colors">Nascimento</span>
+                                                <span className="text-xs font-medium text-gray-400 group-focus-within:text-content-primary transition-colors">Nascimento</span>
                                             </div>
                                             <div className="relative flex items-center">
                                                 <div className="absolute left-3.5 text-gray-500 flex items-center pointer-events-none group-focus-within:text-white transition-colors">
@@ -385,7 +379,7 @@ const Login: React.FC = () => {
                                                     value={formData.birthDate}
                                                     onChange={handleChange}
                                                     maxLength={10}
-                                                    className={`w-full bg-app-bg border rounded-lg py-3.5 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all shadow-sm ${errors.birthDate ? 'border-red-500' : 'border-white/5'}`}
+                                                    className={`w-full bg-surface-base border rounded-lg py-3 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-primary/25 focus:border-brand-primary transition-all shadow-sm ${errors.birthDate ? 'border-red-500' : 'border-line-strong'}`}
                                                     placeholder="DD/MM/AAAA"
                                                     type="text"
                                                 />
@@ -396,7 +390,7 @@ const Login: React.FC = () => {
                                         {/* CPF */}
                                         <label className="flex flex-col gap-1.5 group">
                                             <div className="flex justify-between">
-                                                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest group-focus-within:text-emerald-500 transition-colors">CPF</span>
+                                                <span className="text-xs font-medium text-gray-400 group-focus-within:text-content-primary transition-colors">CPF</span>
                                             </div>
                                             <div className="relative flex items-center">
                                                 <div className="absolute left-3.5 text-gray-500 flex items-center pointer-events-none group-focus-within:text-white transition-colors">
@@ -407,7 +401,7 @@ const Login: React.FC = () => {
                                                     value={formData.cpf}
                                                     onChange={handleChange}
                                                     maxLength={14}
-                                                    className={`w-full bg-app-bg border rounded-lg py-3.5 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all shadow-sm ${errors.cpf ? 'border-red-500' : 'border-white/5'}`}
+                                                    className={`w-full bg-surface-base border rounded-lg py-3 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-primary/25 focus:border-brand-primary transition-all shadow-sm ${errors.cpf ? 'border-red-500' : 'border-line-strong'}`}
                                                     placeholder="000.000.000-00"
                                                     type="text"
                                                 />
@@ -418,7 +412,7 @@ const Login: React.FC = () => {
                                         {/* Phone */}
                                         <label className="flex flex-col gap-1.5 group">
                                             <div className="flex justify-between">
-                                                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest group-focus-within:text-emerald-500 transition-colors">Celular</span>
+                                                <span className="text-xs font-medium text-gray-400 group-focus-within:text-content-primary transition-colors">Celular</span>
                                             </div>
                                             <div className="relative flex items-center">
                                                 <div className="absolute left-3.5 text-gray-500 flex items-center pointer-events-none group-focus-within:text-white transition-colors">
@@ -429,7 +423,7 @@ const Login: React.FC = () => {
                                                     value={formData.phone}
                                                     onChange={handleChange}
                                                     maxLength={15}
-                                                    className={`w-full bg-app-bg border rounded-lg py-3.5 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all shadow-sm ${errors.phone ? 'border-red-500' : 'border-white/5'}`}
+                                                    className={`w-full bg-surface-base border rounded-lg py-3 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-primary/25 focus:border-brand-primary transition-all shadow-sm ${errors.phone ? 'border-red-500' : 'border-line-strong'}`}
                                                     placeholder="(11) 99999-9999"
                                                     type="text"
                                                 />
@@ -445,7 +439,7 @@ const Login: React.FC = () => {
                                         {/* Credential ID / Email */}
                                         <label className="flex flex-col gap-1.5 group">
                                             <div className="flex justify-between">
-                                                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest group-focus-within:text-emerald-500 transition-colors">E-mail</span>
+                                                <span className="text-xs font-medium text-gray-400 group-focus-within:text-content-primary transition-colors">E-mail</span>
                                             </div>
                                             <div className="relative flex items-center">
                                                 <div className="absolute left-3.5 text-gray-500 flex items-center pointer-events-none group-focus-within:text-white transition-colors">
@@ -455,7 +449,7 @@ const Login: React.FC = () => {
                                                     name="email"
                                                     value={formData.email}
                                                     onChange={handleChange}
-                                                    className={`w-full bg-app-bg border rounded-lg py-3.5 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all shadow-sm ${errors.email ? 'border-red-500' : 'border-white/5'}`}
+                                                    className={`w-full bg-surface-base border rounded-lg py-3 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-primary/25 focus:border-brand-primary transition-all shadow-sm ${errors.email ? 'border-red-500' : 'border-line-strong'}`}
                                                     placeholder="analista@clube.com"
                                                     type="email"
                                                 />
@@ -467,7 +461,7 @@ const Login: React.FC = () => {
                                         {isRegistering && step === 2 && (
                                             <label className="flex flex-col gap-1.5 group">
                                                 <div className="flex justify-between">
-                                                    <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest group-focus-within:text-emerald-500 transition-colors">Confirmar E-mail</span>
+                                                    <span className="text-xs font-medium text-gray-400 group-focus-within:text-content-primary transition-colors">Confirmar E-mail</span>
                                                 </div>
                                                 <div className="relative flex items-center">
                                                     <div className="absolute left-3.5 text-gray-500 flex items-center pointer-events-none group-focus-within:text-white transition-colors">
@@ -478,7 +472,7 @@ const Login: React.FC = () => {
                                                         value={formData.confirmEmail}
                                                         onChange={handleChange}
                                                         onBlur={handleBlur}
-                                                        className={`w-full bg-app-bg border rounded-lg py-3.5 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all shadow-sm ${errors.confirmEmail ? 'border-red-500' : 'border-white/5'}`}
+                                                        className={`w-full bg-surface-base border rounded-lg py-3 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-primary/25 focus:border-brand-primary transition-all shadow-sm ${errors.confirmEmail ? 'border-red-500' : 'border-line-strong'}`}
                                                         placeholder="Confirme seu e-mail"
                                                         type="email"
                                                     />
@@ -490,9 +484,9 @@ const Login: React.FC = () => {
                                         {/* Secure Key / Password */}
                                         <label className="flex flex-col gap-1.5 group">
                                             <div className="flex justify-between">
-                                                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest group-focus-within:text-emerald-500 transition-colors">Senha</span>
+                                                <span className="text-xs font-medium text-gray-400 group-focus-within:text-content-primary transition-colors">Senha</span>
                                                 {!isRegistering && (
-                                                    <a href="#" className="text-[11px] font-bold text-gray-400 hover:text-white transition-colors">ESQUECEU A SENHA?</a>
+                                                    <a href="#" className="text-xs font-medium text-gray-400 hover:text-white transition-colors">Esqueceu a senha?</a>
                                                 )}
                                             </div>
                                             <div className="relative flex items-center">
@@ -503,7 +497,7 @@ const Login: React.FC = () => {
                                                     name="password"
                                                     value={formData.password}
                                                     onChange={handleChange}
-                                                    className={`w-full bg-app-bg border rounded-lg py-3.5 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all shadow-sm tracking-widest ${errors.password ? 'border-red-500' : 'border-white/5'}`}
+                                                    className={`w-full bg-surface-base border rounded-lg py-3 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-primary/25 focus:border-brand-primary transition-all shadow-sm tracking-widest ${errors.password ? 'border-red-500' : 'border-line-strong'}`}
                                                     placeholder="••••••••"
                                                     type={showPassword ? "text" : "password"}
                                                 />
@@ -522,7 +516,7 @@ const Login: React.FC = () => {
                                         {isRegistering && step === 2 && (
                                             <label className="flex flex-col gap-1.5 group">
                                                 <div className="flex justify-between">
-                                                    <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest group-focus-within:text-emerald-500 transition-colors">Confirmar Senha</span>
+                                                    <span className="text-xs font-medium text-gray-400 group-focus-within:text-content-primary transition-colors">Confirmar Senha</span>
                                                 </div>
                                                 <div className="relative flex items-center">
                                                     <div className="absolute left-3.5 text-gray-500 flex items-center pointer-events-none group-focus-within:text-white transition-colors">
@@ -533,7 +527,7 @@ const Login: React.FC = () => {
                                                         value={formData.confirmPassword}
                                                         onChange={handleChange}
                                                         onBlur={handleBlur}
-                                                        className={`w-full bg-app-bg border rounded-lg py-3.5 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all shadow-sm tracking-widest ${errors.confirmPassword ? 'border-red-500' : 'border-white/5'}`}
+                                                        className={`w-full bg-surface-base border rounded-lg py-3 pl-11 pr-4 text-white placeholder:text-gray-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-primary/25 focus:border-brand-primary transition-all shadow-sm tracking-widest ${errors.confirmPassword ? 'border-red-500' : 'border-line-strong'}`}
                                                         placeholder="••••••••"
                                                         type={showConfirmPassword ? "text" : "password"}
                                                     />
@@ -556,12 +550,11 @@ const Login: React.FC = () => {
                                     <button
                                         type="button"
                                         onClick={handleNextStep}
-                                        className="relative group overflow-hidden w-full h-12 rounded-lg bg-emerald-950 hover:bg-emerald-900 transition-all duration-300 flex items-center justify-center shadow-lg shadow-emerald-500/10"
+                                        className="relative group overflow-hidden w-full h-12 rounded-lg bg-brand-primary hover:brightness-95 transition-all duration-200 flex items-center justify-center"
                                     >
-                                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-r from-emerald-600 via-emerald-400 to-emerald-600 transition-opacity duration-300"></div>
                                         <div className="relative flex items-center gap-2 z-10">
-                                            <span className="text-white group-hover:text-emerald-950 font-bold tracking-wide text-sm uppercase transition-colors">Próximo</span>
-                                            <ArrowRight className="text-[#00e1ff] group-hover:text-emerald-950 transition-colors" size={20} />
+                                            <span className="text-nav-dark font-semibold text-sm">Próximo</span>
+                                            <ArrowRight className="text-nav-dark" size={18} />
                                         </div>
                                     </button>
                                 )}
@@ -579,16 +572,15 @@ const Login: React.FC = () => {
                                         <button
                                             type="submit"
                                             disabled={isLoading}
-                                            className="relative flex-1 group overflow-hidden h-12 rounded-lg bg-emerald-950 hover:bg-emerald-900 transition-all duration-300 flex items-center justify-center shadow-lg shadow-emerald-500/10 disabled:opacity-70 disabled:cursor-not-allowed"
+                                            className="relative flex-1 group overflow-hidden h-12 rounded-lg bg-brand-primary hover:brightness-95 transition-all duration-200 flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed"
                                         >
-                                            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-r from-emerald-600 via-emerald-400 to-emerald-600 transition-opacity duration-300"></div>
                                             <div className="relative flex items-center gap-2 z-10">
                                                 {isLoading ? (
-                                                    <Loader2 className="animate-spin text-[#00e1ff]" size={20} />
+                                                    <Loader2 className="animate-spin text-nav-dark" size={20} />
                                                 ) : (
                                                     <>
-                                                        <span className="text-white group-hover:text-emerald-950 font-bold tracking-wide text-sm uppercase transition-colors">Efetuar Cadastro</span>
-                                                        <ArrowRight className="text-[#00e1ff] group-hover:text-emerald-950 transition-colors" size={20} />
+                                                        <span className="text-nav-dark font-semibold text-sm">Efetuar Cadastro</span>
+                                                        <ArrowRight className="text-nav-dark" size={18} />
                                                     </>
                                                 )}
                                             </div>
@@ -604,9 +596,9 @@ const Login: React.FC = () => {
                                                 <input
                                                     id="remember"
                                                     type="checkbox"
-                                                    className="peer h-5 w-5 cursor-pointer appearance-none rounded border border-gray-600 bg-app-bg checked:border-emerald-600 checked:bg-emerald-600 transition-all hover:border-emerald-600/50 focus:ring-2 focus:ring-emerald-600/20 focus:ring-offset-1"
+                                                    className="peer h-5 w-5 cursor-pointer appearance-none rounded border border-gray-600 bg-app-bg checked:border-brand-primary checked:bg-brand-primary transition-all hover:border-brand-primary/50 focus:ring-2 focus:ring-brand-primary/25 focus:ring-offset-1"
                                                 />
-                                                <Check className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 peer-checked:opacity-100" size={14} strokeWidth={4} />
+                                                <Check className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-nav-dark opacity-0 peer-checked:opacity-100" size={14} strokeWidth={4} />
                                             </div>
                                             <label htmlFor="remember" className="text-sm font-medium text-gray-400 cursor-pointer select-none">
                                                 Mantenha-me conectado
@@ -615,16 +607,15 @@ const Login: React.FC = () => {
                                         <button
                                             type="submit"
                                             disabled={isLoading}
-                                            className="relative group overflow-hidden w-full h-12 rounded-lg bg-emerald-950 hover:bg-emerald-900 transition-all duration-300 flex items-center justify-center shadow-lg shadow-emerald-500/10 disabled:opacity-70 disabled:cursor-not-allowed"
+                                            className="relative group overflow-hidden w-full h-12 rounded-lg bg-brand-primary hover:brightness-95 transition-all duration-200 flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed"
                                         >
-                                            <div className="absolute inset-0 opacity-0 group-hover:opacity-10 bg-emerald-950/50 transition-opacity duration-300"></div>
                                             <div className="relative flex items-center gap-2 z-10">
                                                 {isLoading ? (
-                                                    <Loader2 className="animate-spin text-[#00e1ff]" size={20} />
+                                                    <Loader2 className="animate-spin text-nav-dark" size={20} />
                                                 ) : (
                                                     <>
-                                                        <span className="text-white group-hover:text-emerald-950 font-bold tracking-wide text-sm uppercase transition-colors">Iniciar Sessão</span>
-                                                        <ArrowRight className="text-white group-hover:text-emerald-500 transition-colors" size={20} />
+                                                        <span className="text-nav-dark font-semibold text-sm">Iniciar Sessão</span>
+                                                        <ArrowRight className="text-nav-dark" size={18} />
                                                     </>
                                                 )}
                                             </div>
@@ -639,7 +630,7 @@ const Login: React.FC = () => {
                                     {isRegistering ? "Já tem uma conta de analista? " : "Não tem uma conta de analista? "}
                                     <button
                                         onClick={toggleMode}
-                                        className="text-white font-bold hover:text-emerald-500 transition-colors underline decoration-2 decoration-transparent hover:decoration-emerald-500 underline-offset-4"
+                                        className="text-white font-semibold hover:underline underline-offset-4"
                                     >
                                         {isRegistering ? "Iniciar Sessão" : "Criar Conta"}
                                     </button>
@@ -651,9 +642,9 @@ const Login: React.FC = () => {
 
                 {/* Bottom decorative */}
                 <div className="relative mt-8 text-center hidden lg:block">
-                    <p className="text-[10px] text-slate-400 font-mono flex items-center justify-center gap-2">
+                    <p className="text-[11px] text-slate-400 flex items-center justify-center gap-2">
                         <Shield size={10} />
-                        PROTEGIDO POR CRIPTOGRAFIA DE PONTA A PONTA
+                        Protegido por criptografia de ponta a ponta
                     </p>
                 </div>
             </div>

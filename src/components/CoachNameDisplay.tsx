@@ -57,7 +57,7 @@ export const CoachNameDisplay: React.FC<CoachNameDisplayProps> = ({
 
     if (isEditing) {
         return (
-            <div className={`flex items-center gap-2 ${getAlignmentClass()} bg-[#1a1f2e] p-1 rounded border border-gray-700`}>
+            <div className={`flex items-center gap-2 ${getAlignmentClass()} bg-surface-raised p-1 rounded border border-gray-700`}>
                 <span className="text-xs text-gray-500 font-medium uppercase tracking-wider whitespace-nowrap">
                     Técnico:
                 </span>
@@ -67,7 +67,7 @@ export const CoachNameDisplay: React.FC<CoachNameDisplayProps> = ({
                     value={editedName}
                     onChange={(e) => setEditedName(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    className="bg-[#242938] text-white text-sm px-2 py-1 rounded border border-gray-600 focus:outline-none focus:border-blue-500 w-40"
+                    className="bg-surface-overlay text-white text-sm px-2 py-1 rounded border border-gray-600 focus:outline-none focus:border-blue-500 w-40"
                     placeholder={placeholder}
                 />
                 <div className="flex items-center gap-1">
@@ -100,7 +100,7 @@ export const CoachNameDisplay: React.FC<CoachNameDisplayProps> = ({
             </span>
             <span
                 className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors"
-                style={{ color: coachName ? undefined : '#6b7280' }}
+                style={{ color: coachName ? undefined : 'rgb(var(--c-text-3))' }}
             >
                 {coachName || placeholder}
             </span>

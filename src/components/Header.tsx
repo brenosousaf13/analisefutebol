@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FolderOpen, LogOut, User, Menu, X, PlusCircle, Play, Home } from 'lucide-react';
+import { FolderOpen, LogOut, User, Menu, X, PlusCircle, Play, Home, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import ThemeToggle from './ThemeToggle';
 import TeamLogoImage from './TeamLogoImage';
-import { formatShortDate } from '../utils/formatDate';
+import Z14Logo from '../design-system/Z14Logo';
 
 interface MatchInfo {
     homeTeam: string;
@@ -66,7 +66,7 @@ const Header: React.FC<HeaderProps> = ({ matchInfo, activeTeam, onTeamChange, on
     const hasScore = matchInfo?.homeScore != null && matchInfo?.awayScore != null;
 
     return (
-        <header className="fixed top-0 left-0 right-0 h-10 lg:h-16 bg-nav-dark/50 backdrop-blur-md border-b border-white/5 px-2 lg:px-4 flex items-center justify-between shrink-0 z-50">
+        <header className="fixed top-0 left-0 right-0 h-10 lg:h-16 bg-surface-sunken px-2 lg:px-4 flex items-center justify-between shrink-0 z-50">
             {/* Left: Hamburger Menu */}
             {!hideNavigationControls && <div className="flex items-center shrink-0">
                 <button
@@ -77,61 +77,59 @@ const Header: React.FC<HeaderProps> = ({ matchInfo, activeTeam, onTeamChange, on
                 </button>
             </div>}
 
-            {/* Center: Match Info — campeonato | times + placar | data.
-                Grade 1fr/auto/1fr dentro de um bloco centralizado na tela: o
-                confronto fica no centro exato e os dois lados nao o empurram. */}
-            {matchInfo ? (
-                <div className="absolute left-1/2 top-1/2 w-full max-w-3xl -translate-x-1/2 -translate-y-1/2 px-2">
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
-                        <span
-                            title={matchInfo.competition || undefined}
-                            className="hidden lg:block min-w-0 justify-self-end truncate pr-[10%] text-xs text-gray-500 font-medium"
-                        >
-                            {matchInfo.competition || '—'}
-                        </span>
+            {/* Voltar: sai da análise e volta para a tela anterior */}
+            {onClose && (
+                <button type="button" aria-label="Voltar" title="Voltar" onClick={onClose} className="flex shrink-0 items-center gap-1.5 rounded-lg p-1.5 text-sm font-medium text-gray-400 transition-colors hover:bg-white/10 hover:text-white lg:pr-3">
+                    <ArrowLeft className="h-5 w-5" />
+                    <span className="hidden lg:inline">Voltar</span>
+                </button>
+            )}
 
-                        <div className="col-start-2 flex items-center justify-center gap-1.5 lg:gap-4 min-w-0">
-                            {/* Home Team */}
-                            <div
-                                className="flex items-center gap-1 lg:gap-3 justify-end min-w-0 cursor-pointer hover:opacity-80 transition-opacity"
-                                onClick={() => onHeaderTeamClick && onHeaderTeamClick('home')}
+            {/* Centro: time, placar, time. As duas metades têm a mesma largura (grade 1fr/auto/1fr), então o
+                placar fica no centro exato da tela. */}
+            {matchInfo ? (
+                <div className="absolute left-1/2 top-1/2 max-w-[calc(100%-96px)] -translate-x-1/2 -translate-y-1/2 lg:max-w-[calc(100%-600px)] 2xl:max-w-[calc(100%-560px)]">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 lg:h-11 lg:gap-3 lg:px-4">
+                        <div className="flex min-w-0 items-center justify-end gap-2 lg:gap-3">
+                            <button
+                                type="button"
+                                className="flex min-w-0 shrink-0 items-center gap-1.5 transition-opacity hover:opacity-80 lg:gap-2"
+                                onClick={() => onHeaderTeamClick?.('home')}
+                                title={`Anotações de ${matchInfo.homeTeam}`}
                             >
-                                <span className={`text-xs lg:text-lg font-bold truncate max-w-[72px] lg:max-w-none ${activeTeam === 'home' ? 'text-white' : 'text-gray-500'}`}>
+                                <span className={`max-w-[72px] truncate text-xs font-bold lg:max-w-[200px] lg:text-[15px] ${activeTeam === 'away' ? 'text-content-muted' : 'text-content-primary'}`}>
                                     {matchInfo.homeTeam}
                                 </span>
-                                <TeamLogoImage logoUrl={matchInfo.homeTeamLogo} teamName={matchInfo.homeTeam} className="w-5 h-5 lg:w-8 lg:h-8 shrink-0" />
-                            </div>
-
-                            {hasScore ? (
-                                <span className="shrink-0 rounded-md bg-white/10 px-2 py-1 text-[10px] lg:text-sm font-bold tabular-nums text-white">
-                                    {matchInfo.homeScore}-{matchInfo.awayScore}
-                                </span>
-                            ) : (
-                                <span className="text-gray-600 text-[10px] lg:text-sm font-bold shrink-0">VS</span>
-                            )}
-
-                            {/* Away Team */}
-                            <div
-                                className="flex items-center gap-1 lg:gap-3 justify-start min-w-0 cursor-pointer hover:opacity-80 transition-opacity"
-                                onClick={() => onHeaderTeamClick && onHeaderTeamClick('away')}
-                            >
-                                <TeamLogoImage logoUrl={matchInfo.awayTeamLogo} teamName={matchInfo.awayTeam} className="w-5 h-5 lg:w-8 lg:h-8 shrink-0" />
-                                <span className={`text-xs lg:text-lg font-bold truncate max-w-[72px] lg:max-w-none ${activeTeam === 'away' ? 'text-white' : 'text-gray-500'}`}>
-                                    {matchInfo.awayTeam}
-                                </span>
-                            </div>
+                                <TeamLogoImage logoUrl={matchInfo.homeTeamLogo} teamName={matchInfo.homeTeam} className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
+                            </button>
                         </div>
 
-                        <span className="hidden lg:flex items-center gap-1.5 justify-self-start whitespace-nowrap pl-[10%] text-xs text-gray-500 font-medium tabular-nums">
-                            {matchInfo.date && <span>{formatShortDate(matchInfo.date, '')}</span>}
-                            {matchInfo.date && matchInfo.time && <span>•</span>}
-                            {matchInfo.time && <span>{matchInfo.time.slice(0, 5)}</span>}
-                        </span>
+                        {hasScore ? (
+                            <span className="shrink-0 rounded-md bg-surface-hover px-2 py-0.5 text-[11px] font-bold tabular-nums tracking-wide text-content-primary lg:px-3 lg:py-1 lg:text-base">
+                                {matchInfo.homeScore} : {matchInfo.awayScore}
+                            </span>
+                        ) : (
+                            <span className="shrink-0 text-[10px] font-bold text-content-muted lg:text-sm">VS</span>
+                        )}
+
+                        <div className="flex min-w-0 items-center justify-start gap-2 lg:gap-3">
+                            <button
+                                type="button"
+                                className="flex min-w-0 shrink-0 items-center gap-1.5 transition-opacity hover:opacity-80 lg:gap-2"
+                                onClick={() => onHeaderTeamClick?.('away')}
+                                title={`Anotações de ${matchInfo.awayTeam}`}
+                            >
+                                <TeamLogoImage logoUrl={matchInfo.awayTeamLogo} teamName={matchInfo.awayTeam} className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
+                                <span className={`max-w-[72px] truncate text-xs font-bold lg:max-w-[200px] lg:text-[15px] ${activeTeam === 'home' ? 'text-content-muted' : 'text-content-primary'}`}>
+                                    {matchInfo.awayTeam}
+                                </span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             ) : (
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                    <img src="/zona14-logo-branco.svg" alt="Zona 14" className="h-6 lg:h-8 w-auto object-contain" />
+                    <Z14Logo label="Zona 14" className="!h-5 lg:!h-6" />
                 </div>
             )}
 
@@ -141,13 +139,13 @@ const Header: React.FC<HeaderProps> = ({ matchInfo, activeTeam, onTeamChange, on
                     <div className="hidden lg:flex bg-gray-800 rounded-lg p-1 items-center">
                         <button
                             onClick={() => onTeamChange('home')}
-                            className={`px-4 py-1.5 rounded text-xs font-bold transition-all ${activeTeam === 'home' ? 'bg-accent-green text-white shadow' : 'text-gray-400 hover:text-white'}`}
+                            className={`px-4 py-1.5 rounded text-xs font-bold transition-all ${activeTeam === 'home' ? 'bg-accent-green text-nav-dark' : 'text-gray-400 hover:text-white'}`}
                         >
                             CASA
                         </button>
                         <button
                             onClick={() => onTeamChange('away')}
-                            className={`px-4 py-1.5 rounded text-xs font-bold transition-all ${activeTeam === 'away' ? 'bg-accent-green text-white shadow' : 'text-gray-400 hover:text-white'}`}
+                            className={`px-4 py-1.5 rounded text-xs font-bold transition-all ${activeTeam === 'away' ? 'bg-accent-green text-nav-dark' : 'text-gray-400 hover:text-white'}`}
                         >
                             VISIT
                         </button>
@@ -165,16 +163,11 @@ const Header: React.FC<HeaderProps> = ({ matchInfo, activeTeam, onTeamChange, on
                     </button>
                 )}
 
-                {/* Acoes da analise */}
-                {actions && <div className="flex items-center gap-1">{actions}</div>}
-
                 {/* Theme Toggle — desktop only on analysis pages */}
                 {isAnalysisPage && !hideNavigationControls && <div className="hidden lg:block"><ThemeToggle /></div>}
-                {onClose && (
-                    <button type="button" aria-label="Fechar análise" title="Fechar análise e voltar" onClick={onClose} className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-white/10 hover:text-white">
-                        <X className="h-5 w-5" />
-                    </button>
-                )}
+
+                {/* Acoes da analise: no fim do lado direito */}
+                {actions && <div className="hidden items-center gap-1 lg:flex">{actions}</div>}
             </div>
 
             {/* Sidebar Overlay - Rendered outside the header flow conceptually via fixed positioning */}
@@ -192,7 +185,7 @@ const Header: React.FC<HeaderProps> = ({ matchInfo, activeTeam, onTeamChange, on
                     {/* Sidebar Drawer */}
                     <div className={`
                     absolute top-0 left-0 bottom-0 w-[280px] sm:w-72 
-                    bg-nav-dark border-r border-gray-700 shadow-2xl 
+                    bg-surface-base border-r border-gray-700 shadow-2xl 
                     flex flex-col 
                     transform transition-transform duration-300 ease-in-out
                     ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'}

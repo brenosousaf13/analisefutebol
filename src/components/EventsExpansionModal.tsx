@@ -49,7 +49,7 @@ const EventsExpansionModal: React.FC<EventsExpansionModalProps> = ({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <div className="bg-[#1a1f2e] border border-gray-700 w-full max-w-[700px] h-[80vh] max-h-[600px] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+            <div className="bg-surface-raised border border-gray-700 w-full max-w-[700px] h-[80vh] max-h-[600px] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
 
                 {/* Header */}
                 <div className="flex items-center justify-between p-4 border-b border-gray-700 bg-black/20">
@@ -61,7 +61,7 @@ const EventsExpansionModal: React.FC<EventsExpansionModalProps> = ({
                 </div>
 
                 {/* Content */}
-                <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar bg-[#1a1f2e]">
+                <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar bg-surface-raised">
                     {sortedEvents.length === 0 ? (
                         <div className="h-full flex flex-col items-center justify-center text-gray-500 italic">
                             Nenhum evento registrado.
@@ -74,7 +74,7 @@ const EventsExpansionModal: React.FC<EventsExpansionModalProps> = ({
                                     <div className="hidden absolute ml-6 w-[2px] bg-gray-700 h-8 -mb-4 z-0"></div>
                                 )}
 
-                                <div className="bg-[#242938] border border-gray-700 rounded-xl p-4 flex gap-4 hover:border-gray-500 transition-colors group relative">
+                                <div className="bg-surface-overlay border border-gray-700 rounded-xl p-4 flex gap-4 hover:border-gray-500 transition-colors group relative">
 
                                     {/* Minute */}
                                     <div className="flex flex-col items-center min-w-[50px] border-r border-gray-700 pr-4 justify-center">

@@ -5,9 +5,12 @@ import type { Player } from '../types/Player';
  * ao `ApiLineup` de types/api-football quanto ao `Lineup` de services/apiFootball.
  */
 export interface LineupLike {
-    startXI: Array<{ player: { id: number; name: string; number: number; grid: string | null } }>;
-    substitutes?: Array<{ player: { id: number; name: string; number: number } }>;
+    startXI: Array<{ player: { id: number; name: string; number: number; grid: string | null; pos?: string } }>;
+    substitutes?: Array<{ player: { id: number; name: string; number: number; pos?: string } }>;
 }
+
+/** "G" é goleiro na API-Football; sem `pos` a posição é desconhecida (undefined, não false). */
+const goalkeeperFlag = (pos?: string): boolean | undefined => pos ? pos === 'G' : undefined;
 
 // Faixa vertical ocupada pelos titulares: 90 = proximo ao proprio gol, 20 = ataque.
 const Y_DEFENSIVE = 90;
@@ -60,6 +63,7 @@ export function lineupToPlayers(lineup: LineupLike): Player[] {
                 number: p.number,
                 position: { x: (100 / (count + 1)) * (index + 1), y },
                 isStarter: true,
+                isGoalkeeper: goalkeeperFlag(p.pos),
             });
         });
     }
@@ -75,5 +79,6 @@ export function substitutesToPlayers(lineup: LineupLike): Player[] {
         number: item.player.number,
         position: { x: 50, y: 50 },
         isStarter: false,
+        isGoalkeeper: goalkeeperFlag(item.player.pos),
     }));
 }

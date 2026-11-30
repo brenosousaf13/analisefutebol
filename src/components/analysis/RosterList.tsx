@@ -61,7 +61,7 @@ const RosterList: React.FC<Props> = ({
                                     {/* Mesmas cores do marcador em campo: fundo do
                                         time, numero e borda na cor do time. */}
                                     <span
-                                        className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] font-bold"
+                                        className="grid h-6 w-6 shrink-0 place-items-center rounded-[7px] text-[10px] font-bold"
                                         style={{
                                             backgroundColor: teamBgColor || '#090909',
                                             color: teamColor,

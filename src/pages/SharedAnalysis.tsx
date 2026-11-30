@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Loader2, X, StickyNote } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import TacticalField from '../components/TacticalField';
 import { analysisService, type AnalysisData } from '../services/analysisService';
 import { CoachNameDisplay } from '../components/CoachNameDisplay';
@@ -9,6 +9,9 @@ import { FullAnalysisMode } from '../components/FullAnalysisMode';
 import AnalysisSidebar from '../components/AnalysisSidebar';
 import EventsSidebar from '../components/EventsSidebar';
 import { AnalysisTabs } from '../components/AnalysisTabs';
+import PlayerNoteDialog from '../components/analysis/PlayerNoteDialog';
+import type { Player } from '../types/Player';
+import { splitLegacyPossession } from '../utils/legacyScenes';
 
 export default function SharedAnalysis() {
     const { token } = useParams<{ token: string }>();
@@ -19,12 +22,12 @@ export default function SharedAnalysis() {
     const [activePhase, setActivePhase] = useState<'defensive' | 'offensive'>('defensive');
     const [isAnalysisSidebarOpen, setIsAnalysisSidebarOpen] = useState(false);
     const [isEventsSidebarOpen, setIsEventsSidebarOpen] = useState(false);
-    const [viewingPlayerNote, setViewingPlayerNote] = useState<{ name: string; note: string } | null>(null);
+    const [viewingPlayerNote, setViewingPlayerNote] = useState<Player | null>(null);
     const [activeBoardId, setActiveBoardId] = useState<string | null>(null);
 
-    const handlePlayerDoubleClick = (player: any) => {
+    const handlePlayerDoubleClick = (player: Player) => {
         if (player && player.note) {
-            setViewingPlayerNote({ name: player.name, note: player.note });
+            setViewingPlayerNote(player);
         }
     };
 
@@ -35,7 +38,8 @@ export default function SharedAnalysis() {
         analysisService.getSharedAnalysis(token)
             .then(analysis => {
                 if (analysis) {
-                    setData(analysis);
+                    // Epoca do switcher: a posse do visitante vira uma aba (so em memoria).
+                    setData(splitLegacyPossession(analysis));
                 } else {
                     setError("Análise não encontrada ou link inválido.");
                 }
@@ -60,6 +64,7 @@ export default function SharedAnalysis() {
         if (!data) return null;
         if (currentBoard) {
             return {
+                fieldDrawings: currentBoard.fieldDrawings,
                 homePlayersDef: currentBoard.homePlayersDef,
                 homePlayersOff: currentBoard.homePlayersOff,
                 awayPlayersDef: currentBoard.awayPlayersDef,
@@ -83,6 +88,7 @@ export default function SharedAnalysis() {
         }
         // Default (Root) Data
         return {
+            fieldDrawings: data.fieldDrawings,
             homePlayersDef: data.homePlayersDef,
             homePlayersOff: data.homePlayersOff,
             awayPlayersDef: data.awayPlayersDef,
@@ -155,9 +161,9 @@ export default function SharedAnalysis() {
     const computedAwayScore = (data.events || []).filter(e => e.type === 'goal' && e.team === 'away').length;
 
     return (
-        <div className="bg-panel-dark text-white flex flex-col" style={{ height: '100dvh', overflow: 'hidden' }}>
+        <div className="bg-surface-sunken text-white flex flex-col" style={{ height: '100dvh', overflow: 'hidden' }}>
             {/* Header */}
-            <header className="bg-nav-dark border-b border-gray-800 p-4 shrink-0 z-40 relative">
+            <header className="bg-surface-sunken p-4 shrink-0 z-40 relative">
                 <div className="max-w-7xl mx-auto flex items-center justify-between">
                     <div className="flex items-center gap-4">
                         <div>
@@ -208,6 +214,7 @@ export default function SharedAnalysis() {
                 {isFullMode ? (
                     <div className="flex-1 overflow-hidden flex flex-col relative">
                         <FullAnalysisMode
+                            fieldDrawings={activeData.fieldDrawings}
                             homeTeamName={data.homeTeam}
                             awayTeamName={data.awayTeam}
                             homeTeamColor={data.homeTeamColor || '#EF4444'}
@@ -263,7 +270,6 @@ export default function SharedAnalysis() {
                             onOpenEvents={() => setIsEventsSidebarOpen(true)}
                             onSave={() => { }}
                             onExport={() => { }}
-                            onAddPlayer={() => { }}
                             isSaving={false}
                             hasUnsavedChanges={false}
                             readOnly={true}
@@ -448,46 +454,7 @@ export default function SharedAnalysis() {
             </main>
 
             {/* Note Viewer Modal */}
-            {viewingPlayerNote && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm px-4" onClick={() => setViewingPlayerNote(null)}>
-                    <div
-                        className="bg-card-bg rounded-xl border border-gray-700 shadow-2xl w-full max-w-md overflow-hidden transform transition-all scale-100"
-                        onClick={e => e.stopPropagation()}
-                    >
-                        {/* Header */}
-                        <div className="flex items-center justify-between p-6 border-b border-gray-700">
-                            <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                                <span className="w-1.5 h-6 bg-emerald-500 rounded-full" />
-                                {viewingPlayerNote.name}
-                            </h3>
-                            <button
-                                onClick={() => setViewingPlayerNote(null)}
-                                className="w-8 h-8 rounded-lg text-gray-400 hover:text-white hover:bg-gray-700 flex items-center justify-center transition"
-                            >
-                                <X size={20} />
-                            </button>
-                        </div>
-
-                        {/* Content */}
-                        <div className="p-6">
-                            <h4 className="text-xs uppercase tracking-wider text-gray-500 font-bold mb-3 flex items-center gap-2">
-                                <StickyNote size={14} />
-                                Anotação Tática
-                            </h4>
-                            <div className="bg-black/20 rounded-lg p-5 border border-gray-700/50">
-                                <p className="text-gray-200 text-base leading-relaxed whitespace-pre-wrap font-medium">
-                                    {viewingPlayerNote.note}
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Footer */}
-                        <div className="p-4 border-t border-gray-700/50 bg-black/20 text-center">
-                            <p className="text-[10px] text-gray-500 uppercase tracking-widest font-bold opacity-70">Analise.Futebol</p>
-                        </div>
-                    </div>
-                </div>
-            )}
+            {viewingPlayerNote && <PlayerNoteDialog player={viewingPlayerNote} onClose={() => setViewingPlayerNote(null)} />}
         </div>
     );
 }

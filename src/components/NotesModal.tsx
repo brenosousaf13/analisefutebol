@@ -108,12 +108,12 @@ const NotesModal: React.FC<NotesModalProps> = ({
     return (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center backdrop-blur-sm animate-in fade-in duration-200">
             {/* Modal Container - Full width */}
-            <div className="bg-[#1a1f2e] w-[98%] h-[90vh] max-h-[850px] rounded-2xl border border-gray-700 shadow-2xl flex flex-col overflow-hidden relative animate-in zoom-in-95 duration-200">
+            <div className="bg-surface-raised w-[98%] h-[90vh] max-h-[850px] rounded-2xl border border-gray-700 shadow-2xl flex flex-col overflow-hidden relative animate-in zoom-in-95 duration-200">
 
                 {/* Confirmation Overlay */}
                 {showCloseConfirmation && (
                     <div className="absolute inset-0 bg-black/80 z-50 flex items-center justify-center">
-                        <div className="bg-[#242938] p-6 rounded-xl border border-gray-600 max-w-sm text-center">
+                        <div className="bg-surface-overlay p-6 rounded-xl border border-gray-600 max-w-sm text-center">
                             <h3 className="text-white font-bold text-lg mb-2">Alterações não salvas</h3>
                             <p className="text-gray-400 text-sm mb-6">Você tem alterações que ainda não foram salvas. Deseja sair mesmo assim?</p>
                             <div className="flex gap-3 justify-center">
@@ -135,7 +135,7 @@ const NotesModal: React.FC<NotesModalProps> = ({
                 )}
 
                 {/* Header */}
-                <div className="px-6 py-4 border-b border-gray-700 flex items-center justify-between bg-[#1f2430]">
+                <div className="px-6 py-4 border-b border-gray-700 flex items-center justify-between bg-surface-overlay">
                     <div className="flex-1"></div>
                     <h2 className="text-white font-semibold text-lg tracking-wide">NOTAS DE ANÁLISE</h2>
                     <div className="flex-1 flex justify-end">
@@ -146,13 +146,13 @@ const NotesModal: React.FC<NotesModalProps> = ({
                 </div>
 
                 {/* Tabs */}
-                <div className="flex gap-4 p-6 justify-center bg-[#1f2430]">
+                <div className="flex gap-4 p-6 justify-center bg-surface-overlay">
                     {/* Home Tab */}
                     <button
                         onClick={() => handleTabSwitch('home')}
                         className={`w-48 p-4 rounded-xl border transition-all relative group flex flex-col items-center gap-2
                             ${activeTab === 'home'
-                                ? 'bg-[#242938] border-green-500 shadow-lg shadow-green-900/10'
+                                ? 'bg-surface-overlay border-green-500 shadow-lg shadow-green-900/10'
                                 : 'bg-transparent border-gray-700 hover:border-gray-600 text-gray-500 hover:text-gray-400'
                             }`}
                     >
@@ -169,7 +169,7 @@ const NotesModal: React.FC<NotesModalProps> = ({
                         onClick={() => handleTabSwitch('away')}
                         className={`w-48 p-4 rounded-xl border transition-all relative group flex flex-col items-center gap-2
                             ${activeTab === 'away'
-                                ? 'bg-[#242938] border-green-500 shadow-lg shadow-green-900/10'
+                                ? 'bg-surface-overlay border-green-500 shadow-lg shadow-green-900/10'
                                 : 'bg-transparent border-gray-700 hover:border-gray-600 text-gray-500 hover:text-gray-400'
                             }`}
                     >
@@ -183,8 +183,8 @@ const NotesModal: React.FC<NotesModalProps> = ({
                 </div>
 
                 {/* Toolbar */}
-                <div className="px-8 pb-4 bg-[#1f2430] flex justify-center">
-                    <div className="bg-[#242938] border border-gray-700 rounded-lg p-1 flex items-center gap-1">
+                <div className="px-8 pb-4 bg-surface-overlay flex justify-center">
+                    <div className="bg-surface-overlay border border-gray-700 rounded-lg p-1 flex items-center gap-1">
                         <ToolbarBtn icon={<Bold size={16} />} onClick={() => handleFormat('bold')} title="Negrito (Ctrl+B)" />
                         <ToolbarBtn icon={<Italic size={16} />} onClick={() => handleFormat('italic')} title="Itálico (Ctrl+I)" />
                         <ToolbarBtn icon={<Underline size={16} />} onClick={() => handleFormat('underline')} title="Sublinhado (Ctrl+U)" />
@@ -198,9 +198,9 @@ const NotesModal: React.FC<NotesModalProps> = ({
                 </div>
 
                 {/* Editor Area */}
-                <div className="flex-1 bg-[#1f2430] px-8 pb-6 overflow-hidden flex flex-col">
+                <div className="flex-1 bg-surface-overlay px-8 pb-6 overflow-hidden flex flex-col">
                     <div
-                        className="flex-1 bg-[#0d1117] border border-gray-700 rounded-xl p-6 overflow-y-auto cursor-text focus-within:ring-1 focus-within:ring-green-500/30 transition-shadow"
+                        className="flex-1 bg-surface-raised border border-gray-700 rounded-xl p-6 overflow-y-auto cursor-text focus-within:ring-1 focus-within:ring-green-500/30 transition-shadow"
                         onClick={() => editorRef.current?.focus()}
                     >
                         <div
@@ -227,7 +227,7 @@ const NotesModal: React.FC<NotesModalProps> = ({
                 </div>
 
                 {/* Footer */}
-                <div className="bg-[#1f2430] border-t border-gray-700 px-6 py-4 flex items-center justify-between">
+                <div className="bg-surface-overlay border-t border-gray-700 px-6 py-4 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         {saveStatus === 'saving' && (
                             <span className="flex items-center gap-2 text-yellow-500 text-xs font-medium">

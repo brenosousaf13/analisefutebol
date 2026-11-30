@@ -63,6 +63,33 @@ export function formatLongDate(iso: string): string {
     return `${weekday}, ${d} de ${MONTHS[m - 1]} de ${y}`;
 }
 
+/** Título da tela: "Jogos de hoje", "Jogos de ontem" ou "Jogos de sáb, 14/11". */
+export function formatDayTitle(iso: string, today: string): string {
+    if (iso === today) return 'Jogos de hoje';
+    if (iso === addDays(today, -1)) return 'Jogos de ontem';
+    return `Jogos de ${formatNavLabel(iso, today)}`;
+}
+
+/** Cabeçalho de um dia numa lista: "Hoje", "Ontem" ou "domingo, 15/11". */
+export function formatDayHeading(iso: string, today: string): string {
+    if (iso === today) return 'Hoje';
+    if (iso === addDays(today, -1)) return 'Ontem';
+    const { y, m, d } = parts(iso);
+    const weekday = WEEKDAYS_LONG[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    return `${weekday}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+}
+
+/** Os `count` dias que terminam em `today`, do mais antigo ao mais recente. */
+export function lastDays(today: string, count: number): string[] {
+    return Array.from({ length: count }, (_, i) => addDays(today, i - (count - 1)));
+}
+
+/** "dom", "ter"… */
+export function weekdayShort(iso: string): string {
+    const { y, m, d } = parts(iso);
+    return WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+}
+
 /** "09/11" — para mensagens curtas. */
 export function formatDayMonth(iso: string): string {
     const { m, d } = parts(iso);
@@ -119,6 +146,14 @@ export interface AgendaBounds {
  * pago, basta trocar para `true` — o restante da navegação já está pronto e testado.
  */
 export const AGENDA_DATE_NAVIGATION_ENABLED = false;
+
+/**
+ * Busca por time com jogos de vários dias ("atletico" mostra os últimos jogos do Atlético sem
+ * navegar pela agenda). Usa `/fixtures?team=…&last=…`, que o plano gratuito da API-Football
+ * bloqueia (só libera as partidas de hoje). Fica oculta até o plano ser migrado: no lançamento,
+ * trocar para `true` junto com AGENDA_DATE_NAVIGATION_ENABLED.
+ */
+export const TEAM_GAMES_SEARCH_ENABLED = false;
 
 /** Quanto o usuário pode recuar na tela inicial. */
 export const AGENDA_DAYS_BACK = 7;

@@ -9,6 +9,7 @@
  * Estrategia de lista branca: o que nao esta previsto aqui e removido.
  * Roda no proprio DOM do navegador, sem dependencia nova.
  */
+import { noteImageWidth } from './noteImages';
 
 const ALLOWED_TAGS = new Set([
     'P', 'BR', 'DIV', 'SPAN',
@@ -16,14 +17,16 @@ const ALLOWED_TAGS = new Set([
     'H1', 'H2', 'H3',
     'UL', 'OL', 'LI',
     'BLOCKQUOTE',
-    'IMG',
+    'IMG', 'FIGURE', 'FIGCAPTION',
     'A',
 ]);
 
 /** Atributos liberados por tag. Qualquer outro (incluindo on*) e descartado. */
 const ALLOWED_ATTRS: Record<string, Set<string>> = {
-    IMG: new Set(['src', 'alt']),
-    A: new Set(['href', 'target', 'rel']),
+    IMG: new Set(['src', 'alt', 'title']),
+    FIGURE: new Set(['contenteditable', 'data-note-width', 'style']),
+    OL: new Set(['start']),
+    A: new Set(['href', 'target', 'rel', 'data-player-id', 'contenteditable']),
 };
 
 /** Aceita apenas origens de imagem seguras. `javascript:` e `data:` ficam de fora. */
@@ -75,9 +78,22 @@ export function sanitizeNoteHtml(dirty: string | null | undefined): string {
                 node.remove();
                 return;
             }
-            if (name === 'href' && !isSafeUrl(attr.value, true)) {
+            if (name === 'href' && !isSafeUrl(attr.value, true) && !/^#jogador-\d+$/.test(attr.value)) {
                 node.removeAttribute('href');
             }
+            if (name === 'start' && !/^\d+$/.test(attr.value)) node.removeAttribute('start');
+        }
+
+        if (node.tagName === 'A') {
+            const playerId = node.getAttribute('data-player-id');
+            if (playerId && /^\d+$/.test(playerId) && node.getAttribute('href') === `#jogador-${playerId}`) node.setAttribute('contenteditable', 'false');
+            else { node.removeAttribute('data-player-id'); node.removeAttribute('contenteditable'); }
+        }
+        if (node.tagName === 'FIGURE') {
+            node.setAttribute('contenteditable', 'false');
+            const width = noteImageWidth(node.getAttribute('data-note-width'));
+            if (width !== null) { node.setAttribute('data-note-width', String(width)); node.setAttribute('style', `width: ${width}%`); }
+            else { node.removeAttribute('data-note-width'); node.removeAttribute('style'); }
         }
 
         // Link em outra aba sem rel da acesso a window.opener para o destino.

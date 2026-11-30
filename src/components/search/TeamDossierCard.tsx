@@ -13,9 +13,9 @@ export function TeamDossierCard({ dossier, onEntryClick }: Props) {
     );
 
     return (
-        <div className="bg-[#1a1f2e] rounded-lg border border-gray-800 overflow-hidden mb-4">
+        <div className="bg-surface-raised rounded-lg border border-gray-800 overflow-hidden mb-4">
             {/* Header */}
-            <div className="p-4 border-b border-gray-800 bg-[#242938]">
+            <div className="p-4 border-b border-gray-800 bg-surface-overlay">
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center">
                         <Shield className="w-5 h-5 text-blue-500" />
@@ -40,7 +40,7 @@ export function TeamDossierCard({ dossier, onEntryClick }: Props) {
                         <div
                             key={idx}
                             onClick={() => onEntryClick(entry.analysis_id)}
-                            className="p-4 hover:bg-[#242938] cursor-pointer transition-colors relative"
+                            className="p-4 hover:bg-surface-overlay cursor-pointer transition-colors relative"
                         >
                             <div className="flex items-center gap-2 text-xs text-gray-400 mb-2">
                                 <Calendar className="w-3 h-3" />

@@ -21,5 +21,8 @@ export function squadToBench(squad: ApiSquadPlayer[], isHome: boolean): Player[]
             number: item.number ?? 0,
             position: { x: 50, y: 50 },
             isStarter: false,
+            isGoalkeeper: item.position ? item.position === 'Goalkeeper' : undefined,
+            photo: item.photo,
+            isManual: !item.id,
         }));
 }

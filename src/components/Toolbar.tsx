@@ -10,11 +10,10 @@ import {
     Download,
     Save,
     Loader2,
-    UserPlus,
     Share2
 } from 'lucide-react';
 
-export type ToolType = 'select' | 'arrow' | 'rectangle' | 'line' | 'eraser' | 'text';
+export type ToolType = 'select' | 'arrow' | 'rectangle' | 'line' | 'circle' | 'eraser' | 'text';
 
 interface ToolbarProps {
     activeTool: ToolType;
@@ -24,7 +23,6 @@ interface ToolbarProps {
     onOpenEvents: () => void;
     onSave: () => void;
     onExport: () => void;
-    onAddPlayer: () => void;
     isSaving?: boolean;
     hasUnsavedChanges?: boolean;
     isExporting?: boolean;
@@ -78,7 +76,6 @@ const Toolbar: React.FC<ToolbarProps> = ({
     onOpenEvents,
     onSave,
     onExport,
-    onAddPlayer,
     isSaving = false,
     hasUnsavedChanges = false,
     isExporting = false,
@@ -90,7 +87,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
             /* Mobile: Bottom bar horizontal */
             bottom-0 left-0 right-0 h-14
             flex flex-row items-center justify-start sm:justify-around
-            bg-nav-dark border-t border-gray-700
+            bg-surface-base border-t border-gray-700
             px-2 pb-safe
             overflow-x-auto no-scrollbar
             
@@ -147,11 +144,6 @@ const Toolbar: React.FC<ToolbarProps> = ({
 
             {/* Analysis & Events */}
             <div className="flex flex-row lg:flex-col gap-1 items-center shrink-0">
-                <ToolButton
-                    icon={<UserPlus className="w-5 h-5" />}
-                    label="Add Jogador"
-                    onClick={onAddPlayer}
-                />
                 <ToolButton
                     icon={<FileText className="w-5 h-5" />}
                     label="Análise"

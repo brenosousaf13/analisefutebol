@@ -1,6 +1,8 @@
 import { analysisService } from './analysisService';
 import { apiFootballService } from './apiFootballService';
 import { lineupToPlayers, substitutesToPlayers } from '../utils/lineupToPlayers';
+import { apiSeasonLabel } from '../utils/seasons';
+import { goalkeeperMetadata } from '../utils/analysisMetadata';
 import type { ApiFixture } from '../types/api-football';
 import type { Player } from '../types/Player';
 
@@ -74,6 +76,7 @@ export async function createAnalysisFromFixture(fixture: ApiFixture): Promise<Fi
             awayPlayersOff: awayStarters.map(p => ({ ...p })),
             homeSubstitutes: homeSubs,
             awaySubstitutes: awaySubs,
+            events: [{ type: '_meta', ...goalkeeperMetadata(homeStarters, homeSubs, awayStarters, awaySubs) }],
         }
         : {};
 
@@ -95,6 +98,7 @@ export async function createAnalysisFromFixture(fixture: ApiFixture): Promise<Fi
         ...(awayColor ? { awayTeamColor: awayColor } : {}),
         ...lineupFields,
     });
+    await analysisService.setSeason(analysisId, apiSeasonLabel(fixture.league?.id, fixture.league?.season));
 
     return { analysisId, usedRealLineups };
 }

@@ -99,7 +99,7 @@ const AnalysisSidebar: React.FC<AnalysisSidebarProps> = ({
             {/* Sidebar Panel */}
             <div className={`
                 absolute top-0 left-0 bottom-0 w-full sm:w-[600px] lg:w-[800px] xl:w-[1100px] max-w-full sm:max-w-[calc(100vw-64px)]
-                bg-[#1a1f2e] shadow-2xl border-r border-gray-700 font-sans cursor-default
+                bg-surface-raised shadow-2xl border-r border-gray-700 font-sans cursor-default
                 transform transition-transform duration-300 ease-in-out
                 flex flex-col
                 ${isOpen ? 'translate-x-0' : '-translate-x-full'}
@@ -171,7 +171,7 @@ const AnalysisSidebar: React.FC<AnalysisSidebarProps> = ({
                                     value={isHome ? homeDefensiveNotes : awayDefensiveNotes}
                                     onChange={(e) => isHome ? onHomeDefensiveNotesChange(e.target.value) : onAwayDefensiveNotesChange(e.target.value)}
                                     placeholder={`Padrões defensivos do ${isHome ? homeTeamName : awayTeamName}...`}
-                                    className="flex-1 min-h-[400px] bg-nav-dark text-white p-4 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-green-500/50 placeholder-gray-500 border border-gray-700 disabled:opacity-70 disabled:cursor-default"
+                                    className="flex-1 min-h-[400px] bg-surface-base text-white p-4 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-green-500/50 placeholder-gray-500 border border-gray-700 disabled:opacity-70 disabled:cursor-default"
                                     readOnly={readOnly}
                                     disabled={readOnly}
                                 />
@@ -191,7 +191,7 @@ const AnalysisSidebar: React.FC<AnalysisSidebarProps> = ({
                                     value={isHome ? homeOffensiveNotes : awayOffensiveNotes}
                                     onChange={(e) => isHome ? onHomeOffensiveNotesChange(e.target.value) : onAwayOffensiveNotesChange(e.target.value)}
                                     placeholder={`Padrões ofensivos do ${isHome ? homeTeamName : awayTeamName}...`}
-                                    className="flex-1 min-h-[400px] bg-nav-dark text-white p-4 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-orange-500/50 placeholder-gray-500 border border-gray-700 disabled:opacity-70 disabled:cursor-default"
+                                    className="flex-1 min-h-[400px] bg-surface-base text-white p-4 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-orange-500/50 placeholder-gray-500 border border-gray-700 disabled:opacity-70 disabled:cursor-default"
                                     readOnly={readOnly}
                                     disabled={readOnly}
                                 />
@@ -202,7 +202,7 @@ const AnalysisSidebar: React.FC<AnalysisSidebarProps> = ({
                 </div>
 
                 {/* Footer with save status - COMACTO */}
-                <div className="py-2 px-4 border-t border-gray-700 text-center shrink-0 bg-nav-dark">
+                <div className="py-2 px-4 border-t border-gray-700 text-center shrink-0 bg-surface-base">
                     <span className="text-xs text-gray-500">
                         {readOnly ? 'Modo de Visualização (Somente Leitura)' : getStatusText()}
                     </span>

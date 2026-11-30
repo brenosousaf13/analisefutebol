@@ -1,4 +1,20 @@
 /** @type {import('tailwindcss').Config} */
+
+// Design system Zona 14 (v0.3): as cores vêm de variáveis CSS definidas em
+// src/design-system/tokens.css. O tema (claro/escuro) troca os valores no <html>.
+const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+const v = name => `rgb(var(--c-${name}) / <alpha-value>)`;
+const scale = palette => Object.fromEntries(SHADES.map(s => [s, v(`${palette}-${s}`)]));
+
+const neutral = scale('neutral');
+const lime = scale('lime');
+const red = scale('red');
+const amber = scale('amber');
+const yellow = scale('yellow');
+const orange = scale('orange');
+const blue = scale('blue');
+const purple = scale('purple');
+
 export default {
   content: [
     "./index.html",
@@ -7,65 +23,65 @@ export default {
   theme: {
     extend: {
       colors: {
-        'nav-dark': '#030909', // Header
-        'panel-dark': '#141A1A', // Cards/Panels
+        white: v('white'),
+        black: v('black'),
+        // Escalas que invertem no tema claro
+        gray: neutral, slate: neutral, zinc: neutral, neutral, stone: neutral,
+        emerald: lime, green: lime, lime, teal: lime,
+        red, rose: red, amber, yellow, orange,
+        blue, sky: blue, cyan: blue, indigo: blue,
+        purple, violet: purple, fuchsia: purple, pink: red,
+        // Cores fixas (não mudam com o tema)
+        paper: '#ffffff',
+        ink: '#0b0b0b',
         'field-green': '#2d5a3d',
-        'accent-green': '#22c55e',
-        'accent-yellow': '#eab308',
-        // New Design System
-        'app-bg': '#0B1111', // Main Background
-        'card-bg': '#141A1A', // Cards
-        'brand-primary': '#27D888',
-        'brand-secondary': '#ACFA70',
-        'dashboard-page': '#0B1111',
-        'dashboard-card': '#141A1A',
-        // Overrides
-        gray: {
-          900: '#0B1111', // Main BG usually
-          800: '#141A1A', // Card BG usually
-        },
-        slate: {
-          900: '#0B1111',
-          800: '#141A1A',
-        },
 
-        // ── Sistema de superficies (referencia Fynix traduzida para dark) ──
-        // Escala de elevacao: quanto mais alto o numero, mais proximo do usuario.
+        // Tokens antigos apontando para o novo sistema
+        'nav-dark': v('on-lime'),
+        'panel-dark': v('bg-panel'),
+        'accent-green': v('lime-brand'),
+        'accent-yellow': v('amber-500'),
+        'app-bg': v('bg-panel'),
+        'card-bg': v('bg-raised'),
+        'brand-primary': v('lime-brand'),
+        'brand-secondary': v('lime-brand'),
+        'dashboard-page': v('bg-panel'),
+        'dashboard-card': v('bg-raised'),
+
         surface: {
-          base: '#0B1111',  // fundo da pagina
-          sunken: '#080D0D', // trilhos, area da sidebar
-          raised: '#141A1A', // cards
-          overlay: '#1B2222', // linhas dentro de card, hover
-          hover: '#222A2A',  // hover de item interativo
+          base: v('bg-panel'),
+          sunken: v('bg-app'),
+          raised: v('bg-raised'),
+          overlay: v('bg-subtle'),
+          hover: v('bg-muted'),
         },
         line: {
-          subtle: 'rgba(255,255,255,0.06)', // divisores dentro de card
-          DEFAULT: 'rgba(255,255,255,0.10)', // borda de card
-          strong: 'rgba(255,255,255,0.16)', // borda de elemento ativo
+          subtle: v('border-subtle'),
+          DEFAULT: v('border'),
+          strong: v('border-strong'),
         },
         content: {
-          primary: '#E8EFEC',   // titulos e numeros
-          secondary: '#9AA8A4', // labels, subtitulos
-          muted: '#61706C',     // metadados, placeholders
+          primary: v('text'),
+          secondary: v('text-2'),
+          muted: v('text-3'),
         },
       },
       backgroundImage: {
-        'card-gradient': 'linear-gradient(to bottom right, #030909, #141A1A)',
+        'card-gradient': 'linear-gradient(to bottom right, rgb(var(--c-bg-raised)), rgb(var(--c-bg-subtle)))',
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+        sans: ['InterVariable', 'Inter', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
-        card: '20px', // cards de painel
-        control: '12px', // botoes, inputs, itens de menu
+        card: '12px',
+        control: '8px',
       },
       boxShadow: {
-        card: '0 1px 2px rgba(0,0,0,0.30), 0 8px 24px -12px rgba(0,0,0,0.45)',
-        pop: '0 12px 32px -8px rgba(0,0,0,0.55)',
+        card: 'none',
+        pop: 'var(--z-shadow-pop)',
       },
       fontSize: {
-        // Label de secao da sidebar e cabecalho de tabela
-        eyebrow: ['11px', { lineHeight: '16px', letterSpacing: '0.06em', fontWeight: '600' }],
+        eyebrow: ['11px', { lineHeight: '16px', letterSpacing: '0.04em', fontWeight: '500' }],
       },
       transitionDuration: {
         sidebar: '200ms',

@@ -72,7 +72,7 @@ export default function MobileBottomSheet({
             {/* Sheet */}
             <div
                 ref={sheetRef}
-                className="fixed bottom-0 left-0 right-0 z-[80] flex flex-col bg-[#0d1414] rounded-t-2xl border-t border-gray-700/50"
+                className="fixed bottom-0 left-0 right-0 z-[80] flex flex-col bg-surface-raised rounded-t-2xl border-t border-gray-700/50"
                 style={{
                     height: '55%',
                     maxHeight: '75dvh',

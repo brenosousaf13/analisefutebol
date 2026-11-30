@@ -23,7 +23,6 @@ interface SoccerFieldProps {
         playerId: number,
         position?: { x: number, y: number }
     ) => void;
-    onAddPlayer?: () => void;
     onAddSubstitute?: () => void;
     onSwap?: (benchPlayerId: number, fieldPlayerId: number) => void;
 }
@@ -42,7 +41,6 @@ const SoccerField: React.FC<SoccerFieldProps> = ({
     onRemoveArrow,
     substitutes = [],
     onTransfer,
-    onAddPlayer,
     onAddSubstitute,
     onSwap
 }) => {
@@ -234,7 +232,8 @@ const SoccerField: React.FC<SoccerFieldProps> = ({
             {/* FIELD */}
             <div
                 ref={fieldRef}
-                className={`relative w-full aspect-[2/3] bg-green-600 rounded-lg shadow-xl overflow-hidden border-4 border-white z-10 ${mode === 'draw' ? 'cursor-crosshair' : 'cursor-default'
+                data-theme="dark"
+                className={`relative w-full aspect-[2/3] bg-[#16a34a] rounded-lg shadow-xl overflow-hidden border-4 border-white z-10 ${mode === 'draw' ? 'cursor-crosshair' : 'cursor-default'
                     }`}
                 onMouseDown={mode === 'draw' ? handleDrawStart : undefined}
                 onTouchStart={mode === 'draw' ? handleDrawStart : undefined}
@@ -304,18 +303,6 @@ const SoccerField: React.FC<SoccerFieldProps> = ({
                         />
                     ))}
                 </div>
-
-                {/* Add Player (Field) Overlay - only if empty */}
-                {players.length === 0 && onAddPlayer && (
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <button
-                            onClick={(e) => { e.stopPropagation(); onAddPlayer(); }}
-                            className="pointer-events-auto bg-white/90 hover:bg-white text-gray-800 px-4 py-2 rounded-full shadow-lg font-medium text-sm transition-all transform hover:scale-105"
-                        >
-                            + Adicionar Jogador
-                        </button>
-                    </div>
-                )}
             </div>
 
             {/* RESERVE BENCH */}

@@ -3,6 +3,8 @@ import type { Player } from '../types/Player';
 import type { Arrow } from '../types/Arrow';
 import type { Rectangle } from '../types/Rectangle';
 import { normalizeAnalysisPlayers } from '../utils/uniquePlayers.ts';
+import { readFieldDrawings } from '../utils/fieldDrawings.ts';
+import { readAnalysisMetadata, readGoalkeeperIds } from '../utils/analysisMetadata.ts';
 
 type Phase = 'defensive' | 'offensive';
 type Team = 'home' | 'away';
@@ -98,6 +100,10 @@ export function sharedAnalysisFromPayload(
     if (!payload) return null;
     const { analysis, boards, players, arrows, rectangles } = payload;
 
+    const analysisMeta = readAnalysisMetadata(analysis.events || []);
+    const goalkeeperIds = readGoalkeeperIds(analysisMeta);
+    const goalkeepersKnown = Array.isArray(analysisMeta.goalkeeperIds);
+
     const processBoard = (boardId: string | null) => {
         const itemGroups = {
             homePlayersDef: [] as Player[], homePlayersOff: [] as Player[],
@@ -115,6 +121,7 @@ export function sharedAnalysisFromPayload(
                 id: p.player_id, name: p.name, number: p.number,
                 position: { x: p.x, y: p.y }, note: p.note ?? undefined,
                 isManual: p.is_manual,
+                ...(goalkeepersKnown ? { isGoalkeeper: goalkeeperIds.has(p.player_id) } : {}),
             };
             const phase = p.variant === 'offensive' ? 'Off' : 'Def';
             if (p.type === 'bench') {
@@ -140,6 +147,7 @@ export function sharedAnalysisFromPayload(
             });
         }
         return {
+            fieldDrawings: readFieldDrawings(analysis.events || [], boardId),
             ...itemGroups,
             // The active schema still stores balls on the analysis root.
             homeBallDef: analysis.home_ball_def, homeBallOff: analysis.home_ball_off,

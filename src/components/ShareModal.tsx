@@ -58,9 +58,9 @@ export default function ShareModal({
 
     return (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-            <div className="bg-[#1a1f2e] rounded-xl w-full max-w-md border border-gray-700 shadow-2xl overflow-hidden">
+            <div className="bg-surface-raised rounded-xl w-full max-w-md border border-gray-700 shadow-2xl overflow-hidden">
                 {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-gray-700 bg-[#151925]">
+                <div className="flex items-center justify-between p-6 border-b border-gray-700 bg-surface-raised">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-emerald-500/10 rounded-lg">
                             <Globe className="w-5 h-5 text-emerald-500" />
@@ -85,7 +85,7 @@ export default function ShareModal({
                     </div>
 
                     {!shareToken ? (
-                        <div className="bg-[#242938] border border-gray-700 rounded-lg p-6 text-center space-y-4">
+                        <div className="bg-surface-overlay border border-gray-700 rounded-lg p-6 text-center space-y-4">
                             <div className="w-12 h-12 bg-gray-700/50 rounded-full flex items-center justify-center mx-auto mb-2">
                                 <Lock className="w-6 h-6 text-gray-400" />
                             </div>
@@ -109,7 +109,7 @@ export default function ShareModal({
                         </div>
                     ) : (
                         <div className="space-y-4">
-                            <div className="bg-[#242938] border border-gray-700 rounded-lg p-3 flex items-center gap-3">
+                            <div className="bg-surface-overlay border border-gray-700 rounded-lg p-3 flex items-center gap-3">
                                 <input
                                     type="text"
                                     readOnly

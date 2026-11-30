@@ -227,7 +227,7 @@ export default function NewAnalysisModal({ isOpen, onClose }: NewAnalysisModalPr
                                         className={`
                                             flex flex-col items-center justify-center p-6 rounded-xl border-2 transition-all text-center
                                             ${option.available
-                                                ? 'border-gray-700 hover:border-green-500 hover:bg-[#242938] cursor-pointer'
+                                                ? 'border-gray-700 hover:border-green-500 hover:bg-surface-overlay cursor-pointer'
                                                 : 'border-gray-800 opacity-50 cursor-not-allowed'
                                             }
                                         `}
@@ -254,7 +254,7 @@ export default function NewAnalysisModal({ isOpen, onClose }: NewAnalysisModalPr
                                     className={`
                                         w-full flex flex-col items-center justify-center p-6 rounded-xl border-2 transition-all text-center
                                         ${option.available
-                                            ? 'border-gray-700 hover:border-green-500 hover:bg-[#242938] cursor-pointer'
+                                            ? 'border-gray-700 hover:border-green-500 hover:bg-surface-overlay cursor-pointer'
                                             : 'border-gray-800 opacity-50 cursor-not-allowed'
                                         }
                                     `}

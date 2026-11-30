@@ -3,6 +3,9 @@ import { v4 as uuidv4 } from 'uuid';
 import type { Player } from '../types/Player';
 import type { Arrow } from '../types/Arrow';
 import type { Rectangle } from '../types/Rectangle';
+import type { FieldDrawing } from '../types/FieldDrawing';
+import { readFieldDrawings } from '../utils/fieldDrawings';
+import { readAnalysisMetadata, readGoalkeeperIds } from '../utils/analysisMetadata';
 import { sharedAnalysisFromPayload, type SharedAnalysisPayload } from './sharedAnalysisData';
 import { normalizeAnalysisPlayers } from '../utils/uniquePlayers.ts';
 import { buildAnalysisSavePayload } from './analysisSavePayload';
@@ -12,6 +15,7 @@ export type AnalysisType = 'partida' | 'treino' | 'adversario' | 'modelo_tatico'
 
 // New Board Interface
 export interface AnalysisBoard {
+    fieldDrawings?: FieldDrawing[];
     id: string;
     title: string;
     order: number;
@@ -37,6 +41,7 @@ export interface AnalysisBoard {
 }
 
 export interface AnalysisData {
+    fieldDrawings?: FieldDrawing[];
     id?: string;
     matchId?: number | null;
     matchDate?: string;
@@ -51,6 +56,8 @@ export interface AnalysisData {
     tipo?: AnalysisType;
     status?: AnalysisStatus;
     competition?: string;
+    /** "2026" ou "2025/26". Indefinido até a migration 20261118_01_add_season.sql rodar. */
+    season?: string;
 
     homeTeam: string;
     awayTeam: string;
@@ -147,6 +154,8 @@ export interface SavedAnalysisSummary {
     fixtureId?: number;
     /** Indefinido enquanto a migration 20260731_add_competition.sql nao rodar. */
     competition?: string;
+    /** Temporada ("2026", "2025/26"). Indefinida enquanto a migration 20261118_01_add_season.sql nao rodar. */
+    season?: string;
 }
 
 /**
@@ -155,6 +164,16 @@ export interface SavedAnalysisSummary {
  * consulta que falhar marca a coluna como ausente e refaz a chamada sem ela.
  */
 let competitionColumn: 'unknown' | 'present' | 'absent' = 'unknown';
+
+/**
+ * A coluna `season` vem da migration 20261118_01_add_season.sql e segue a mesma regra: sem ela,
+ * o app funciona e a temporada simplesmente não aparece nem é gravada.
+ */
+let seasonColumn: 'unknown' | 'present' | 'absent' = 'unknown';
+
+function isMissingSeasonError(error: { message?: string } | null): boolean {
+    return !!error && (error.message || '').toLowerCase().includes('season');
+}
 
 
 function isMissingCompetitionError(error: { message?: string } | null): boolean {
@@ -187,6 +206,7 @@ interface AnalysisSummaryRow {
     thumbnail_url: string | null;
     fixture_id: number | null;
     competition?: string | null;
+    season?: string | null;
 }
 
 export interface AnalysisFilters {
@@ -216,17 +236,18 @@ export const analysisService = {
 
         if (!user) throw new Error("Usuário não autenticado");
 
-        const buildSelect = (withCompetition: boolean) => `
+        const buildSelect = (withCompetition: boolean, withSeason: boolean) => `
                 id, titulo, descricao, tipo, status,
                 home_team_name, away_team_name, home_team_logo, away_team_logo,
                 home_team_color, away_team_color,
                 home_score, away_score, created_at, updated_at, thumbnail_url, fixture_id
                 ${withCompetition ? ', competition' : ''}
+                ${withSeason ? ', season' : ''}
             `;
 
-        const buildQuery = (withCompetition: boolean) => supabase
+        const buildQuery = (withCompetition: boolean, withSeason: boolean) => supabase
             .from('analyses')
-            .select(buildSelect(withCompetition))
+            .select(buildSelect(withCompetition, withSeason))
             .eq('user_id', user.id); // STRICT FILTER: Only show my own analyses
 
         // A busca por jogador exige um lookup separado antes de montar a query
@@ -242,10 +263,10 @@ export const analysisService = {
             if (playerAnalysisIds.length === 0) return [];
         }
 
-        // Montada como funcao para poder ser refeita sem `competition`
-        // caso a migration ainda nao tenha rodado.
-        const runQuery = (withCompetition: boolean) => {
-            let query = buildQuery(withCompetition);
+        // Montada como funcao para poder ser refeita sem `competition` ou `season`
+        // caso as migrations ainda nao tenham rodado.
+        const runQuery = (withCompetition: boolean, withSeason: boolean) => {
+            let query = buildQuery(withCompetition, withSeason);
 
             if (filters?.status && filters.status !== 'todas') {
                 query = query.eq('status', filters.status);
@@ -289,14 +310,25 @@ export const analysisService = {
             return query.order(orderBy, { ascending: orderDirection === 'asc' });
         };
 
-        let { data, error } = await runQuery(competitionColumn !== 'absent');
+        let { data, error } = await runQuery(competitionColumn !== 'absent', seasonColumn !== 'absent');
 
+        if (error && seasonColumn !== 'absent' && isMissingSeasonError(error)) {
+            // Migration 20261118_01_add_season.sql ainda nao rodou neste banco.
+            seasonColumn = 'absent';
+            ({ data, error } = await runQuery(competitionColumn !== 'absent', false));
+        }
         if (error && competitionColumn !== 'absent' && isMissingCompetitionError(error)) {
             // Migration 20260731_add_competition.sql ainda nao rodou neste banco.
             competitionColumn = 'absent';
-            ({ data, error } = await runQuery(false));
-        } else if (!error && competitionColumn === 'unknown') {
-            competitionColumn = 'present';
+            ({ data, error } = await runQuery(false, seasonColumn !== 'absent'));
+            if (error && seasonColumn !== 'absent' && isMissingSeasonError(error)) {
+                seasonColumn = 'absent';
+                ({ data, error } = await runQuery(false, false));
+            }
+        }
+        if (!error) {
+            if (competitionColumn === 'unknown') competitionColumn = 'present';
+            if (seasonColumn === 'unknown') seasonColumn = 'present';
         }
 
         if (error) throw error;
@@ -325,7 +357,8 @@ export const analysisService = {
             updated_at: item.updated_at,
             thumbnail_url: item.thumbnail_url ?? undefined,
             fixtureId: item.fixture_id ?? undefined,
-            competition: item.competition ?? undefined
+            competition: item.competition ?? undefined,
+            season: item.season ?? undefined,
         }));
     },
 
@@ -359,6 +392,11 @@ export const analysisService = {
         const { data: rectangles, error: rectanglesError } = await supabase.from('analysis_rectangles').select('*').eq('analysis_id', id);
         if (rectanglesError) throw rectanglesError;
 
+        // Goleiros reais (posição "G" da API), guardados em events._meta na criação.
+        const analysisMeta = readAnalysisMetadata(analysis.events || []);
+        const goalkeeperIds = readGoalkeeperIds(analysisMeta);
+        const goalkeepersKnown = Array.isArray(analysisMeta.goalkeeperIds);
+
         // Helper to process items for a specific board (or null for default)
         const processItems = (boardId: string | null) => {
             const homePlayersDef: Player[] = [];
@@ -374,7 +412,9 @@ export const analysisService = {
                     name: p.name,
                     number: p.number,
                     position: { x: p.x, y: p.y },
-                    note: p.note
+                    note: p.note,
+                    isManual: p.is_manual,
+                    ...(goalkeepersKnown ? { isGoalkeeper: goalkeeperIds.has(p.player_id) } : {}),
                 };
                 const variant = p.variant || 'defensive';
                 if (p.team === 'home') {
@@ -442,6 +482,7 @@ export const analysisService = {
             // Wait, I can try to use the root values as defaults.
 
             return {
+                fieldDrawings: readFieldDrawings(analysis.events || [], boardId),
                 homePlayersDef, homePlayersOff, awayPlayersDef, awayPlayersOff,
                 homeSubstitutes, awaySubstitutes,
                 homeArrowsDef, homeArrowsOff, awayArrowsDef, awayArrowsOff,
@@ -475,6 +516,7 @@ export const analysisService = {
             matchTime: analysis.match_time,
             shareToken: analysis.share_token,
             competition: analysis.competition ?? undefined,
+            season: analysis.season ?? undefined,
             homeNoteHtml: analysis.home_note_html ?? undefined,
             awayNoteHtml: analysis.away_note_html ?? undefined,
             titulo: analysis.titulo,
@@ -628,6 +670,7 @@ export const analysisService = {
                 id: baseId + pos.id,
                 number: pos.number,
                 name: pos.name,
+                isManual: true,
                 position: { x, y }
             };
         });
@@ -694,6 +737,24 @@ export const analysisService = {
         };
 
         return await this.saveAnalysis(blankData);
+    },
+
+    /**
+     * Grava a temporada de uma análise recém-criada. O salvamento atômico (`save_analysis_v1`)
+     * não conhece esta coluna, então ela vai numa atualização separada, que o próprio dono pode
+     * fazer. Falhar não derruba a criação: sem a migration a temporada só não é guardada, e os
+     * salvamentos seguintes do editor não mexem nela.
+     */
+    async setSeason(id: string, season: string | undefined): Promise<void> {
+        if (!season || seasonColumn === 'absent') return;
+        const { error } = await supabase.from('analyses').update({ season }).eq('id', id);
+        if (!error) {
+            seasonColumn = 'present';
+        } else if (isMissingSeasonError(error)) {
+            seasonColumn = 'absent';
+        } else {
+            console.warn('Não foi possível gravar a temporada da análise.', error);
+        }
     },
 
     async generateShareLink(id: string): Promise<string> {

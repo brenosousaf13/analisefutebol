@@ -1,49 +1,47 @@
-import { useId, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { lazy, Suspense, useId } from 'react';
+import { UserRound } from 'lucide-react';
+import { playerNoteHtml } from '../utils/playerNotes';
+import { isEmptyHtml } from '../utils/sanitizeHtml';
+import { EntityCloseButton, EntityModalFrame, TeamChip } from './analysis/EntityModal';
+
+const RichTextEditor = lazy(() => import('./analysis/RichTextEditor'));
 
 interface Props {
     coachName: string;
     teamName: string;
+    teamLogo?: string;
+    teamBgColor?: string;
+    /** Anotação guardada. Texto simples de análises antigas é convertido ao abrir. */
     note: string;
     readOnly?: boolean;
-    onSave: (note: string) => void;
+    /** Chamado a cada alteração, como nos modais do time e do jogador. O "Salvar análise" é quem grava. */
+    onChange: (note: string) => void;
     onClose: () => void;
+    onError?: (message: string) => void;
 }
 
-export default function CoachNotesModal({ coachName, teamName, note, readOnly = false, onSave, onClose }: Props) {
+/** Modal do técnico: o mesmo desenho do modal do jogador, sem número, sem ações e sem Biblioteca. */
+export default function CoachNotesModal({ coachName, teamName, teamLogo, note, readOnly = false, onChange, onClose, onError }: Props) {
     const titleId = useId();
-    const [content, setContent] = useState(note);
-
-    return createPortal(
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
-            <section role="dialog" aria-modal="true" aria-labelledby={titleId} className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-gray-700 bg-[#0d1414] shadow-2xl">
-                <div className="flex items-start justify-between gap-3 border-b border-white/10 p-4">
-                    <div>
-                        <h2 id={titleId} className="font-semibold text-white">T: {coachName || 'Não informado'}</h2>
-                        <p className="mt-1 text-xs text-gray-400">{teamName}</p>
+    const name = coachName || 'Não informado';
+    return <EntityModalFrame size="compact" zIndex={110} labelId={titleId} onClose={onClose}>
+        <header className="relative shrink-0">
+            <div className="flex justify-end px-3 pt-3 sm:absolute sm:right-6 sm:top-4 sm:z-10 sm:p-0"><EntityCloseButton label="Fechar anotações do técnico" /></div>
+            <div className="flex items-end gap-3 px-5 pt-1 sm:gap-5 sm:px-8 sm:pt-6">
+                <div className="flex h-[60px] w-14 shrink-0 items-end justify-center overflow-hidden rounded-t-card bg-surface-base/40 sm:h-[92px] sm:w-[86px]"><UserRound aria-hidden size={54} className="mb-1 text-content-muted" strokeWidth={1.25} /></div>
+                <div className="min-w-0 flex-1 pb-3 sm:pb-4 sm:pr-16">
+                    <h2 id={titleId} title={name} className="truncate text-lg font-extrabold leading-tight tracking-tight text-content-primary sm:text-[26px]">{name}</h2>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        <TeamChip name={teamName} logo={teamLogo} />
+                        <span className="rounded-full border border-line bg-surface-base/60 px-2.5 py-0.5 text-xs font-semibold text-content-secondary">Técnico</span>
                     </div>
-                    <button type="button" aria-label="Fechar anotações do técnico" onClick={onClose} className="rounded p-1 text-gray-400 hover:bg-white/10 hover:text-white"><X size={20} /></button>
                 </div>
-                <div className="min-h-0 overflow-y-auto p-4">
-                    <label htmlFor={`${titleId}-note`} className="mb-2 block text-sm text-gray-300">Anotações sobre o técnico</label>
-                    <textarea
-                        autoFocus
-                        id={`${titleId}-note`}
-                        value={content}
-                        onChange={e => setContent(e.target.value)}
-                        readOnly={readOnly}
-                        placeholder={readOnly ? 'Nenhuma anotação sobre este técnico.' : 'Escreva suas observações sobre o técnico…'}
-                        rows={8}
-                        className="w-full resize-y rounded-lg border border-gray-700 bg-black/20 p-3 text-sm text-gray-200 outline-none focus:border-accent-green"
-                    />
-                    {!readOnly && <p className="mt-2 text-xs text-gray-500">Use “Salvar análise” na barra de ferramentas para guardar suas alterações.</p>}
-                </div>
-                <div className="flex justify-end gap-2 border-t border-white/10 p-4">
-                    <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-gray-300 hover:bg-white/5">{readOnly ? 'Fechar' : 'Cancelar'}</button>
-                    {!readOnly && <button type="button" onClick={() => onSave(content)} className="rounded-lg bg-accent-green px-4 py-2 text-sm font-semibold text-white hover:brightness-110">Aplicar anotação</button>}
-                </div>
-            </section>
-        </div>, document.body,
-    );
+            </div>
+        </header>
+        <div className="z14-entity-body mt-3.5">
+            <Suspense fallback={<div role="status" className="flex flex-1 items-center justify-center text-sm text-content-secondary">Carregando notas…</div>}>
+                <RichTextEditor teamName={name} value={playerNoteHtml(note)} placeholder="Escreva as notas do técnico. Digite / para inserir uma imagem." onChange={html => onChange(isEmptyHtml(html) ? '' : html)} readOnly={readOnly} onError={onError} />
+            </Suspense>
+        </div>
+    </EntityModalFrame>;
 }

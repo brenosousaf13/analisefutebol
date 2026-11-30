@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Users, Search, RefreshCw, Smartphone, Mail, FileText, AlertCircle, Shield } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import AppLayout from '../layouts/AppLayout';
 
 interface UserStat {
     id: string;
@@ -61,13 +62,13 @@ const AdminDashboard: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-app-bg text-gray-200 p-6 md:p-10">
-            <div className="max-w-7xl mx-auto space-y-8">
+        <AppLayout>
+            <div className="text-gray-200 space-y-8">
 
                 {/* Header */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
-                        <h1 className="text-3xl font-bold flex items-center gap-3 text-white">
+                        <h1 className="text-[44px] leading-none flex items-center gap-3 text-white">
                             <Shield className="h-8 w-8 text-brand-primary" />
                             Painel Administrativo
                         </h1>
@@ -98,7 +99,7 @@ const AdminDashboard: React.FC = () => {
                             placeholder="Buscar por nome, e-mail, telefone ou CPF..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full bg-[#0B1111] border border-gray-700 rounded-lg py-2 pl-10 pr-4 focus:outline-none focus:border-brand-primary text-white placeholder-gray-600 transition-all text-sm"
+                            className="w-full bg-surface-base border border-gray-700 rounded-lg py-2 pl-10 pr-4 focus:outline-none focus:border-brand-primary text-white placeholder-gray-600 transition-all text-sm"
                         />
                     </div>
                     <div className="flex items-center gap-2 text-sm text-gray-400">
@@ -126,7 +127,7 @@ const AdminDashboard: React.FC = () => {
                     <div className="bg-card-bg rounded-xl shadow-lg border border-gray-800 overflow-hidden">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
-                                <thead className="bg-[#0B1111] border-b border-gray-800">
+                                <thead className="bg-surface-base border-b border-gray-800">
                                     <tr>
                                         <th className="px-6 py-4 font-semibold text-gray-400">Usuário</th>
                                         <th className="px-6 py-4 font-semibold text-gray-400 hidden md:table-cell">Contatos</th>
@@ -198,7 +199,7 @@ const AdminDashboard: React.FC = () => {
                     </div>
                 )}
             </div>
-        </div>
+        </AppLayout>
     );
 };
 

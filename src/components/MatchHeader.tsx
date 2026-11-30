@@ -23,7 +23,7 @@ const MatchHeader: React.FC<MatchHeaderProps> = ({
     onTeamChange
 }) => {
     return (
-        <header className="h-16 bg-nav-dark border-b border-gray-700 flex items-center justify-between px-6 shrink-0">
+        <header className="h-16 bg-surface-base border-b border-gray-700 flex items-center justify-between px-6 shrink-0">
             {/* Left spacer for balance */}
             <div className="w-48" />
 
