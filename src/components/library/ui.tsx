@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { initials } from './helpers';
 import { Check } from 'lucide-react';
 import { getProxiedLogoUrl } from '../../utils/logoUrl';
@@ -132,4 +132,33 @@ export function PlayerAvatar({ playerId, name, large }: { playerId: number; name
             {src && !failed && <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />}
         </span>
     );
+}
+
+/* ───────────── grade masonry (ordem da esquerda para a direita) ───────────── */
+
+/**
+ * Grade em linhas de 1px: cada cartão ocupa tantas linhas quanto a sua altura
+ * mais o espaçamento. O posicionamento automático da grade continua indo da
+ * esquerda para a direita e só depois desce, ao contrário das colunas CSS.
+ */
+export function MasonryGrid({ children, ...rest }: React.HTMLAttributes<HTMLUListElement>) {
+    const ref = useRef<HTMLUListElement>(null);
+    useLayoutEffect(() => {
+        const grid = ref.current;
+        if (!grid) return;
+        const fit = (el: HTMLElement) => {
+            const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+            el.style.gridRowEnd = `span ${Math.max(1, Math.ceil(el.getBoundingClientRect().height + gap))}`;
+        };
+        const observer = new ResizeObserver(entries => entries.forEach(e => fit(e.target as HTMLElement)));
+        const watch = () => {
+            observer.disconnect();
+            for (const el of Array.from(grid.children) as HTMLElement[]) { fit(el); observer.observe(el); }
+        };
+        watch();
+        const mutations = new MutationObserver(watch);
+        mutations.observe(grid, { childList: true });
+        return () => { observer.disconnect(); mutations.disconnect(); };
+    }, []);
+    return <ul ref={ref} {...rest}>{children}</ul>;
 }

@@ -1,5 +1,6 @@
 import { FileText, FilterX, Film, Library, NotebookPen, RefreshCw, SearchX } from 'lucide-react';
 import type { TabKey } from '../../utils/libraryModel';
+import { MasonryGrid } from './ui';
 
 export function SkeletonList({ view }: { view: 'grade' | 'lista' }) {
     if (view === 'lista') {
@@ -16,14 +17,14 @@ export function SkeletonList({ view }: { view: 'grade' | 'lista' }) {
         );
     }
     return (
-        <ul className="lib-grid" aria-busy="true" aria-label="Carregando">
+        <MasonryGrid className="lib-grid" aria-busy="true" aria-label="Carregando">
             {Array.from({ length: 8 }, (_, i) => (
                 <li key={i} className="lib-card" style={{ padding: 8, gap: 10 }}>
                     <div className="lib-skel" style={{ aspectRatio: '16 / 10' }} />
                     <div style={{ padding: '0 6px 6px' }}><div className="lib-skel" style={{ height: 14, width: '80%' }} /><div className="lib-skel" style={{ height: 11, width: '50%', marginTop: 8 }} /></div>
                 </li>
             ))}
-        </ul>
+        </MasonryGrid>
     );
 }
 

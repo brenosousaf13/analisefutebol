@@ -11,7 +11,7 @@ import {
     groupItems, parsePrefs, readUrlState, sortItems, writeUrlState,
     type LibraryItem, type LibraryPrefs, type LibraryUrlState, type MidiaItem, type SortKey,
 } from '../utils/libraryModel';
-import { ConfirmDialog } from '../components/library/ui';
+import { ConfirmDialog, MasonryGrid } from '../components/library/ui';
 import { FilterMenu, MobileFilters, NewMenu, Tabs, ViewMenu, type MenuEntry } from '../components/library/Menus';
 import { ItemCard, ItemRow, ListHeader, type ItemViewProps } from '../components/library/Items';
 import PreviewPanel from '../components/library/PreviewPanel';
@@ -275,7 +275,7 @@ export default function Library() {
                     )}
                     {!g.hidden && (listView
                         ? <div>{g.shown.map(item => { const { key, ...p } = viewProps(item); return <ItemRow key={key} {...p} />; })}</div>
-                        : <ul className="lib-grid">{g.shown.map(item => { const { key, ...p } = viewProps(item); return <ItemCard key={key} {...p} />; })}</ul>)}
+                        : <MasonryGrid className="lib-grid">{g.shown.map(item => { const { key, ...p } = viewProps(item); return <ItemCard key={key} {...p} />; })}</MasonryGrid>)}
                 </section>
             ))}
             {hasMore && (
