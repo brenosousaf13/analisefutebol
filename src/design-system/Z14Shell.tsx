@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Home, LayoutGrid, Library, HelpCircle, Sun, Moon, LogOut } from 'lucide-react';
+import { Home, Library, HelpCircle, Sun, Moon, LogOut } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppTheme } from './AppTheme';
@@ -14,7 +14,6 @@ interface RailItem {
 
 const RAIL: RailItem[] = [
     { label: 'Início', path: '/', icon: Home },
-    { label: 'Campinho', path: '/campinho', icon: LayoutGrid },
     { label: 'Biblioteca', path: '/biblioteca', icon: Library },
 ];
 
@@ -183,7 +182,6 @@ const Z14Shell: React.FC<Props> = ({ search, actions, onHelp, children }) => {
             <nav className="z14-mobile-nav" aria-label="Navegação">
                 <Link to="/" className={isActive('/') ? 'is-active' : undefined}><Home size={20} strokeWidth={1.75} />Início</Link>
                 <Link to="/biblioteca" className={isActive('/biblioteca') ? 'is-active' : undefined}><Library size={20} strokeWidth={1.75} />Biblioteca</Link>
-                <Link to="/campinho" className={isActive('/campinho') ? 'is-active' : undefined}><LayoutGrid size={20} strokeWidth={1.75} />Campinho</Link>
             </nav>
         </div>
     );

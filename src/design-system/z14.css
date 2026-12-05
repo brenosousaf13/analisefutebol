@@ -185,7 +185,7 @@
   .z14-topbar { grid-template-columns: minmax(0, 1fr) auto; height: 60px; padding: 0 16px; gap: 10px; }
   .z14-topbar > .z14-topbar-start { display: none; }
   .z14-btn-label { display: none; }
-  .z14-topbar-end .z14-btn { width: 42px; height: 42px; padding: 0; }
+  .z14-topbar-end .z14-btn, .z14-page-head .z14-btn { width: 42px; height: 42px; padding: 0; }
   .z14-main-body { padding: 12px 16px 48px; }
   .z14-page-head h1 { font-size: 36px; }
   .z14-grid { grid-template-columns: minmax(0, 1fr); }
@@ -230,10 +230,14 @@
 .z14-chip-dot { width: 6px; height: 6px; border-radius: 99px; background: #ef4444; }
 .z14-link-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 32px; padding: 0 10px; border: 0; border-radius: var(--z-r-md); background: transparent; color: var(--z-text-2); font-weight: 500; white-space: nowrap; }
 .z14-link-btn:hover { background: var(--z-bg-subtle); color: var(--z-text); }
+/* Busca das partidas do dia, na ponta direita da linha de filtros */
+.z14-agenda-search.z14-search { flex: 0 1 300px; height: 36px; margin-left: auto; padding-left: 12px; gap: 8px; }
+.z14-agenda-search.z14-search input { font-size: 14px; }
 .z14-link-btn svg { transition: transform .2s; }
 @media (max-width: 640px) {
   .z14-filters { flex-wrap: wrap; gap: 4px 12px; }
   .z14-chips { flex-basis: 100%; }
+  .z14-agenda-search.z14-search { flex: 1 1 auto; margin-left: 0; }
   .z14-chip { padding: 0 11px; font-size: 13px; }
   .z14-link-btn { margin-left: auto; }
 }

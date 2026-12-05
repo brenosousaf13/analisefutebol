@@ -130,7 +130,6 @@ Types are defined in [src/types/](src/types/).
 | `Login` | `/login` | Supabase auth |
 | `Home` | `/` | Home do analista — landing pós-login |
 | (removida) | `/nova-analise` | Redireciona para `/`: a análise livre nasce na Home (botão "+"). `CreateAnalysis.tsx` ficou sem uso |
-| `Campinho` | `/campinho` | Placeholder — a definir |
 | `MyAnalyses` | `/biblioteca` | User's analysis dashboard |
 | (removida) | `/ver-analise/:id` | Redireciona para o editor da análise (`/analysis-complete/saved/:id`) |
 | `Analysis` | `/analise`, `/analise/:id`, `/analysis/saved/:id` | Main editor (tactical field + sidebar) |

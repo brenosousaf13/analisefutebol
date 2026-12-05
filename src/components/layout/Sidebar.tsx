@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
     PanelLeft,
     PlusCircle,
-    LayoutGrid,
     Library,
     Settings,
     HelpCircle,
@@ -27,7 +26,6 @@ export interface NavItem {
 
 const MAIN_NAV: NavItem[] = [
     { label: 'Nova análise', path: '/nova-analise', icon: PlusCircle },
-    { label: 'Campinho', path: '/campinho', icon: LayoutGrid },
     { label: 'Biblioteca', path: '/biblioteca', icon: Library },
 ];
 

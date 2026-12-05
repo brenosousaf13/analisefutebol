@@ -16,6 +16,8 @@ interface AppLayoutProps {
         /** Painel de resultados, renderizado ancorado ao campo. */
         dropdown?: React.ReactNode;
         onFocus?: () => void;
+        /** Teclas extras do campo (ex.: setas e Enter no painel de resultados). */
+        onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
         /** Controle antes do campo (ex.: tipo de busca). */
         prefix?: React.ReactNode;
     };
@@ -69,6 +71,8 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children, search, actions, bare =
                     onChange={e => setValue(e.target.value)}
                     onFocus={search?.onFocus}
                     onKeyDown={e => {
+                        search?.onKeyDown?.(e);
+                        if (e.defaultPrevented) return;
                         if (e.key === 'Escape') setValue('');
                         if (e.key === 'Enter' && !search) submitGlobal();
                     }}

@@ -8,6 +8,7 @@ import DayStrip from '../components/home/DayStrip';
 import FreeAnalysisModal from '../components/home/FreeAnalysisModal';
 import HomeTour, { type TourStep } from '../components/home/HomeTour';
 import TeamGames from '../components/home/TeamGames';
+import ProfileSearchBox from '../components/library/ProfileSearchBox';
 import { useDayFixtures } from '../hooks/useDayFixtures';
 import { useFixtureLineups } from '../hooks/useFixtureLineups';
 import { MIN_TEAM_SEARCH_CHARS } from '../hooks/useTeamSearch';
@@ -60,7 +61,7 @@ function readCollapsed(): Set<number> {
     } catch { return new Set(); }
 }
 
-const SEARCH_PLACEHOLDER = TEAM_GAMES_SEARCH_ENABLED ? 'Buscar um time para ver os jogos dele' : 'Buscar equipe nos jogos de hoje';
+const SEARCH_PLACEHOLDER = TEAM_GAMES_SEARCH_ENABLED ? 'Buscar um time para ver os jogos dele' : 'Busque uma partida';
 
 const Home: React.FC = () => {
     const navigate = useNavigate();
@@ -132,16 +133,6 @@ const Home: React.FC = () => {
 
     // Com um filtro de texto, os campeonatos recolhidos abrem para mostrar o que casou.
     const isCollapsed = (leagueId: number) => !filtering && collapsed.has(leagueId);
-    const visibleLeagueIds = groups.filter(group => group.fixtures.some(isVisible)).map(group => group.leagueId);
-    const allCollapsed = visibleLeagueIds.length > 0 && visibleLeagueIds.every(id => collapsed.has(id));
-    const toggleAll = () => {
-        setCollapsed(previous => {
-            const next = new Set(previous);
-            for (const id of visibleLeagueIds) { if (allCollapsed) next.delete(id); else next.add(id); }
-            try { localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next])); } catch { /* storage indisponível */ }
-            return next;
-        });
-    };
 
     const handleSelect = async (fixture: ApiFixture) => {
         if (creatingFixtureId !== null) return;
@@ -197,7 +188,7 @@ const Home: React.FC = () => {
     };
 
     const search = (
-        <div className="z14-search">
+        <div className="z14-search z14-agenda-search">
             <Search size={18} />
             <input
                 ref={searchRef}
@@ -218,7 +209,7 @@ const Home: React.FC = () => {
         </div>
     );
 
-    const actions = (
+    const freeButton = (
         <button type="button" className="z14-btn z14-btn-primary" onClick={openFree} aria-label="Análise livre" data-tour="free-analysis">
             <Plus size={16} strokeWidth={2.5} />
             <span className="z14-btn-label">Análise livre</span>
@@ -227,14 +218,18 @@ const Home: React.FC = () => {
     const planLimited = error instanceof FootballPlanError;
 
     return (
-        <Z14Shell search={search} actions={actions} onHelp={startTour}>
+        <Z14Shell search={<ProfileSearchBox />} onHelp={startTour}>
             <div className="z14-main-body">
                 {searchMode ? (
+                    <>
+                    <div className="z14-filters">{search}</div>
                     <TeamGames query={query} today={today} creatingFixtureId={creatingFixtureId} onSelect={handleSelect} onCreateFree={openFree} />
+                    </>
                 ) : (
                     <>
                         <div className="z14-page-head">
                             <h1>{formatDayTitle(date, today)}</h1>
+                            {freeButton}
                         </div>
 
                         {AGENDA_DATE_NAVIGATION_ENABLED && (
@@ -264,12 +259,7 @@ const Home: React.FC = () => {
                                         </button>
                                     ))}
                                 </div>
-                                {visibleLeagueIds.length > 0 && !filtering && (
-                                    <button type="button" className="z14-link-btn" onClick={toggleAll}>
-                                        <ChevronUp size={15} className={allCollapsed ? 'is-flipped' : undefined} />
-                                        {allCollapsed ? 'Expandir tudo' : 'Recolher tudo'}
-                                    </button>
-                                )}
+                                {search}
                             </div>
                         )}
 

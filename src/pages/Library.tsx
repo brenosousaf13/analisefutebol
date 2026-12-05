@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import toast, { Toaster } from 'react-hot-toast';
-import { ChevronDown, Copy, ExternalLink, LayoutGrid, List, Pencil, Share2, Trash2, X } from 'lucide-react';
+import { ChevronDown, Copy, ExternalLink, LayoutGrid, List, Pencil, Search, Share2, Trash2, X } from 'lucide-react';
 import AppLayout from '../layouts/AppLayout';
 import NewAnalysisModal from '../components/NewAnalysisModal';
 import { analysisService } from '../services/analysisService';
@@ -12,9 +12,10 @@ import {
     type LibraryItem, type LibraryPrefs, type LibraryUrlState, type MidiaItem, type SortKey,
 } from '../utils/libraryModel';
 import { ConfirmDialog, Crest, MasonryGrid, PlayerAvatar } from '../components/library/ui';
-import { nameMatches, playerProfilePath, teamProfilePath } from '../utils/profileModel';
 import { FilterMenu, MobileFilters, NewMenu, Tabs, ViewMenu, type MenuEntry } from '../components/library/Menus';
 import { ItemCard, ItemRow, ListHeader, type ItemViewProps } from '../components/library/Items';
+import ProfileSearchResults from '../components/library/ProfileSearch';
+import { buildProfileIndex, searchProfiles, type ProfileHit } from '../components/library/profileIndex';
 import PreviewPanel from '../components/library/PreviewPanel';
 import MediaDialog from '../components/library/MediaDialog';
 import { EmptyAll, EmptyTab, ErrorState, NoResults, SkeletonList } from '../components/library/States';
@@ -97,27 +98,38 @@ export default function Library() {
     const sorted = useMemo(() => sortItems(tabbed, prefs.sort), [tabbed, prefs.sort]);
     const groups = useMemo(() => groupItems(sorted, prefs.group), [sorted, prefs.group]);
 
-    /* ───── atalhos para os perfis: a busca que casa com um time ou jogador ───── */
-    const profileHits = useMemo(() => {
-        if (queryInput.trim().length < MIN_QUERY) return [];
-        type Hit = { to: string; kind: 'time' | 'jogador'; name: string; logo?: string; playerId?: number };
-        const hits = new Map<string, Hit>();
-        for (const item of items) {
-            if (item.kind === 'partida') {
-                for (const side of ['home', 'away'] as const) {
-                    const name = item.analysis[`${side}_team_name`], logo = item.analysis[`${side}_team_logo`];
-                    const to = name && nameMatches(name, queryInput) ? teamProfilePath({ name, logo }) : null;
-                    if (to && !hits.has(to)) hits.set(to, { to, kind: 'time', name, logo });
-                }
-            } else if (item.kind === 'anotacao' && nameMatches(item.playerName, queryInput)) {
-                const a = item.analysisId ? analysesById.get(item.analysisId) : undefined;
-                const team = a && a.away_team_name === item.teamName ? { name: a.away_team_name, logo: a.away_team_logo } : { name: item.teamName, logo: a?.home_team_logo };
-                const to = playerProfilePath({ playerId: item.playerId, name: item.playerName }, team);
-                if (!hits.has(to)) hits.set(to, { to, kind: 'jogador', name: item.playerName, playerId: item.playerId });
-            }
+    /* ───── perfis: a busca do topo e os atalhos da busca da Biblioteca ───── */
+    const profileIndex = useMemo(() => buildProfileIndex(items, analysesById), [items, analysesById]);
+    const profileHits = useMemo(
+        () => (queryInput.trim().length < MIN_QUERY ? [] : searchProfiles(profileIndex, queryInput, 8)),
+        [profileIndex, queryInput],
+    );
+    const [profileQuery, setProfileQuery] = useState('');
+    const [profileOpen, setProfileOpen] = useState(false);
+    const [profileActive, setProfileActive] = useState(0);
+    const profileResults = useMemo(
+        () => (profileQuery.trim().length < MIN_QUERY ? [] : searchProfiles(profileIndex, profileQuery, 12)),
+        [profileIndex, profileQuery],
+    );
+    useEffect(() => {
+        if (!profileOpen) return;
+        const onDown = (e: MouseEvent) => { if (!(e.target as Element).closest?.('[data-search-box]')) setProfileOpen(false); };
+        document.addEventListener('mousedown', onDown);
+        return () => document.removeEventListener('mousedown', onDown);
+    }, [profileOpen]);
+    const pickProfile = (hit: ProfileHit) => { setProfileOpen(false); setProfileQuery(''); navigate(hit.to); };
+    const onProfileKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (profileResults.length === 0) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            setProfileOpen(true);
+            const step = e.key === 'ArrowDown' ? 1 : -1;
+            setProfileActive(i => (Math.min(i, profileResults.length - 1) + step + profileResults.length) % profileResults.length);
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            pickProfile(profileResults[Math.min(profileActive, profileResults.length - 1)]);
         }
-        return [...hits.values()].sort((x, y) => (x.kind === y.kind ? 0 : x.kind === 'time' ? -1 : 1)).slice(0, 8);
-    }, [items, queryInput, analysesById]);
+    };
 
     const filterCount = url.times.length + url.jogadores.length + url.competicoes.length;
     const searching = queryInput.trim().length >= MIN_QUERY;
@@ -322,18 +334,26 @@ export default function Library() {
 
     return (
         <AppLayout
-            search={{ value: queryInput, onChange: setQueryInput, placeholder: 'Buscar time, jogador, partida ou anotação' }}
-            actions={<NewMenu onNewAnalysis={() => setNewAnalysisOpen(true)} onNewMedia={() => setMediaDialog({ editing: null, file: null })} />}
+            search={{
+                value: profileQuery,
+                onChange: v => { setProfileQuery(v); setProfileActive(0); setProfileOpen(true); },
+                onFocus: () => setProfileOpen(true),
+                onKeyDown: onProfileKey,
+                placeholder: 'Buscar perfil de time ou jogador',
+                dropdown: profileOpen && profileQuery.trim().length >= MIN_QUERY && status === 'ready'
+                    ? <ProfileSearchResults hits={profileResults} active={Math.min(profileActive, profileResults.length - 1)} onPick={pickProfile} onHover={setProfileActive} />
+                    : null,
+            }}
         >
-            <div className={`lib${selected ? ' has-panel' : ''}`}>
-                <div className="lib-main" {...dragHandlers}>
-                    {dragging && <div className="lib-drop">Solte a imagem para adicionar à Biblioteca</div>}
-
+            <div className="lib-page" {...dragHandlers}>
+                {dragging && <div className="lib-drop">Solte a imagem para adicionar à Biblioteca</div>}
+                <div className="lib-top">
                     <div className="z14-page-head">
                         <div>
                             <h1>Biblioteca</h1>
                             <p className="lib-head-count" aria-live="polite">{countText}</p>
                         </div>
+                        <NewMenu onNewAnalysis={() => setNewAnalysisOpen(true)} onNewMedia={() => setMediaDialog({ editing: null, file: null })} />
                     </div>
 
                     {status === 'ready' && data?.notesFailed && (
@@ -365,9 +385,22 @@ export default function Library() {
                                     </div>
                                 </div>
                             </div>
-                            <div className="lib-filters">
-                                {filterGroups.map(g => <FilterMenu key={g.label} {...g} />)}
-                                {filterCount > 0 && <button type="button" className="lib-link" onClick={() => patchUrl({ times: [], jogadores: [], competicoes: [] })}>Limpar filtros</button>}
+                            <div className="lib-filterbar">
+                                <div className="lib-filters">
+                                    {filterGroups.map(g => <FilterMenu key={g.label} {...g} />)}
+                                    {filterCount > 0 && <button type="button" className="lib-link" onClick={() => patchUrl({ times: [], jogadores: [], competicoes: [] })}>Limpar filtros</button>}
+                                </div>
+                                <div className="z14-search lib-search">
+                                    <Search size={16} />
+                                    <input
+                                        type="text" value={queryInput} onChange={e => setQueryInput(e.target.value)}
+                                        onKeyDown={e => { if (e.key === 'Escape') setQueryInput(''); }}
+                                        placeholder="Busque na biblioteca" aria-label="Busque na biblioteca" autoComplete="off" spellCheck={false}
+                                    />
+                                    {queryInput && (
+                                        <button type="button" className="z14-search-clear" onClick={() => setQueryInput('')} aria-label="Limpar busca"><X size={15} /></button>
+                                    )}
+                                </div>
                             </div>
                         </>
                     )}
@@ -382,19 +415,22 @@ export default function Library() {
                             ))}
                         </nav>
                     )}
-                    {content}
                 </div>
 
-                {selected && (
-                    <>
-                        <div className="lib-panel-backdrop" onClick={closePanel} aria-hidden="true" />
-                        <PreviewPanel
-                            key={selected.key} item={selected} items={items} analysesById={analysesById} menu={menuFor(selected)} previewCache={previewCache}
-                            onClose={closePanel} onSelectKey={select} onOpenEditor={openEditor} onShare={id => void share(id)}
-                            onEditMedia={item => setMediaDialog({ editing: item, file: null })}
-                        />
-                    </>
-                )}
+                {/* A prévia acompanha a lista: começa na mesma linha dos cartões. */}
+                <div className={`lib${selected ? ' has-panel' : ''}`}>
+                    <div className="lib-main">{content}</div>
+                    {selected && (
+                        <>
+                            <div className="lib-panel-backdrop" onClick={closePanel} aria-hidden="true" />
+                            <PreviewPanel
+                                key={selected.key} item={selected} items={items} analysesById={analysesById} menu={menuFor(selected)} previewCache={previewCache}
+                                onClose={closePanel} onSelectKey={select} onOpenEditor={openEditor} onShare={id => void share(id)}
+                                onEditMedia={item => setMediaDialog({ editing: item, file: null })}
+                            />
+                        </>
+                    )}
+                </div>
             </div>
 
             <NewAnalysisModal isOpen={newAnalysisOpen} onClose={() => setNewAnalysisOpen(false)} />

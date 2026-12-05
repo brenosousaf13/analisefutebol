@@ -12,7 +12,6 @@ import AdminDashboard from './pages/AdminDashboard';
 import SharedAnalysis from './pages/SharedAnalysis';
 import FullAnalysisPage from './pages/FullAnalysisPage';
 import Home from './pages/Home';
-import Campinho from './pages/Campinho';
 
 /** /ver-analise/:id (tela removida) -> editor da mesma analise. */
 function ViewAnalysisRedirect() {
@@ -39,12 +38,6 @@ function App() {
 
             {/* Rota antiga do assistente "Nova análise": a análise livre agora nasce na Home (botão "+") */}
             <Route path="/nova-analise" element={<Navigate to="/" replace />} />
-
-            <Route path="/campinho" element={
-              <ProtectedRoute>
-                <Campinho />
-              </ProtectedRoute>
-            } />
 
             <Route path="/biblioteca" element={
               <ProtectedRoute>

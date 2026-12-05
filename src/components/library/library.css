@@ -5,6 +5,21 @@
 .lib { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
 .lib.has-panel { grid-template-columns: minmax(0, 1fr) 372px; }
 .lib-main { min-width: 0; position: relative; }
+.lib-page { position: relative; }
+
+/* Filtros à esquerda, busca da Biblioteca na ponta direita */
+.lib-filterbar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.lib-filterbar .lib-filters { flex: 1; min-width: 0; margin-bottom: 0; }
+.lib-search.z14-search { flex: 0 1 300px; height: 36px; margin-left: auto; padding-left: 12px; gap: 8px; }
+.lib-search.z14-search input { font-size: 14px; }
+
+/* Busca de perfis (topo): resultados enquanto digita */
+.lib-psearch { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 60; max-height: min(420px, 70vh); overflow: auto; padding: 6px; border-radius: 12px; background: var(--z-bg-panel); border: 1px solid var(--z-border); box-shadow: var(--z-shadow-pop); }
+.lib-psearch-item { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--z-text); text-align: left; }
+.lib-psearch-item[data-active="true"] { background: var(--z-bg-subtle); }
+.lib-psearch-item b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-psearch-item .meta { margin-left: auto; padding-left: 8px; font-size: 12.5px; color: var(--z-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-psearch-item .lib-avatar { width: 24px; height: 24px; font-size: 9px; flex: none; }
 .lib-head-count { font-variant-numeric: tabular-nums; }
 
 /* Barra de abas e visualização */
@@ -40,7 +55,7 @@
 .lib-chip svg { color: var(--z-text-3); }
 .lib-link { border: 0; background: transparent; color: var(--z-text-2); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; }
 .lib-link:hover { color: var(--z-text); }
-.lib .z14-page-head { margin-bottom: 24px; }
+.lib-page .z14-page-head { margin-bottom: 24px; align-items: center; }
 .lib-tools .lib-filters-mobile { display: none; }
 
 /* Menus suspensos (viram folhas de baixo no celular) */
@@ -273,7 +288,8 @@
 @media (max-width: 719px) {
   .lib-toolbar { gap: 8px; }
   .lib-filters { display: none; }
-  .lib .z14-page-head { margin-bottom: 16px; }
+  .lib-search.z14-search { flex: 1 1 auto; margin-left: 0; }
+  .lib-page .z14-page-head { margin-bottom: 16px; }
   .lib-tools { width: 100%; }
   .lib-tools .lib-filters-mobile { display: flex; }
   .lib-tools .lib-seg { margin-left: auto; }
