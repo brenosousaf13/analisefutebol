@@ -170,19 +170,28 @@ const apiTransport = axios.create({
     }
 });
 export interface TeamInfo { id: number; name: string; country: string }
-export interface PlayerInfo { id: number; name: string; age: number | null; nationality: string; position: string; number: number | null; photo: string }
+export interface PlayerInfo {
+    id: number; name: string; age: number | null;
+    /** Data de nascimento (AAAA-MM-DD): a idade é recalculada a cada leitura, já que o perfil fica guardado para sempre. */
+    birthDate: string | null;
+    nationality: string; position: string; number: number | null; photo: string;
+}
 
-const PROFILE_INFO_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/** Não muda (país do time, nacionalidade): guardado sem prazo. */
+export const KEEP_FOREVER = Number.POSITIVE_INFINITY;
 const profileLookups = new Map<string, Promise<unknown>>();
 
-/** Consulta guardada no aparelho por 7 dias; sem resposta nova, vale a guardada (mesmo vencida). */
-async function cachedLookup<T>(key: string, load: () => Promise<T>): Promise<T> {
+/**
+ * Consulta guardada no aparelho pelo prazo `ttlMs`. Se a API falhar, vale o último
+ * resultado guardado, mesmo vencido; sem nenhum guardado, o erro sobe (a tela omite a informação).
+ */
+export async function cachedLookup<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
     let stale: { data: T } | null = null;
     try {
         const cached = JSON.parse(localStorage.getItem(key) ?? 'null') as { data: T; ts: number } | null;
         if (cached && 'data' in cached) {
             stale = cached;
-            if (Date.now() - cached.ts < PROFILE_INFO_TTL_MS) return cached.data;
+            if (Date.now() - cached.ts < ttlMs) return cached.data;
         }
     } catch { /* cache indisponivel */ }
     const running = profileLookups.get(key) as Promise<T> | undefined;
@@ -578,9 +587,9 @@ export const apiFootballService = {
         try { return await promise; } finally { coachRequests.delete(teamId); }
     },
 
-    /** País e nome oficial de uma equipe (cabeçalho do perfil). Guardado por 7 dias. */
+    /** País e nome oficial de uma equipe (cabeçalho do perfil). Guardado sem prazo. */
     async getTeamInfo(teamId: number): Promise<TeamInfo | null> {
-        return cachedLookup(`zona14_team_info_v1_${teamId}`, async () => {
+        return cachedLookup(`zona14_team_info_v1_${teamId}`, KEEP_FOREVER, async () => {
             const response = await apiClient.get<ApiFootballResponse<ApiTeam>>('/teams', { params: { id: teamId } });
             if (Object.keys(response.data.errors ?? {}).length) throw new Error('Não foi possível consultar a equipe.');
             const team = response.data.response?.[0]?.team;
@@ -588,13 +597,17 @@ export const apiFootballService = {
         });
     },
 
-    /** Idade, nacionalidade, posição e foto de um jogador (cabeçalho do perfil). Guardado por 7 dias. */
+    /** Nascimento, nacionalidade, posição e foto de um jogador (cabeçalho do perfil). Guardado sem prazo. */
     async getPlayerProfile(playerId: number): Promise<PlayerInfo | null> {
-        return cachedLookup(`zona14_player_info_v1_${playerId}`, async () => {
-            const response = await apiClient.get<ApiFootballResponse<{ player: PlayerInfo }>>('/players/profiles', { params: { player: playerId } });
+        type RawPlayer = Omit<PlayerInfo, 'birthDate'> & { birth?: { date?: string | null } };
+        return cachedLookup(`zona14_player_info_v2_${playerId}`, KEEP_FOREVER, async () => {
+            const response = await apiClient.get<ApiFootballResponse<{ player: RawPlayer }>>('/players/profiles', { params: { player: playerId } });
             if (Object.keys(response.data.errors ?? {}).length) throw new Error('Não foi possível consultar o jogador.');
             const p = response.data.response?.[0]?.player;
-            return p ? { id: p.id, name: p.name, age: p.age ?? null, nationality: p.nationality ?? '', position: p.position ?? '', number: p.number ?? null, photo: p.photo ?? '' } : null;
+            return p ? {
+                id: p.id, name: p.name, age: p.age ?? null, birthDate: p.birth?.date ?? null,
+                nationality: p.nationality ?? '', position: p.position ?? '', number: p.number ?? null, photo: p.photo ?? '',
+            } : null;
         });
     },
 

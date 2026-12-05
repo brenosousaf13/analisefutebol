@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-    buildPlayerProfile, buildTeamPlayers, matchRow, nameMatches, parseTeamRef, playerProfilePath, positionGroup,
+    ageFromBirth, buildPlayerProfile, buildTeamPlayers, matchRow, nameMatches, parseTeamRef, playerProfilePath, positionGroup,
     resolveTeam, sideOf, teamLogoId, teamNotes, teamProfilePath,
 } from '../src/utils/profileModel.ts';
 
@@ -99,4 +99,12 @@ test('posições do elenco e busca por nome', () => {
     assert.equal(positionGroup(undefined), 'Outros');
     assert.ok(nameMatches('Atlético Mineiro', 'atletico'));
     assert.ok(!nameMatches('Atlético Mineiro', 'a'));
+});
+
+test('idade calculada pelo nascimento (o perfil fica guardado para sempre)', () => {
+    assert.equal(ageFromBirth('1994-01-05', new Date(2026, 11, 4)), 32);
+    assert.equal(ageFromBirth('1994-12-05', new Date(2026, 11, 4)), 31); // aniversário amanhã
+    assert.equal(ageFromBirth('1994-12-04', new Date(2026, 11, 4)), 32);
+    assert.equal(ageFromBirth(null), null);
+    assert.equal(ageFromBirth('data ruim'), null);
 });

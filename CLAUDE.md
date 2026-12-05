@@ -597,7 +597,10 @@ Reúnem as análises do usuário sobre um time ou um jogador (proposta A dos rel
 - Jogador: só as partidas em que ele **esteve em campo em pelo menos uma cena** (`type = 'field'`); a linha abre no
   lugar com a anotação formatada e os campinhos de cada cena, ele marcado só com contorno lima.
 - Cabeçalhos: país, técnico, idade, nacionalidade e posição vêm da API (`getTeamInfo`, `getTeamCoaches`,
-  `getSquad`, `getPlayerProfile`), guardados por 7 dias (elenco 24 h). Sem resposta, a linha some; nada derruba a tela.
+  `getSquad`, `getPlayerProfile`). País, nacionalidade e posição do jogador ficam guardados **sem prazo** (a idade
+  é recalculada pela data de nascimento); técnico e posições do elenco, **60 dias**, em chaves próprias do perfil
+  (`zona14_profile_coach_v1_`, `zona14_profile_positions_v1_`; o elenco para criar análises segue com 24 h).
+  Se a API falhar, fica o último resultado guardado; se nunca carregou, a informação some. Nada derruba a tela.
 
 ## Biblioteca (`/biblioteca`)
 

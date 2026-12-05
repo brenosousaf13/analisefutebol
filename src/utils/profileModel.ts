@@ -195,6 +195,16 @@ export function positionLabel(position?: string | null): string {
 
 /* ───────────── perfil do jogador ───────────── */
 
+/** Idade na data `today` a partir do nascimento (AAAA-MM-DD). O perfil da API fica guardado para sempre. */
+export function ageFromBirth(birthDate: string | null | undefined, today: Date = new Date()): number | null {
+    const m = birthDate?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    const beforeBirthday = today.getMonth() + 1 < mo || (today.getMonth() + 1 === mo && today.getDate() < d);
+    const age = today.getFullYear() - y - (beforeBirthday ? 1 : 0);
+    return age >= 0 && age < 100 ? age : null;
+}
+
 export interface PlayerRef { id?: number; name?: string; team?: TeamKey }
 
 export interface PlayerMatch extends TeamMatchRow {

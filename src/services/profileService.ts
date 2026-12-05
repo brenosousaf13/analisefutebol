@@ -1,13 +1,16 @@
 import { supabase } from '../lib/supabase';
 import { analysisService } from './analysisService';
-import { apiFootballService } from './apiFootballService';
+import { apiFootballService, cachedLookup } from './apiFootballService';
 import { coachAtDate } from './analysisCoaches';
 import { loadLibrary, type LibraryData } from './libraryService';
 import {
-    buildPlayerProfile, buildTeamPlayers, isApiPlayerId, resolveTeam, teamMedia, teamNotes,
+    ageFromBirth, buildPlayerProfile, buildTeamPlayers, isApiPlayerId, resolveTeam, teamMedia, teamNotes,
     type AppearanceRow, type PlayerProfileData, type PlayerRef, type ResolvedTeam, type TeamKey, type TeamMatchRow, type TeamPlayer,
 } from '../utils/profileModel';
 import { FRIENDLY_NATIONS } from '../data/friendlyNations';
+
+/** Técnico e elenco mudam devagar: no perfil valem por 60 dias. */
+const SLOW_CHANGING_TTL_MS = 60 * 24 * 60 * 60 * 1000;
 
 /** PostgREST devolve no máximo 1000 linhas por consulta: lê em páginas. */
 const PAGE = 1000;
@@ -68,18 +71,26 @@ export async function loadTeamProfile(ref: TeamKey): Promise<TeamProfileData | n
 
 export interface TeamExtras { country: string; coach: string; positions: Map<number, string> }
 
-/** País, técnico e posições do elenco (API-Football, com cache). Nada aqui derruba a tela. */
+/**
+ * País (sem prazo), técnico e posições do elenco (60 dias). Os dois últimos têm cache próprio do
+ * perfil: o elenco usado para criar análises continua com o prazo curto de antes. Se a API falhar,
+ * fica o último resultado guardado; sem nenhum, a informação some da tela. Nada aqui derruba a tela.
+ */
 export async function loadTeamExtras(teamId: number): Promise<TeamExtras> {
-    const [info, coaches, squad] = await Promise.all([
+    const [info, coach, positions] = await Promise.all([
         apiFootballService.getTeamInfo(teamId).catch(() => null),
-        apiFootballService.getTeamCoaches(teamId).catch(() => []),
-        apiFootballService.getSquad(teamId).catch(() => []),
+        cachedLookup(`zona14_profile_coach_v1_${teamId}`, SLOW_CHANGING_TTL_MS, async () => {
+            const name = coachAtDate(await apiFootballService.getTeamCoaches(teamId), teamId);
+            if (!name) throw new Error('Técnico não encontrado.'); // não apaga o último conhecido
+            return name;
+        }).catch(() => ''),
+        cachedLookup(`zona14_profile_positions_v1_${teamId}`, SLOW_CHANGING_TTL_MS, async () => {
+            const squad = await apiFootballService.getSquad(teamId);
+            if (squad.length === 0) throw new Error('Elenco indisponível.'); // getSquad devolve [] quando falha
+            return squad.map(p => [p.id, p.position] as [number, string]);
+        }).catch(() => [] as Array<[number, string]>),
     ]);
-    return {
-        country: countryPt(info?.country),
-        coach: coachAtDate(coaches, teamId) ?? '',
-        positions: new Map(squad.map(p => [p.id, p.position])),
-    };
+    return { country: countryPt(info?.country), coach, positions: new Map(positions) };
 }
 
 export async function loadPlayerProfile(ref: PlayerRef): Promise<PlayerProfileData | null> {
@@ -98,8 +109,8 @@ export interface PlayerExtras { age: number | null; nationality: string; positio
 
 export async function loadPlayerExtras(playerId: number, teamId?: number): Promise<PlayerExtras | null> {
     const profile = await apiFootballService.getPlayerProfile(playerId).catch(() => null);
-    if (profile) return { age: profile.age, nationality: countryPt(profile.nationality), position: profile.position, photo: profile.photo, number: profile.number };
-    // Sem o perfil, o elenco do time (já guardado por 24 h) ainda dá idade e posição.
+    if (profile) return { age: ageFromBirth(profile.birthDate) ?? profile.age, nationality: countryPt(profile.nationality), position: profile.position, photo: profile.photo, number: profile.number };
+    // Sem o perfil (nunca carregado e a API não respondeu), o elenco guardado ainda dá idade e posição.
     if (!teamId) return null;
     const squad = await apiFootballService.getSquad(teamId).catch(() => []);
     const p = squad.find(s => s.id === playerId);
