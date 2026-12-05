@@ -1,6 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import Analysis from './pages/Analysis';
 import Library from './pages/Library';
+import TeamProfile from './pages/TeamProfile';
+import PlayerProfile from './pages/PlayerProfile';
 import Login from './pages/Login';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -47,6 +49,19 @@ function App() {
             <Route path="/biblioteca" element={
               <ProtectedRoute>
                 <Library />
+              </ProtectedRoute>
+            } />
+
+            {/* Perfis: reúnem as análises do usuário sobre um time ou um jogador */}
+            <Route path="/time/:ref" element={
+              <ProtectedRoute>
+                <TeamProfile />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/jogador/:ref" element={
+              <ProtectedRoute>
+                <PlayerProfile />
               </ProtectedRoute>
             } />
 

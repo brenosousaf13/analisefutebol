@@ -135,6 +135,8 @@ export interface PartidaPreview {
     awayColor: string;
     /** Trecho das notas coletivas (dos dois times), em texto simples. */
     collectiveNote: string;
+    /** Trecho das notas de cada time (o perfil de um time mostra só a dele). */
+    sideNotes: { home: string; away: string };
 }
 
 interface PlayerRow {
@@ -177,14 +179,16 @@ export async function loadPartidaPreview(id: string): Promise<PartidaPreview> {
     };
 
     const scenes = [scene(null, 'Cena 1'), ...boards.map((b, i) => scene(b.id, b.title?.trim() || `Cena ${i + 2}`))];
-    const text = [analysis.home_note_html || analysis.notas_casa, analysis.away_note_html || analysis.notas_visitante]
-        .map(htmlToText).filter(Boolean).join(' · ');
+    const home = htmlToText(analysis.home_note_html || analysis.notas_casa);
+    const away = htmlToText(analysis.away_note_html || analysis.notas_visitante);
+    const text = [home, away].filter(Boolean).join(' · ');
 
     return {
         scenes: scenes.filter((s, i) => i === 0 || s.home.length + s.away.length > 0),
         homeColor: analysis.home_team_color || '#EF4444',
         awayColor: analysis.away_team_color || '#3B82F6',
         collectiveNote: truncate(text, 260),
+        sideNotes: { home: truncate(home, 260), away: truncate(away, 260) },
     };
 }
 

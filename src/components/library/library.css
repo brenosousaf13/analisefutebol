@@ -160,6 +160,13 @@
 .lib-row-menu { justify-self: end; }
 .lib-cell.name small.lib-subline { display: none; }
 
+/* Atalhos para os perfis (aparecem com a busca) */
+.lib-profile-hits { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: -6px 0 18px; }
+.lib-profile-hits .lbl { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--z-text-3); margin-right: 2px; }
+.lib-profile-hits .lib-chip { padding-left: 5px; text-decoration: none; color: var(--z-text); }
+.lib-profile-hits .lib-chip small { font-size: 11.5px; color: var(--z-text-3); font-weight: 500; }
+.lib-profile-hits .lib-avatar { width: 22px; height: 22px; font-size: 9px; }
+
 /* Prévia lateral */
 .lib-panel { position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow: auto; border-radius: 14px; border: 1px solid var(--z-border); background: var(--z-bg-panel); box-shadow: var(--z-card-hover-shadow); }
 .lib-panel-head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: var(--z-bg-panel); border-bottom: 1px solid var(--z-border); }
@@ -177,6 +184,11 @@
 .lib-scene { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--z-border-strong); background: transparent; color: var(--z-text-2); font-weight: 500; font-size: 12.5px; }
 .lib-scene[aria-pressed="true"] { background: var(--z-bg-inverse); border-color: var(--z-bg-inverse); color: var(--z-text-inverse); }
 .lib-match-line { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.lib-match-names { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; font-size: 13px; }
+.lib-match-names > * + *::before { content: "×"; margin-right: 8px; color: var(--z-text-3); }
+.lib-team-link, .lib-profile-link { color: inherit; text-decoration: none; font-weight: 600; }
+.lib-team-link[href]:hover, .lib-profile-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lib-sub .lib-team-link { font-weight: 500; color: var(--z-text-2); }
 .lib-match-line .t { font: 700 17px/1.25 var(--z-font); letter-spacing: -.01em; }
 .lib-people { display: flex; flex-wrap: wrap; gap: 6px; }
 .lib-person { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 4px; border-radius: 999px; background: var(--z-bg-subtle); font-size: 12.5px; font-weight: 500; }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import toast, { Toaster } from 'react-hot-toast';
 import { ChevronDown, Copy, ExternalLink, LayoutGrid, List, Pencil, Share2, Trash2, X } from 'lucide-react';
 import AppLayout from '../layouts/AppLayout';
@@ -11,7 +11,8 @@ import {
     groupItems, parsePrefs, readUrlState, sortItems, writeUrlState,
     type LibraryItem, type LibraryPrefs, type LibraryUrlState, type MidiaItem, type SortKey,
 } from '../utils/libraryModel';
-import { ConfirmDialog, MasonryGrid } from '../components/library/ui';
+import { ConfirmDialog, Crest, MasonryGrid, PlayerAvatar } from '../components/library/ui';
+import { nameMatches, playerProfilePath, teamProfilePath } from '../utils/profileModel';
 import { FilterMenu, MobileFilters, NewMenu, Tabs, ViewMenu, type MenuEntry } from '../components/library/Menus';
 import { ItemCard, ItemRow, ListHeader, type ItemViewProps } from '../components/library/Items';
 import PreviewPanel from '../components/library/PreviewPanel';
@@ -95,6 +96,28 @@ export default function Library() {
     const tabbed = useMemo(() => filterByTab(refined, url.tab), [refined, url.tab]);
     const sorted = useMemo(() => sortItems(tabbed, prefs.sort), [tabbed, prefs.sort]);
     const groups = useMemo(() => groupItems(sorted, prefs.group), [sorted, prefs.group]);
+
+    /* ───── atalhos para os perfis: a busca que casa com um time ou jogador ───── */
+    const profileHits = useMemo(() => {
+        if (queryInput.trim().length < MIN_QUERY) return [];
+        type Hit = { to: string; kind: 'time' | 'jogador'; name: string; logo?: string; playerId?: number };
+        const hits = new Map<string, Hit>();
+        for (const item of items) {
+            if (item.kind === 'partida') {
+                for (const side of ['home', 'away'] as const) {
+                    const name = item.analysis[`${side}_team_name`], logo = item.analysis[`${side}_team_logo`];
+                    const to = name && nameMatches(name, queryInput) ? teamProfilePath({ name, logo }) : null;
+                    if (to && !hits.has(to)) hits.set(to, { to, kind: 'time', name, logo });
+                }
+            } else if (item.kind === 'anotacao' && nameMatches(item.playerName, queryInput)) {
+                const a = item.analysisId ? analysesById.get(item.analysisId) : undefined;
+                const team = a && a.away_team_name === item.teamName ? { name: a.away_team_name, logo: a.away_team_logo } : { name: item.teamName, logo: a?.home_team_logo };
+                const to = playerProfilePath({ playerId: item.playerId, name: item.playerName }, team);
+                if (!hits.has(to)) hits.set(to, { to, kind: 'jogador', name: item.playerName, playerId: item.playerId });
+            }
+        }
+        return [...hits.values()].sort((x, y) => (x.kind === y.kind ? 0 : x.kind === 'time' ? -1 : 1)).slice(0, 8);
+    }, [items, queryInput, analysesById]);
 
     const filterCount = url.times.length + url.jogadores.length + url.competicoes.length;
     const searching = queryInput.trim().length >= MIN_QUERY;
@@ -347,6 +370,17 @@ export default function Library() {
                                 {filterCount > 0 && <button type="button" className="lib-link" onClick={() => patchUrl({ times: [], jogadores: [], competicoes: [] })}>Limpar filtros</button>}
                             </div>
                         </>
+                    )}
+                    {status === 'ready' && profileHits.length > 0 && checkedItems.length === 0 && (
+                        <nav className="lib-profile-hits" aria-label="Perfis">
+                            <span className="lbl">Perfis</span>
+                            {profileHits.map(h => (
+                                <Link key={h.to} className="lib-chip" to={h.to}>
+                                    {h.kind === 'time' ? <Crest logo={h.logo} name={h.name} size={18} /> : <PlayerAvatar playerId={h.playerId ?? 0} name={h.name} />}
+                                    {h.name}<small>{h.kind === 'time' ? 'Time' : 'Jogador'}</small>
+                                </Link>
+                            ))}
+                        </nav>
                     )}
                     {content}
                 </div>

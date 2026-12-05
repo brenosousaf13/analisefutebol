@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, Share2, X } from 'lucide-react';
 import type { SavedAnalysisSummary } from '../../services/analysisService';
 import { loadPartidaPreview, type PartidaPreview, type PitchPlayer } from '../../services/libraryService';
@@ -7,15 +8,21 @@ import { parseVideoUrl } from '../../utils/mediaEmbed';
 import { playerNoteHtml } from '../../utils/playerNotes';
 import { Crest, PlayerAvatar } from './ui';
 import { providerLabel } from './helpers';
+import { playerProfilePath, teamProfilePath, type Side } from '../../utils/profileModel';
 import { ItemMenu, type MenuEntry } from './Menus';
 
 /* ───────────── campo somente para leitura ───────────── */
 
-function PitchSvg({ home, away, homeColor, awayColor }: { home: PitchPlayer[]; away: PitchPlayer[]; homeColor: string; awayColor: string }) {
-    const dot = (p: PitchPlayer, fill: string, key: string) => {
+/** `focus` marca um jogador só com um contorno lima (perfil do jogador); as cores do time continuam. */
+export function PitchSvg({ home, away, homeColor, awayColor, focus }: {
+    home: PitchPlayer[]; away: PitchPlayer[]; homeColor: string; awayColor: string;
+    focus?: (player: PitchPlayer, side: Side) => boolean;
+}) {
+    const dot = (p: PitchPlayer, fill: string, key: string, side: Side) => {
         const x = Math.min(100, Math.max(0, p.x)) * 1.05, y = Math.min(100, Math.max(0, p.y)) * 0.68;
         return (
             <g key={key}>
+                {focus?.(p, side) && <circle cx={x} cy={y} r="3.7" fill="none" stroke="var(--z-lime, #b8f03c)" strokeWidth="1" />}
                 <circle cx={x} cy={y} r="2.5" fill={fill} stroke="#fff" strokeWidth=".5" />
                 {p.number != null && <text x={x} y={y + 0.9} textAnchor="middle" fontSize="2.3" fontWeight="700" fill="#fff" stroke="#0007" strokeWidth=".25" paintOrder="stroke">{p.number}</text>}
             </g>
@@ -30,8 +37,8 @@ function PitchSvg({ home, away, homeColor, awayColor }: { home: PitchPlayer[]; a
                 <rect x="2" y="13.5" width="16" height="41" /><rect x="87" y="13.5" width="16" height="41" />
                 <rect x="2" y="24.5" width="5.5" height="19" /><rect x="97.5" y="24.5" width="5.5" height="19" />
             </g>
-            {away.map(p => dot(p, awayColor, `a${p.id}`))}
-            {home.map(p => dot(p, homeColor, `h${p.id}`))}
+            {away.map(p => dot(p, awayColor, `a${p.id}`, 'away'))}
+            {home.map(p => dot(p, homeColor, `h${p.id}`, 'home'))}
         </svg>
     );
 }
@@ -49,6 +56,8 @@ interface PanelProps {
     onOpenEditor: (analysisId: string) => void;
     onShare: (analysisId: string) => void;
     onEditMedia: (item: MidiaItem) => void;
+    /** No perfil de um time: o lado dele em cada análise. A prévia mostra só as notas desse lado. */
+    sideOf?: (analysisId: string) => Side | undefined;
 }
 
 function Head({ tag, onClose }: { tag: string; onClose: () => void }) {
@@ -95,8 +104,14 @@ function usePartidaPreview(id: string, cache: Map<string, PartidaPreview>) {
     return { status: 'loading' as const, data: undefined };
 }
 
-function PartidaPanel({ item, items, menu, previewCache, onClose, onSelectKey, onOpenEditor, onShare }: PanelProps & { item: PartidaItem }) {
+function TeamLink({ name, logo }: { name: string; logo?: string | null }) {
+    const to = teamProfilePath({ name, logo });
+    return to ? <Link className="lib-team-link" to={to}>{name}</Link> : <span className="lib-team-link">{name}</span>;
+}
+
+function PartidaPanel({ item, items, menu, previewCache, onClose, onSelectKey, onOpenEditor, onShare, sideOf }: PanelProps & { item: PartidaItem }) {
     const a = item.analysis;
+    const side = sideOf?.(a.id);
     const preview = usePartidaPreview(a.id, previewCache);
     const [scene, setScene] = useState(0);
     const current = preview.data?.scenes[Math.min(scene, (preview.data?.scenes.length ?? 1) - 1)];
@@ -125,10 +140,17 @@ function PartidaPanel({ item, items, menu, previewCache, onClose, onSelectKey, o
                     <span className="t">{a.home_score + a.away_score > 0 ? `${a.home_score} × ${a.away_score}` : '×'}</span>
                     <Crest logo={a.away_team_logo} name={a.away_team_name} size={30} />
                 </div>
+                <div className="lib-match-names">
+                    <TeamLink name={a.home_team_name} logo={a.home_team_logo} />
+                    {a.away_team_name && <TeamLink name={a.away_team_name} logo={a.away_team_logo} />}
+                </div>
                 <h2 className="lib-h2" style={{ marginTop: 10 }}>{a.titulo}</h2>
                 <div className="lib-sub">{[a.competition, a.season, formatDay(a.created_at), `editada ${formatRelative(a.updated_at)}`].filter(Boolean).join(' · ')}</div>
 
-                {preview.data?.collectiveNote && (<><div className="lib-label">Notas coletivas</div><div className="lib-text">{preview.data.collectiveNote}</div></>)}
+                {(() => {
+                    const note = side ? preview.data?.sideNotes[side] : preview.data?.collectiveNote;
+                    return note ? <><div className="lib-label">Notas coletivas</div><div className="lib-text">{note}</div></> : null;
+                })()}
 
                 {item.players.length > 0 && (
                     <>
@@ -168,6 +190,10 @@ function PartidaPanel({ item, items, menu, previewCache, onClose, onSelectKey, o
 
 /* ───────────── anotacao ───────────── */
 
+function teamOf(a: SavedAnalysisSummary, teamName: string) {
+    return a.away_team_name === teamName ? { name: a.away_team_name, logo: a.away_team_logo } : { name: a.home_team_name, logo: a.home_team_logo };
+}
+
 function AnotacaoPanel({ item, items, analysesById, onClose, onSelectKey, onOpenEditor }: PanelProps & { item: AnotacaoItem }) {
     const analysis = item.analysisId ? analysesById.get(item.analysisId) : undefined;
     const others = items
@@ -181,8 +207,8 @@ function AnotacaoPanel({ item, items, analysesById, onClose, onSelectKey, onOpen
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                     <PlayerAvatar playerId={item.playerId} name={item.playerName} large />
                     <div style={{ minWidth: 0 }}>
-                        <h2 className="lib-h2">{item.playerName}</h2>
-                        <div className="lib-sub">{item.number ? `#${item.number} · ` : ''}{item.teamName}</div>
+                        <h2 className="lib-h2"><Link className="lib-profile-link" to={playerProfilePath({ playerId: item.playerId, name: item.playerName }, analysis ? teamOf(analysis, item.teamName) : { name: item.teamName })}>{item.playerName}</Link></h2>
+                        <div className="lib-sub">{item.number ? `#${item.number} · ` : ''}<TeamLink name={item.teamName} logo={analysis ? teamOf(analysis, item.teamName).logo : undefined} /></div>
                     </div>
                 </div>
                 <div className="lib-sub" style={{ marginTop: 14 }}>Escrita em {formatDay(item.createdAt)} · análise editada {formatRelative(item.updatedAt)}</div>

@@ -581,6 +581,24 @@ The `copa_highlights` Supabase table was **not** dropped and the `VITE_THESPORTS
 `YOUTUBE_API_KEY` env vars were **not** deleted from Vercel — both are now unused.
 
 
+## Perfis de time e de jogador (`/time/:ref`, `/jogador/:ref`)
+
+Reúnem as análises do usuário sobre um time ou um jogador (proposta A dos relatórios em
+`Documents/ChatGPT/Zona 14/relatorio-perfil/`). Acesso: nomes clicáveis na prévia da Biblioteca e a faixa
+"Perfis" que aparece na Biblioteca quando a busca casa com um time ou um jogador anotado.
+
+- Regras puras em `src/utils/profileModel.ts` (`npm run test:profile`); dados em `src/services/profileService.ts`.
+- **Identidade do time**: id da API tirado do escudo (`/time/1062`); sem escudo da API, o nome (`/time/Nome`).
+  **Do jogador**: id da API (`/jogador/9008`); criados à mão por nome dentro do time (`/jogador/manual?nome=…&time=…`).
+- Time: abas Análises (grade/lista, sem miniatura na lista), Jogadores (só "Todos | Com anotação" + busca, cartões
+  com partidas e anotações em duas linhas, agrupados pela posição do elenco da API) e Mídias. O clique numa
+  análise abre a **mesma prévia da Biblioteca** (`PreviewPanel`), com `sideOf`: só a nota coletiva e os jogadores
+  anotados do lado do time.
+- Jogador: só as partidas em que ele **esteve em campo em pelo menos uma cena** (`type = 'field'`); a linha abre no
+  lugar com a anotação formatada e os campinhos de cada cena, ele marcado só com contorno lima.
+- Cabeçalhos: país, técnico, idade, nacionalidade e posição vêm da API (`getTeamInfo`, `getTeamCoaches`,
+  `getSquad`, `getPlayerProfile`), guardados por 7 dias (elenco 24 h). Sem resposta, a linha some; nada derruba a tela.
+
 ## Biblioteca (`/biblioteca`)
 
 Tela única de consulta do acervo: **partidas** (análises), **mídias** e **anotações de jogadores**.
