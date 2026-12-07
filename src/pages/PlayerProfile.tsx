@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { ChevronDown } from 'lucide-react';
 import AppLayout from '../layouts/AppLayout';
-import { loadPlayerExtras, loadPlayerProfile, type PlayerExtras } from '../services/profileService';
+import { loadPlayerClub, loadPlayerExtras, loadPlayerProfile, type PlayerExtras } from '../services/profileService';
 import { loadPartidaPreview, type PartidaPreview, type PitchPlayer } from '../services/libraryService';
 import { formatDay, normalize } from '../utils/libraryModel';
 import {
@@ -67,8 +67,9 @@ function MatchLine({ match }: { match: PlayerMatch }) {
             <span className="prof-pl-when">{[formatDay(a.created_at), a.competition, a.season].filter(Boolean).join(' · ')}</span>
             <span className="prof-pl-vs">
                 <Crest logo={match.teamLogo} name={match.teamName} size={18} />
-                <span className="t">× {match.opponent || 'Adversário'}</span>
+                <span className="x" aria-hidden="true">×</span>
                 <Crest logo={match.opponentLogo} name={match.opponent} size={18} />
+                <span className="t">{match.opponent || 'Adversário'}</span>
                 {match.score && <b className="sc">{match.score}</b>}
                 <ResultPill result={match.result} />
             </span>
@@ -95,10 +96,10 @@ function Row({ match, open, onToggle, isHim, cache, onOpenEditor }: {
             {open && (
                 <div className="prof-pl-body" id={id}>
                     {match.noteText && <div className="lib-text note-content prof-pl-full" dangerouslySetInnerHTML={{ __html: playerNoteHtml(match.noteHtml) }} />}
-                    <div className="lib-label">Onde ele estava em cada cena</div>
+                    <div className="lib-label">Posicionamento do jogador</div>
                     <SceneStrip match={match} isHim={isHim} cache={cache} />
                     <div className="prof-pl-actions">
-                        <button type="button" className="lib-btn is-primary" onClick={onOpenEditor}>{match.noteText ? 'Abrir na análise' : 'Anotar na análise'}</button>
+                        <button type="button" className="lib-btn is-primary" onClick={onOpenEditor}>{match.noteText ? 'Abrir análise' : 'Anotar na análise'}</button>
                     </div>
                 </div>
             )}
@@ -141,6 +142,16 @@ export default function PlayerProfile() {
     }, [apiId, teamId]);
     const info = extras && extras.id === apiId ? extras.value : null;
 
+    /* O chip do cabeçalho é sempre o clube dele, mesmo que as anotações sejam de jogos pela seleção. */
+    const [clubState, setClubState] = useState<{ key: string; value: { name: string; logo: string } | null } | null>(null);
+    useEffect(() => {
+        if (!data) return;
+        let cancelled = false;
+        loadPlayerClub(data.matches).then(value => { if (!cancelled) setClubState({ key: refKey, value }); });
+        return () => { cancelled = true; };
+    }, [data, refKey]);
+    const club = clubState && clubState.key === refKey ? clubState.value : null;
+
     const analysesById = useMemo(() => new Map((data?.matches ?? []).map(m => [m.analysis.id, m.analysis])), [data]);
     const { openEditor } = useAnalysisActions(analysesById);
     const [cache] = useState(() => new Map<string, PartidaPreview>());
@@ -175,18 +186,18 @@ export default function PlayerProfile() {
     );
     else {
         const number = data.number ?? info?.number ?? null;
-        const teamPath = data.team ? teamProfilePath(data.team) : null;
+        const team = club ?? data.team;
+        const teamPath = team ? teamProfilePath(team) : null;
         const facts = [info?.age ? `${info.age} anos` : '', info?.nationality ?? '', positionLabel(info?.position)].filter(Boolean);
         body = (
             <>
                 <header className="prof-head">
                     <PlayerAvatar playerId={data.playerId} name={data.name} large />
                     <div className="prof-head-txt">
-                        <span className="prof-kicker">Jogador</span>
                         <h1>{number != null && <em className="prof-num">{number}</em>}{data.name}</h1>
-                        {data.team && (teamPath
-                            ? <Link className="prof-teamchip" to={teamPath}><Crest logo={data.team.logo} name={data.team.name} size={18} />{data.team.name}</Link>
-                            : <span className="prof-teamchip"><Crest logo={data.team.logo} name={data.team.name} size={18} />{data.team.name}</span>)}
+                        {team && (teamPath
+                            ? <Link className="prof-teamchip" to={teamPath}><Crest logo={team.logo} name={team.name} size={18} />{team.name}</Link>
+                            : <span className="prof-teamchip"><Crest logo={team.logo} name={team.name} size={18} />{team.name}</span>)}
                         {facts.length > 0 && <div className="prof-facts">{facts.map(f => <span key={f}>{f}</span>)}</div>}
                     </div>
                 </header>

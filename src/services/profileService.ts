@@ -4,10 +4,11 @@ import { apiFootballService, cachedLookup } from './apiFootballService';
 import { coachAtDate } from './analysisCoaches';
 import { loadLibrary, type LibraryData } from './libraryService';
 import {
-    ageFromBirth, buildPlayerProfile, buildTeamPlayers, isApiPlayerId, resolveTeam, teamMedia, teamNotes,
-    type AppearanceRow, type PlayerProfileData, type PlayerRef, type ResolvedTeam, type TeamKey, type TeamMatchRow, type TeamPlayer,
+    ageFromBirth, buildPlayerProfile, buildTeamPlayers, isApiPlayerId, resolveTeam, teamLogoId, teamMedia, teamNotes,
+    type AppearanceRow, type PlayerMatch, type PlayerProfileData, type PlayerRef, type ResolvedTeam, type TeamKey, type TeamMatchRow, type TeamPlayer,
 } from '../utils/profileModel';
 import { FRIENDLY_NATIONS } from '../data/friendlyNations';
+import { normalize } from '../utils/libraryModel';
 
 /** Técnico e elenco mudam devagar: no perfil valem por 60 dias. */
 const SLOW_CHANGING_TTL_MS = 60 * 24 * 60 * 60 * 1000;
@@ -103,6 +104,26 @@ export async function loadPlayerProfile(ref: PlayerRef): Promise<PlayerProfileDa
         }),
     ]);
     return buildPlayerProfile(ref, rows, analyses);
+}
+
+/**
+ * Clube do jogador: o time mais recente das partidas dele que não é seleção (o nome de uma
+ * seleção é o próprio país). Sem nenhum clube entre as análises, devolve null e a tela
+ * mantém o time da última análise. Cada equipe custa no máximo uma consulta (guardada sem prazo).
+ */
+export async function loadPlayerClub(matches: Pick<PlayerMatch, 'teamName' | 'teamLogo'>[]): Promise<{ name: string; logo: string } | null> {
+    const seen = new Set<string>();
+    for (const m of matches) {
+        const id = teamLogoId(m.teamLogo);
+        const key = id != null ? `id${id}` : normalize(m.teamName);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (id == null) return { name: m.teamName, logo: m.teamLogo };
+        const info = await apiFootballService.getTeamInfo(id).catch(() => null);
+        if (!info) continue;
+        if (!info.country || normalize(info.name) !== normalize(info.country)) return { name: m.teamName, logo: m.teamLogo };
+    }
+    return null;
 }
 
 export interface PlayerExtras { age: number | null; nationality: string; position: string; photo: string; number: number | null }
