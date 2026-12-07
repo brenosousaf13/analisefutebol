@@ -10,7 +10,7 @@ export function SkeletonList({ view }: { view: 'grade' | 'lista' }) {
                     <div key={i} className="lib-row" style={{ cursor: 'default' }}>
                         <span className="lib-col-check" /><div className="lib-skel" style={{ width: 48, height: 48 }} />
                         <div><div className="lib-skel" style={{ height: 14, width: `${50 + (i % 4) * 10}%` }} /><div className="lib-skel" style={{ height: 11, width: '30%', marginTop: 6 }} /></div>
-                        <span className="lib-col-extra" /><span className="lib-col-extra" /><span className="lib-col-extra" /><span className="lib-col-extra" /><span />
+                        <span className="lib-col-extra" /><span className="lib-col-extra" /><span />
                     </div>
                 ))}
             </div>

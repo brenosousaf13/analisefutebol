@@ -3,8 +3,8 @@ import {
     KIND_LABEL, competitionLabel, formatDay, formatRelative,
     type AnotacaoItem, type LibraryItem, type MidiaItem, type PartidaItem, type SortKey,
 } from '../../utils/libraryModel';
-import { Checkbox, Crest, PitchLines, PlayerAvatar } from './ui';
-import { detailText, initials, linkedText, providerLabel } from './helpers';
+import { Checkbox, Crest, PlayerAvatar } from './ui';
+import { detailText, linkedText, providerLabel } from './helpers';
 import { ItemMenu, type MenuEntry } from './Menus';
 
 function scoreText(a: PartidaItem['analysis']): string {
@@ -18,11 +18,10 @@ function PartidaCover({ item }: { item: PartidaItem }) {
     if (a.thumbnail_url) return <img src={a.thumbnail_url} alt="" loading="lazy" decoding="async" />;
     return (
         <div className="lib-pitch">
-            <PitchLines />
             <div className="lib-pitch-teams">
-                <Crest logo={a.home_team_logo} name={a.home_team_name} size={44} />
+                <Crest logo={a.home_team_logo} name={a.home_team_name} size={56} />
                 <span className="lib-score">{scoreText(a)}</span>
-                <Crest logo={a.away_team_logo} name={a.away_team_name} size={44} />
+                <Crest logo={a.away_team_logo} name={a.away_team_name} size={56} />
             </div>
         </div>
     );
@@ -40,7 +39,7 @@ function MediaCover({ item }: { item: MidiaItem }) {
 }
 
 export function ItemThumb({ item }: { item: LibraryItem }) {
-    if (item.kind === 'anotacao') return <span className="lib-thumb circ" aria-hidden="true">{initials(item.playerName)}</span>;
+    if (item.kind === 'anotacao') return <PlayerAvatar playerId={item.playerId} name={item.playerName} large />;
     if (item.kind === 'midia') {
         const m = item.media;
         const image = m.kind === 'image' ? m.url : m.thumbnail_url;
@@ -55,13 +54,10 @@ export function ItemThumb({ item }: { item: LibraryItem }) {
     return (
         <span className="lib-thumb" aria-hidden="true">
             {a.thumbnail_url ? <img src={a.thumbnail_url} alt="" loading="lazy" decoding="async" /> : (
-                <>
-                    <PitchLines />
-                    <span style={{ position: 'relative', display: 'flex', gap: 2 }}>
-                        <Crest logo={a.home_team_logo} name={a.home_team_name} size={18} />
-                        <Crest logo={a.away_team_logo} name={a.away_team_name} size={18} />
-                    </span>
-                </>
+                <span style={{ position: 'relative', display: 'flex', gap: 2 }}>
+                    <Crest logo={a.home_team_logo} name={a.home_team_name} size={22} />
+                    <Crest logo={a.away_team_logo} name={a.away_team_name} size={22} />
+                </span>
             )}
         </span>
     );
@@ -137,9 +133,7 @@ export function ListHeader({ sort, onSort, allChecked, someChecked, onCheckAll, 
         <div className="lib-row is-head">
             <span className="lib-col-check">{canSelect && <Checkbox checked={allChecked || someChecked} onChange={onCheckAll} label="Selecionar todos os itens visíveis" />}</span>
             <span />
-            <span><button type="button" className={`lib-sort${sort === 'nome' ? ' is-on' : ''}`} onClick={() => onSort('nome')}>Nome{sort === 'nome' ? ' ↓' : ''}</button></span>
-            <span className="lib-col-extra">Tipo</span>
-            <span className="lib-col-extra lib-col-linked">Ligado a</span>
+            <span><button type="button" className={`lib-sort${sort === 'nome' ? ' is-on' : ''}`} onClick={() => onSort('nome')}>Análise{sort === 'nome' ? ' ↓' : ''}</button></span>
             <span className="lib-col-extra lib-col-comp">Competição</span>
             <span className="lib-col-extra"><button type="button" className={`lib-sort${sort === 'edicao' ? ' is-on' : ''}`} onClick={() => onSort('edicao')}>Editado{sort === 'edicao' ? ' ↓' : ''}</button></span>
             <span />
@@ -147,9 +141,8 @@ export function ListHeader({ sort, onSort, allChecked, someChecked, onCheckAll, 
     );
 }
 
-export function ItemRow({ item, selected, checked, selectable, menu, partidaTitle, onSelect, onOpen, onCheck }: ItemViewProps) {
+export function ItemRow({ item, selected, checked, selectable, menu, onSelect, onOpen, onCheck }: ItemViewProps) {
     const detail = detailText(item);
-    const linked = linkedText(item, partidaTitle);
     const subline = [KIND_LABEL[item.kind], competitionLabel(item), formatRelative(item.updatedAt)].filter(Boolean).join(' · ');
     return (
         <div
@@ -161,13 +154,21 @@ export function ItemRow({ item, selected, checked, selectable, menu, partidaTitl
         >
             <span className="lib-col-check">{selectable && <Checkbox checked={checked} onChange={onCheck} label={`Selecionar ${item.title}`} />}</span>
             <ItemThumb item={item} />
-            <div className="lib-cell name" title={item.title}>
-                {item.title}
-                {detail && <small className="lib-desktop-only">{detail}</small>}
-                <small className="lib-subline">{subline}</small>
-            </div>
-            <span className="lib-col-extra"><span className="lib-pill">{KIND_LABEL[item.kind]}</span></span>
-            <span className="lib-cell lib-col-extra lib-col-linked" title={linked}>{linked}</span>
+            {item.kind === 'anotacao' ? (
+                <div className="lib-cell name" title={item.noteText}>
+                    <span className="lib-note-who">
+                        <span className="lib-note-name">{item.playerName}</span>
+                        <small>{item.number ? `#${item.number} · ` : ''}{item.teamName}</small>
+                    </span>
+                    <small className="lib-note-line">{item.noteText}</small>
+                </div>
+            ) : (
+                <div className="lib-cell name" title={item.title}>
+                    {item.title}
+                    {detail && <small className="lib-desktop-only">{detail}</small>}
+                    <small className="lib-subline">{subline}</small>
+                </div>
+            )}
             <span className="lib-cell lib-col-extra lib-col-comp">{competitionLabel(item) || '—'}</span>
             <span className="lib-cell lib-col-extra">{formatRelative(item.updatedAt)}</span>
             <ItemMenu entries={menu} name={item.title} className="lib-row-menu" />
