@@ -13,15 +13,15 @@ export function BackLink() {
     return <Link className="prof-back" to="/biblioteca"><ChevronLeft size={16} /> Biblioteca</Link>;
 }
 
-/** Controle segmentado com contagem (mesmo visual das abas da Biblioteca). */
+/** Controle segmentado (mesmo visual das abas da Biblioteca). */
 export function Segmented<T extends string>({ value, options, onChange, label }: {
-    value: T; options: Array<{ value: T; label: string; count?: number }>; onChange: (value: T) => void; label: string;
+    value: T; options: Array<{ value: T; label: string }>; onChange: (value: T) => void; label: string;
 }) {
     return (
         <div className="lib-tabs" role="group" aria-label={label}>
             {options.map(o => (
                 <button key={o.value} type="button" className="lib-tab" aria-selected={value === o.value} aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
-                    {o.label}{o.count != null && <> <span className="lib-tab-count">{o.count}</span></>}
+                    {o.label}
                 </button>
             ))}
         </div>

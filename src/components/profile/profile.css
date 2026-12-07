@@ -47,7 +47,7 @@ a.prof-teamchip:hover { background: var(--z-bg-muted); }
 
 /* Lista de partidas: sem miniatura */
 .prof-mtable { border-top: 1px solid var(--z-border); }
-.prof-mrow { display: grid; grid-template-columns: 72px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.4fr) 84px; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--z-border); background: transparent; color: var(--z-text); text-align: left; font-size: 13.5px; }
+.prof-mrow { display: grid; grid-template-columns: 72px minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--z-border); background: transparent; color: var(--z-text); text-align: left; font-size: 13.5px; }
 .prof-mrow:not(.is-head):hover { background: var(--z-bg-subtle); }
 .prof-mrow.is-selected { background: var(--z-accent-soft); }
 .prof-mrow.is-head { min-height: 36px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--z-text-3); }
@@ -55,18 +55,10 @@ a.prof-teamchip:hover { background: var(--z-bg-muted); }
 .prof-mrow-match { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .prof-mrow-match .names { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 .prof-mrow-match .names b { margin: 0 3px; font-variant-numeric: tabular-nums; }
-.prof-mrow-comp, .prof-mrow-edit { color: var(--z-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.prof-mrow-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prof-mrow-comp { color: var(--z-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Prateleira "Jogadores mais anotados" */
-.prof-shelf { margin-top: 36px; }
-.prof-shelf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-.prof-shelf-head h2 { margin: 0; font: 600 16px/1.3 var(--z-font); letter-spacing: -.01em; }
-.prof-shelf-list { display: flex; gap: 8px; overflow-x: auto; list-style: none; margin: 0; padding: 0 0 6px; scrollbar-width: thin; }
-.prof-chip { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 12px; border: 1px solid var(--z-border); background: var(--z-bg-panel); color: var(--z-text); text-decoration: none; white-space: nowrap; }
-.prof-chip:hover { border-color: var(--z-accent-line); }
-.prof-chip b { display: block; font-size: 13.5px; font-weight: 600; }
-.prof-chip small { display: block; font-size: 12px; color: var(--z-text-3); }
+/* Grade de cartões: largura fixa, alinhada à esquerda (com poucos jogos os cartões não esticam) */
+.prof .lib-grid { grid-template-columns: repeat(auto-fill, 232px); justify-content: start; }
 
 /* Aba Jogadores */
 .prof-pgroup + .prof-pgroup { margin-top: 24px; }
@@ -131,8 +123,8 @@ a.prof-teamchip:hover { background: var(--z-bg-muted); }
   .prof-pl-head .prof-pl-note { grid-column: 1; grid-row: 2; }
   .prof-pl-head .chev { grid-column: 2; grid-row: 1; }
   .prof-pl-body { padding: 0 12px 16px; }
-  .prof-mrow { grid-template-columns: 56px minmax(0, 1fr) 70px; }
-  .prof-mrow .prof-mrow-comp, .prof-mrow .prof-mrow-title { display: none; }
+  .prof-mrow { grid-template-columns: 56px minmax(0, 1fr); }
+  .prof-mrow .prof-mrow-comp { display: none; }
 }
 @media (max-width: 719px) {
   .prof-head { gap: 14px; }
@@ -150,7 +142,7 @@ a.prof-teamchip:hover { background: var(--z-bg-muted); }
   .prof-pl-toolbar .prof-select { order: 3; flex: 1 1 100%; }
   .prof-pgrid { grid-template-columns: minmax(0, 1fr); }
   .prof-mrow { grid-template-columns: 48px minmax(0, 1fr); }
-  .prof-mrow .prof-mrow-edit { display: none; }
+  .prof .lib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Carrossel: a cena principal inteira e 1/3 da seguinte à mostra. */
   .prof-scenes { -webkit-overflow-scrolling: touch; scrollbar-width: none; margin-right: -12px; padding-right: 12px; padding-bottom: 0; }
   .prof-scenes::-webkit-scrollbar { display: none; }

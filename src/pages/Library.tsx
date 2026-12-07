@@ -7,7 +7,7 @@ import NewAnalysisModal from '../components/NewAnalysisModal';
 import { analysisService } from '../services/analysisService';
 import { deleteMedia, getPublicLink, loadLibrary, type LibraryData, type PartidaPreview } from '../services/libraryService';
 import {
-    MIN_QUERY, PREFS_KEY, applyRefinements, buildFilterOptions, buildLibraryItems, countByTab, filterByTab,
+    MIN_QUERY, PREFS_KEY, applyRefinements, buildFilterOptions, buildLibraryItems, filterByTab,
     groupItems, parsePrefs, readUrlState, sortItems, writeUrlState,
     type LibraryItem, type LibraryPrefs, type LibraryUrlState, type MidiaItem, type SortKey,
 } from '../utils/libraryModel';
@@ -92,7 +92,6 @@ export default function Library() {
         () => applyRefinements(items, { query: queryInput, times: url.times, jogadores: url.jogadores, competicoes: url.competicoes }),
         [items, queryInput, url.times, url.jogadores, url.competicoes],
     );
-    const counts = useMemo(() => countByTab(refined), [refined]);
     const options = useMemo(() => buildFilterOptions(items), [items]);
     const tabbed = useMemo(() => filterByTab(refined, url.tab), [refined, url.tab]);
     const sorted = useMemo(() => sortItems(tabbed, prefs.sort), [tabbed, prefs.sort]);
@@ -371,7 +370,7 @@ export default function Library() {
                     ) : (
                         <>
                             <div className="lib-toolbar">
-                                <Tabs value={url.tab} counts={status === 'ready' ? counts : null} onChange={tab => patchUrl({ tab })} />
+                                <Tabs value={url.tab} onChange={tab => patchUrl({ tab })} />
                                 <div className="lib-tools">
                                     <div className="lib-filters-mobile">
                                         <MobileFilters groups={filterGroups} activeCount={filterCount} onClear={() => patchUrl({ times: [], jogadores: [], competicoes: [] })} />

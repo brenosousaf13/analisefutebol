@@ -6,7 +6,7 @@ import AppLayout from '../layouts/AppLayout';
 import { loadTeamExtras, loadTeamProfile, type TeamExtras, type TeamProfileData } from '../services/profileService';
 import type { PartidaPreview } from '../services/libraryService';
 import {
-    buildLibraryItems, formatDay, formatRelative, type LibraryItem, type MidiaItem,
+    buildLibraryItems, formatDay, type LibraryItem, type MidiaItem,
 } from '../utils/libraryModel';
 import {
     POSITION_GROUPS, parseTeamRef, playerProfilePath, positionGroup,
@@ -49,7 +49,7 @@ function MatchCard({ row, selected, onSelect }: { row: TeamMatchRow; selected: b
                     </div>
                 </span>
                 <span className="lib-card-body">
-                    <span className="prof-vs"><span className="t">× {row.opponent || 'Adversário'}</span><ResultPill result={row.result} /></span>
+                    <span className="prof-vs"><ResultPill result={row.result} /></span>
                     <span className="lib-title" style={{ marginTop: 4 }}>{a.titulo}</span>
                     <span className="lib-meta" style={{ display: 'block' }}>{[a.competition, a.season, formatDay(a.created_at)].filter(Boolean).join(' · ')}</span>
                 </span>
@@ -70,8 +70,6 @@ function MatchRowView({ row, selected, onSelect }: { row: TeamMatchRow; selected
                 <ResultPill result={row.result} />
             </span>
             <span className="prof-mrow-comp">{[a.competition, a.season].filter(Boolean).join(' · ') || '—'}</span>
-            <span className="prof-mrow-title">{a.titulo}</span>
-            <span className="prof-mrow-edit">{formatRelative(a.updated_at)}</span>
         </button>
     );
 }
@@ -178,7 +176,6 @@ export default function TeamProfile() {
 
     /* ───── aba Elenco ───── */
     const players = useMemo(() => data?.players ?? [], [data]);
-    const noted = players.filter(p => p.notes > 0);
     const playerGroups = useMemo(() => {
         const positions = info?.positions;
         if (!positions || positions.size === 0) return [{ label: '', players: [...players].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')) }];
@@ -192,13 +189,11 @@ export default function TeamProfile() {
             players: groups.get(g)!.sort((a, b) => (a.number ?? 999) - (b.number ?? 999) || a.name.localeCompare(b.name, 'pt-BR')),
         }));
     }, [players, info]);
-    const seeAllNoted = () => { patch({ aba: 'jogadores', item: null }); window.scrollTo({ top: 0 }); };
 
     /* ───── aba Mídias ───── */
     const [mediaKind, setMediaKind] = useState<'todas' | 'video' | 'image'>('todas');
     const mediaItems = useMemo(() => items.filter((i): i is MidiaItem => i.kind === 'midia'), [items]);
     const shownMedia = mediaItems.filter(m => mediaKind === 'todas' || m.media.kind === mediaKind);
-    const videos = mediaItems.filter(m => m.media.kind === 'video').length;
 
     /* ───── telas ───── */
     const team = data?.team;
@@ -221,7 +216,7 @@ export default function TeamProfile() {
             <Segmented<TabKey>
                 label="Seções do perfil" value={tab} onChange={t => patch({ aba: t === 'analises' ? null : t, item: null })}
                 options={[
-                    { value: 'analises', label: 'Análises' },
+                    { value: 'analises', label: 'Partidas' },
                     { value: 'jogadores', label: 'Elenco' },
                     { value: 'midias', label: 'Mídias' },
                 ]}
@@ -242,14 +237,9 @@ export default function TeamProfile() {
     else if (data && team) body = (
         <>
             {tab === 'analises' && (
-                <section className="prof-section" aria-label="Análises">
+                <section className="prof-section" aria-label="Partidas">
                     <div className="prof-toolbar">
-                        {competitions.length > 1 && (
-                            <Segmented<string>
-                                label="Competição" value={competition} onChange={setCompetition}
-                                options={[{ value: ALL, label: 'Todas', count: matches.length }, ...competitions.map(([c, n]) => ({ value: c, label: c, count: n }))]}
-                            />
-                        )}
+                        {competitions.length > 1 && <SelectChip label="Competição" value={competition} onChange={setCompetition} options={[{ value: ALL, label: 'Todas' }, ...competitions.map(([c]) => ({ value: c, label: c }))]} />}
                         {seasons.length > 1 && <SelectChip label="Temporada" value={season} onChange={setSeason} options={[{ value: ALL, label: 'Todas' }, ...seasons.map(s => ({ value: s, label: s }))]} />}
                         <span className="spacer" />
                         <SelectChip label="Ordem" value={sort} onChange={v => setSort(v as typeof sort)} options={[{ value: 'data', label: 'Mais recentes' }, { value: 'edicao', label: 'Última edição' }]} />
@@ -265,27 +255,8 @@ export default function TeamProfile() {
                         </MasonryGrid>
                     ) : (
                         <div className="prof-mtable">
-                            <div className="prof-mrow is-head" aria-hidden="true"><span>Data</span><span>Partida</span><span className="prof-mrow-comp">Competição</span><span className="prof-mrow-title">Título</span><span className="prof-mrow-edit">Editada</span></div>
+                            <div className="prof-mrow is-head" aria-hidden="true"><span>Data</span><span>Partida</span><span className="prof-mrow-comp">Competição</span></div>
                             {shownMatches.map(row => <MatchRowView key={row.analysis.id} row={row} selected={selectedKey === `partida:${row.analysis.id}`} onSelect={() => select(`partida:${row.analysis.id}`)} />)}
-                        </div>
-                    )}
-
-                    {noted.length > 0 && (
-                        <div className="prof-shelf">
-                            <div className="prof-shelf-head">
-                                <h2>Jogadores mais anotados</h2>
-                                <button type="button" className="lib-link" onClick={seeAllNoted}>Ver todos</button>
-                            </div>
-                            <ul className="prof-shelf-list">
-                                {noted.slice(0, 8).map(p => (
-                                    <li key={p.key}>
-                                        <Link className="prof-chip" to={playerProfilePath(p, teamRef)}>
-                                            <PlayerAvatar playerId={p.playerId} name={p.name} />
-                                            <span><b>{p.name}</b><small>{p.notes} {p.notes === 1 ? 'anotação' : 'anotações'}</small></span>
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
                         </div>
                     )}
                 </section>
@@ -311,7 +282,7 @@ export default function TeamProfile() {
                             <div className="prof-toolbar">
                                 <Segmented<'todas' | 'video' | 'image'>
                                     label="Tipo de mídia" value={mediaKind} onChange={setMediaKind}
-                                    options={[{ value: 'todas', label: 'Todas', count: mediaItems.length }, { value: 'video', label: 'Vídeos', count: videos }, { value: 'image', label: 'Imagens', count: mediaItems.length - videos }]}
+                                    options={[{ value: 'todas', label: 'Todas' }, { value: 'video', label: 'Vídeos' }, { value: 'image', label: 'Imagens' }]}
                                 />
                             </div>
                             <MasonryGrid className="lib-grid">

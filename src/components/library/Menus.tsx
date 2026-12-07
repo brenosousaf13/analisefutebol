@@ -10,7 +10,7 @@ import { Popover } from './ui';
 
 const TAB_ORDER: TabKey[] = ['tudo', 'partidas', 'midias', 'anotacoes'];
 
-export function Tabs({ value, counts, onChange }: { value: TabKey; counts: Record<TabKey, number> | null; onChange: (tab: TabKey) => void }) {
+export function Tabs({ value, onChange }: { value: TabKey; onChange: (tab: TabKey) => void }) {
     const move = (e: React.KeyboardEvent, index: number) => {
         const next = e.key === 'ArrowRight' ? index + 1 : e.key === 'ArrowLeft' ? index - 1 : null;
         if (next === null) return;
@@ -27,7 +27,7 @@ export function Tabs({ value, counts, onChange }: { value: TabKey; counts: Recor
                     aria-selected={value === tab} tabIndex={value === tab ? 0 : -1}
                     className="lib-tab" onClick={() => onChange(tab)} onKeyDown={e => move(e, i)}
                 >
-                    {TAB_LABEL[tab]}{counts && <> <span className="lib-tab-count">{counts[tab]}</span></>}
+                    {TAB_LABEL[tab]}
                 </button>
             ))}
         </div>
