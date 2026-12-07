@@ -14,17 +14,18 @@ import { ItemMenu, type MenuEntry } from './Menus';
 /* ───────────── campo somente para leitura ───────────── */
 
 /** `focus` marca um jogador só com um contorno lima (perfil do jogador); as cores do time continuam. */
-export function PitchSvg({ home, away, homeColor, awayColor, focus }: {
-    home: PitchPlayer[]; away: PitchPlayer[]; homeColor: string; awayColor: string;
+export function PitchSvg({ home, away, homeColor, awayColor, homeBgColor, awayBgColor, focus }: {
+    home: PitchPlayer[]; away: PitchPlayer[]; homeColor: string; awayColor: string; homeBgColor: string; awayBgColor: string;
     focus?: (player: PitchPlayer, side: Side) => boolean;
 }) {
-    const dot = (p: PitchPlayer, fill: string, key: string, side: Side) => {
+    // Peça como no editor: quadrado de cantos arredondados, fundo = "cor principal", borda e número = "cor" do time.
+    const dot = (p: PitchPlayer, color: string, bg: string, key: string, side: Side) => {
         const x = Math.min(100, Math.max(0, p.x)) * 1.05, y = Math.min(100, Math.max(0, p.y)) * 0.68;
         return (
             <g key={key}>
-                {focus?.(p, side) && <circle cx={x} cy={y} r="3.7" fill="none" stroke="var(--z-lime, #b8f03c)" strokeWidth="1" />}
-                <circle cx={x} cy={y} r="2.5" fill={fill} stroke="#fff" strokeWidth=".5" />
-                {p.number != null && <text x={x} y={y + 0.9} textAnchor="middle" fontSize="2.3" fontWeight="700" fill="#fff" stroke="#0007" strokeWidth=".25" paintOrder="stroke">{p.number}</text>}
+                {focus?.(p, side) && <rect x={x - 3.7} y={y - 3.7} width="7.4" height="7.4" rx="2.2" fill="none" stroke="var(--z-lime, #b8f03c)" strokeWidth="1" />}
+                <rect x={x - 2.5} y={y - 2.5} width="5" height="5" rx="1.5" fill={bg} stroke={color} strokeWidth=".5" />
+                {p.number != null && <text x={x} y={y + 0.9} textAnchor="middle" fontSize="2.3" fontWeight="700" fill={color}>{p.number}</text>}
             </g>
         );
     };
@@ -37,8 +38,8 @@ export function PitchSvg({ home, away, homeColor, awayColor, focus }: {
                 <rect x="2" y="13.5" width="16" height="41" /><rect x="87" y="13.5" width="16" height="41" />
                 <rect x="2" y="24.5" width="5.5" height="19" /><rect x="97.5" y="24.5" width="5.5" height="19" />
             </g>
-            {away.map(p => dot(p, awayColor, `a${p.id}`, 'away'))}
-            {home.map(p => dot(p, homeColor, `h${p.id}`, 'home'))}
+            {away.map(p => dot(p, awayColor, awayBgColor, `a${p.id}`, 'away'))}
+            {home.map(p => dot(p, homeColor, homeBgColor, `h${p.id}`, 'home'))}
         </svg>
     );
 }
@@ -60,11 +61,11 @@ interface PanelProps {
     sideOf?: (analysisId: string) => Side | undefined;
 }
 
-function Head({ tag, onClose }: { tag: string; onClose: () => void }) {
+function Head({ tag, onClose }: { tag?: string; onClose: () => void }) {
     return (
         <div className="lib-panel-head">
             <button type="button" className="lib-icon-btn lib-panel-back" onClick={onClose} aria-label="Voltar para a lista"><ArrowLeft size={18} /></button>
-            <span className="lib-pill">{tag}</span>
+            {tag && <span className="lib-pill">{tag}</span>}
             <span className="spacer" />
             <button type="button" className="lib-icon-btn lib-panel-close" onClick={onClose} aria-label="Fechar prévia"><X size={18} /></button>
         </div>
@@ -109,9 +110,8 @@ function TeamLink({ name, logo }: { name: string; logo?: string | null }) {
     return to ? <Link className="lib-team-link" to={to}>{name}</Link> : <span className="lib-team-link">{name}</span>;
 }
 
-function PartidaPanel({ item, items, menu, previewCache, onClose, onSelectKey, onOpenEditor, onShare, sideOf }: PanelProps & { item: PartidaItem }) {
+function PartidaPanel({ item, items, menu, previewCache, onClose, onSelectKey, onOpenEditor, onShare }: PanelProps & { item: PartidaItem }) {
     const a = item.analysis;
-    const side = sideOf?.(a.id);
     const preview = usePartidaPreview(a.id, previewCache);
     const [scene, setScene] = useState(0);
     const current = preview.data?.scenes[Math.min(scene, (preview.data?.scenes.length ?? 1) - 1)];
@@ -119,13 +119,13 @@ function PartidaPanel({ item, items, menu, previewCache, onClose, onSelectKey, o
 
     return (
         <>
-            <Head tag="Partida" onClose={onClose} />
+            <Head onClose={onClose} />
             <div className="lib-panel-body">
                 {preview.status === 'loading' && <div className="lib-skel" style={{ aspectRatio: '105 / 68' }} aria-label="Carregando campinho" />}
                 {preview.status === 'error' && <div className="lib-error-inline">Não foi possível carregar o campinho desta análise.</div>}
                 {preview.status === 'ready' && current && (
                     <>
-                        <div className="lib-pitchbox"><PitchSvg home={current.home} away={current.away} homeColor={preview.data!.homeColor} awayColor={preview.data!.awayColor} /></div>
+                        <div className="lib-pitchbox"><PitchSvg home={current.home} away={current.away} homeColor={preview.data!.homeColor} awayColor={preview.data!.awayColor} homeBgColor={preview.data!.homeBgColor} awayBgColor={preview.data!.awayBgColor} /></div>
                         {preview.data!.scenes.length > 1 && (
                             <div className="lib-scenes" role="group" aria-label="Cenas">
                                 {preview.data!.scenes.map((s, i) => (
@@ -140,17 +140,11 @@ function PartidaPanel({ item, items, menu, previewCache, onClose, onSelectKey, o
                     <span className="t">{a.home_score + a.away_score > 0 ? `${a.home_score} × ${a.away_score}` : '×'}</span>
                     <Crest logo={a.away_team_logo} name={a.away_team_name} size={30} />
                 </div>
-                <div className="lib-match-names">
+                <h2 className="lib-h2 lib-match-names">
                     <TeamLink name={a.home_team_name} logo={a.home_team_logo} />
                     {a.away_team_name && <TeamLink name={a.away_team_name} logo={a.away_team_logo} />}
-                </div>
-                <h2 className="lib-h2" style={{ marginTop: 10 }}>{a.titulo}</h2>
+                </h2>
                 <div className="lib-sub">{[a.competition, a.season, formatDay(a.created_at), `editada ${formatRelative(a.updated_at)}`].filter(Boolean).join(' · ')}</div>
-
-                {(() => {
-                    const note = side ? preview.data?.sideNotes[side] : preview.data?.collectiveNote;
-                    return note ? <><div className="lib-label">Notas coletivas</div><div className="lib-text">{note}</div></> : null;
-                })()}
 
                 {item.players.length > 0 && (
                     <>

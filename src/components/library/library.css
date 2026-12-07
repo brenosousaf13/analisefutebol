@@ -184,7 +184,7 @@
 
 /* Prévia lateral */
 .lib-panel { position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow: auto; border-radius: 14px; border: 1px solid var(--z-border); background: var(--z-bg-panel); box-shadow: var(--z-card-hover-shadow); }
-.lib-panel-head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: var(--z-bg-panel); border-bottom: 1px solid var(--z-border); }
+.lib-panel-head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: var(--z-bg-panel); }
 .lib-panel-head .spacer { flex: 1; }
 .lib-panel-body { padding: 16px 16px 8px; }
 .lib-panel-foot { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 14px; background: var(--z-bg-panel); border-top: 1px solid var(--z-border); }
@@ -200,6 +200,7 @@
 .lib-scene[aria-pressed="true"] { background: var(--z-bg-inverse); border-color: var(--z-bg-inverse); color: var(--z-text-inverse); }
 .lib-match-line { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
 .lib-match-names { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; font-size: 13px; }
+.lib-match-names.lib-h2 { font: 700 18px/1.3 var(--z-font); letter-spacing: -.01em; }
 .lib-match-names > * + *::before { content: "×"; margin-right: 8px; color: var(--z-text-3); }
 .lib-team-link, .lib-profile-link { color: inherit; text-decoration: none; font-weight: 600; }
 .lib-team-link[href]:hover, .lib-profile-link:hover { text-decoration: underline; text-underline-offset: 3px; }

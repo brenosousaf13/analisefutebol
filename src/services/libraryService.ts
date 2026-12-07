@@ -131,8 +131,12 @@ export interface PitchPlayer { id: number; number: number | null; name: string; 
 export interface PreviewScene { id: string | null; title: string; home: PitchPlayer[]; away: PitchPlayer[] }
 export interface PartidaPreview {
     scenes: PreviewScene[];
+    /** Borda e número das peças (a "cor" do time no editor). */
     homeColor: string;
     awayColor: string;
+    /** Fundo das peças (a "cor principal" do time no editor). */
+    homeBgColor: string;
+    awayBgColor: string;
     /** Trecho das notas coletivas (dos dois times), em texto simples. */
     collectiveNote: string;
     /** Trecho das notas de cada time (o perfil de um time mostra só a dele). */
@@ -187,6 +191,8 @@ export async function loadPartidaPreview(id: string): Promise<PartidaPreview> {
         scenes: scenes.filter((s, i) => i === 0 || s.home.length + s.away.length > 0),
         homeColor: analysis.home_team_color || '#EF4444',
         awayColor: analysis.away_team_color || '#3B82F6',
+        homeBgColor: analysis.home_team_bg_color || '#090909',
+        awayBgColor: analysis.away_team_bg_color || '#090909',
         collectiveNote: truncate(text, 260),
         sideNotes: { home: truncate(home, 260), away: truncate(away, 260) },
     };

@@ -50,7 +50,7 @@ function SceneStrip({ match, isHim, cache }: { match: PlayerMatch; isHim: (p: Pi
         <div className="prof-scenes">
             {scenes.map(s => (
                 <figure key={s.id ?? 'base'} className="prof-scene">
-                    <div className="lib-pitchbox"><PitchSvg home={s.home} away={s.away} homeColor={data.homeColor} awayColor={data.awayColor} focus={focus} /></div>
+                    <div className="lib-pitchbox"><PitchSvg home={s.home} away={s.away} homeColor={data.homeColor} awayColor={data.awayColor} homeBgColor={data.homeBgColor} awayBgColor={data.awayBgColor} focus={focus} /></div>
                     <figcaption>{s.title}</figcaption>
                 </figure>
             ))}

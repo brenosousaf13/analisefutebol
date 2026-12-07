@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import toast, { Toaster } from 'react-hot-toast';
-import { ChevronDown, Copy, ExternalLink, LayoutGrid, List, Pencil, Search, Share2, Trash2, X } from 'lucide-react';
+import { ChevronDown, Copy, ExternalLink, LayoutGrid, List, Pencil, Search, Trash2, X } from 'lucide-react';
 import AppLayout from '../layouts/AppLayout';
 import NewAnalysisModal from '../components/NewAnalysisModal';
 import { analysisService } from '../services/analysisService';
@@ -230,9 +230,7 @@ export default function Library() {
     const menuFor = (item: LibraryItem): MenuEntry[] => {
         if (item.kind === 'partida') {
             return [
-                { label: 'Abrir análise', icon: <ExternalLink size={16} />, onClick: () => openEditor(item.analysisId!) },
                 { label: 'Duplicar', icon: <Copy size={16} />, onClick: () => void duplicate(item.analysisId!) },
-                { label: 'Compartilhar', icon: <Share2 size={16} />, onClick: () => void share(item.analysisId!) },
                 { label: 'Excluir', icon: <Trash2 size={16} />, danger: true, onClick: () => setPendingDelete([item]) },
             ];
         }

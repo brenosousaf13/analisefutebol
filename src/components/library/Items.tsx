@@ -94,7 +94,7 @@ export function ItemCard({ item, selected, checked, selectable, menu, partidaTit
                     <>
                         <span className="lib-cover">
                             {item.kind === 'partida' ? <PartidaCover item={item} /> : <MediaCover item={item} />}
-                            <span className="lib-kind">{item.kind === 'midia' ? (item.media.kind === 'image' ? 'Imagem' : 'Vídeo') : KIND_LABEL[item.kind]}</span>
+                            {item.kind === 'midia' && <span className="lib-kind">{item.media.kind === 'image' ? 'Imagem' : 'Vídeo'}</span>}
                         </span>
                         <span className="lib-card-body">
                             <span className="lib-title">{item.title}</span>
