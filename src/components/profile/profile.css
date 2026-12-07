@@ -54,7 +54,7 @@ a.prof-teamchip:hover { background: var(--z-bg-muted); }
 .prof-mrow-date { color: var(--z-text-2); font-variant-numeric: tabular-nums; }
 .prof-mrow-match { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .prof-mrow-match .names { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-.prof-mrow-match .names b { margin: 0 3px; font-variant-numeric: tabular-nums; }
+.prof-mrow-match .vs { color: var(--z-text-3); font-size: 13px; }
 .prof-mrow-comp { color: var(--z-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Grade de cartões: largura fixa, alinhada à esquerda (com poucos jogos os cartões não esticam) */
@@ -115,6 +115,12 @@ a.prof-teamchip:hover { background: var(--z-bg-muted); }
 .prof-scene { margin: 0; }
 .prof-scene figcaption { margin-top: 5px; font-size: 12px; color: var(--z-text-3); }
 .prof-scene-skel { aspect-ratio: 105 / 68; }
+
+/* Celular e tablet: botões Grade/Lista menores (mesmo tamanho da Biblioteca) */
+@media (max-width: 1023px) {
+  .prof-toolbar .lib-seg button { width: 30px; height: 30px; }
+  .prof-toolbar .lib-seg svg { width: 14px; height: 14px; }
+}
 
 /* Celular e telas estreitas */
 @media (max-width: 899px) {

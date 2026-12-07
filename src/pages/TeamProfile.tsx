@@ -50,7 +50,7 @@ function MatchCard({ row, selected, onSelect }: { row: TeamMatchRow; selected: b
                 </span>
                 <span className="lib-card-body">
                     <span className="prof-vs"><ResultPill result={row.result} /></span>
-                    <span className="lib-title" style={{ marginTop: 4 }}>{a.titulo}</span>
+                    <span className="lib-title" style={{ marginTop: 4 }}>vs {row.opponent || 'Adversário'}</span>
                     <span className="lib-meta" style={{ display: 'block' }}>{[a.competition, a.season, formatDay(a.created_at)].filter(Boolean).join(' · ')}</span>
                 </span>
             </button>
@@ -64,9 +64,9 @@ function MatchRowView({ row, selected, onSelect }: { row: TeamMatchRow; selected
         <button type="button" className={`prof-mrow${selected ? ' is-selected' : ''}`} onClick={onSelect} aria-pressed={selected}>
             <span className="prof-mrow-date">{formatDay(a.created_at)}</span>
             <span className="prof-mrow-match">
-                <Crest logo={a.home_team_logo} name={a.home_team_name} size={20} />
-                <span className="names">{a.home_team_name} <b>{a.home_score + a.away_score > 0 ? `${a.home_score} × ${a.away_score}` : '×'}</b> {a.away_team_name}</span>
-                <Crest logo={a.away_team_logo} name={a.away_team_name} size={20} />
+                <span className="vs">vs</span>
+                <Crest logo={row.opponentLogo} name={row.opponent} size={44} />
+                <span className="names">{row.opponent || 'Adversário'}</span>
                 <ResultPill result={row.result} />
             </span>
             <span className="prof-mrow-comp">{[a.competition, a.season].filter(Boolean).join(' · ') || '—'}</span>
@@ -160,7 +160,6 @@ export default function TeamProfile() {
     const setView = (v: View) => { setViewState(v); try { window.localStorage.setItem(VIEW_KEY, v); } catch { /* sem armazenamento */ } };
     const [competition, setCompetition] = useState(ALL);
     const [season, setSeason] = useState(ALL);
-    const [sort, setSort] = useState<'data' | 'edicao'>('data');
     const matches = useMemo(() => data?.matches ?? [], [data]);
     const competitions = useMemo(() => {
         const counts = new Map<string, number>();
@@ -168,11 +167,8 @@ export default function TeamProfile() {
         return [...counts.entries()].sort((a, b) => b[1] - a[1]);
     }, [matches]);
     const seasons = useMemo(() => [...new Set(matches.map(m => m.analysis.season).filter((s): s is string => !!s))].sort().reverse(), [matches]);
-    const shownMatches = useMemo(() => {
-        const list = matches.filter(m => (!competition || m.analysis.competition === competition)
-            && (!season || m.analysis.season === season));
-        return sort === 'edicao' ? [...list].sort((a, b) => b.analysis.updated_at.localeCompare(a.analysis.updated_at)) : list;
-    }, [matches, competition, season, sort]);
+    const shownMatches = useMemo(() => matches.filter(m => (!competition || m.analysis.competition === competition)
+        && (!season || m.analysis.season === season)), [matches, competition, season]);
 
     /* ───── aba Elenco ───── */
     const players = useMemo(() => data?.players ?? [], [data]);
@@ -242,7 +238,6 @@ export default function TeamProfile() {
                         {competitions.length > 1 && <SelectChip label="Competição" value={competition} onChange={setCompetition} options={[{ value: ALL, label: 'Todas' }, ...competitions.map(([c]) => ({ value: c, label: c }))]} />}
                         {seasons.length > 1 && <SelectChip label="Temporada" value={season} onChange={setSeason} options={[{ value: ALL, label: 'Todas' }, ...seasons.map(s => ({ value: s, label: s }))]} />}
                         <span className="spacer" />
-                        <SelectChip label="Ordem" value={sort} onChange={v => setSort(v as typeof sort)} options={[{ value: 'data', label: 'Mais recentes' }, { value: 'edicao', label: 'Última edição' }]} />
                         <div className="lib-seg" role="group" aria-label="Modo de exibição">
                             <button type="button" aria-pressed={view === 'grade'} aria-label="Grade" title="Grade" onClick={() => setView('grade')}><LayoutGrid size={16} /></button>
                             <button type="button" aria-pressed={view === 'lista'} aria-label="Lista" title="Lista" onClick={() => setView('lista')}><List size={16} /></button>
