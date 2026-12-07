@@ -1,35 +1,30 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { ExternalLink, LayoutGrid, List, Share2 } from 'lucide-react';
+import { ChevronDown, ExternalLink, LayoutGrid, List, Search, Share2, X } from 'lucide-react';
 import AppLayout from '../layouts/AppLayout';
 import { loadTeamExtras, loadTeamProfile, type TeamExtras, type TeamProfileData } from '../services/profileService';
 import type { PartidaPreview } from '../services/libraryService';
 import {
-    buildLibraryItems, formatDay, type LibraryItem, type MidiaItem,
+    MIN_QUERY, applyRefinements, buildFilterOptions, buildLibraryItems, formatDay, groupItems, normalize, sortItems,
+    type FilterOption, type LibraryItem, type MidiaItem, type PartidaItem,
 } from '../utils/libraryModel';
 import {
     POSITION_GROUPS, parseTeamRef, playerProfilePath, positionGroup,
     type PositionGroup, type TeamMatchRow, type TeamPlayer,
 } from '../utils/profileModel';
-import { Crest, MasonryGrid, PitchLines, PlayerAvatar } from '../components/library/ui';
+import { Crest, MasonryGrid, PlayerAvatar } from '../components/library/ui';
 import { ItemCard } from '../components/library/Items';
-import type { MenuEntry } from '../components/library/Menus';
+import { FilterMenu, MobileFilters, ViewMenu, type MenuEntry } from '../components/library/Menus';
+import { useLibraryPrefs } from '../components/library/useLibraryPrefs';
 import PreviewPanel from '../components/library/PreviewPanel';
-import { ErrorState } from '../components/library/States';
-import { BackLink, ResultPill, Segmented, SelectChip } from '../components/profile/ProfileParts';
+import { ErrorState, NoResults } from '../components/library/States';
+import { BackLink, ResultPill, Segmented } from '../components/profile/ProfileParts';
 import { useAnalysisActions } from '../components/profile/useAnalysisActions';
 import '../components/library/library.css';
 import '../components/profile/profile.css';
 
 type TabKey = 'analises' | 'jogadores' | 'midias';
-type View = 'grade' | 'lista';
-const VIEW_KEY = 'zona14_profile_view_v1';
-const ALL = '';
-
-function readView(): View {
-    try { return window.localStorage.getItem(VIEW_KEY) === 'lista' ? 'lista' : 'grade'; } catch { return 'grade'; }
-}
 
 /* ───────────── partidas ───────────── */
 
@@ -39,14 +34,15 @@ function MatchCard({ row, selected, onSelect }: { row: TeamMatchRow; selected: b
         <li className={`lib-card${selected ? ' is-selected' : ''}`}>
             <button type="button" className="lib-card-main" onClick={onSelect} aria-pressed={selected}>
                 <span className="lib-cover">
-                    <div className="lib-pitch">
-                        <PitchLines />
-                        <div className="lib-pitch-teams">
-                            <Crest logo={a.home_team_logo} name={a.home_team_name} size={44} />
-                            <span className="lib-score">{a.home_score + a.away_score > 0 ? `${a.home_score} – ${a.away_score}` : '×'}</span>
-                            <Crest logo={a.away_team_logo} name={a.away_team_name} size={44} />
+                    {a.thumbnail_url ? <img src={a.thumbnail_url} alt="" loading="lazy" decoding="async" /> : (
+                        <div className="lib-pitch">
+                            <div className="lib-pitch-teams">
+                                <Crest logo={a.home_team_logo} name={a.home_team_name} size={56} />
+                                <span className="lib-score">{a.home_score + a.away_score > 0 ? `${a.home_score} – ${a.away_score}` : '×'}</span>
+                                <Crest logo={a.away_team_logo} name={a.away_team_name} size={56} />
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </span>
                 <span className="lib-card-body">
                     <span className="prof-vs"><ResultPill result={row.result} /></span>
@@ -140,6 +136,8 @@ export default function TeamProfile() {
         if (!selectedKey) return;
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== 'Escape' || document.querySelector('.lib-pop, .lib-modal-bg')) return;
+            const target = e.target as HTMLElement | null;
+            if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
             setParams(prev => { const p = new URLSearchParams(prev); p.delete('item'); return p; }, { replace: true });
         };
         document.addEventListener('keydown', onKey);
@@ -156,19 +154,41 @@ export default function TeamProfile() {
             : [];
 
     /* ───── aba Análises ───── */
-    const [view, setViewState] = useState<View>(readView);
-    const setView = (v: View) => { setViewState(v); try { window.localStorage.setItem(VIEW_KEY, v); } catch { /* sem armazenamento */ } };
-    const [competition, setCompetition] = useState(ALL);
-    const [season, setSeason] = useState(ALL);
+    // Mesmas preferências, busca e filtros da Biblioteca, aplicados só às partidas deste time.
+    const [prefs, setPrefs] = useLibraryPrefs();
+    const listView = prefs.view === 'lista';
+    const [queryInput, setQueryInput] = useState('');
+    const [competitions, setCompetitions] = useState<string[]>([]);
+    const [seasons, setSeasons] = useState<string[]>([]);
+    const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
     const matches = useMemo(() => data?.matches ?? [], [data]);
-    const competitions = useMemo(() => {
+    const rowsById = useMemo(() => new Map(matches.map(m => [m.analysis.id, m])), [matches]);
+    const partidaItems = useMemo(
+        () => items.filter((i): i is PartidaItem => i.kind === 'partida' && !!i.analysisId && rowsById.has(i.analysisId)),
+        [items, rowsById],
+    );
+    const competitionOptions = useMemo(() => buildFilterOptions(partidaItems).competicoes, [partidaItems]);
+    const seasonOptions = useMemo<FilterOption[]>(() => {
         const counts = new Map<string, number>();
-        for (const m of matches) if (m.analysis.competition) counts.set(m.analysis.competition, (counts.get(m.analysis.competition) ?? 0) + 1);
-        return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-    }, [matches]);
-    const seasons = useMemo(() => [...new Set(matches.map(m => m.analysis.season).filter((s): s is string => !!s))].sort().reverse(), [matches]);
-    const shownMatches = useMemo(() => matches.filter(m => (!competition || m.analysis.competition === competition)
-        && (!season || m.analysis.season === season)), [matches, competition, season]);
+        for (const i of partidaItems) if (i.season) counts.set(i.season, (counts.get(i.season) ?? 0) + 1);
+        return [...counts.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([value, count]) => ({ value, label: value, count }));
+    }, [partidaItems]);
+    const shownMatches = useMemo(
+        () => sortItems(
+            applyRefinements(partidaItems, { query: queryInput, times: [], jogadores: [], competicoes: competitions })
+                .filter(i => seasons.length === 0 || seasons.includes(i.season)),
+            prefs.sort,
+        ) as PartidaItem[],
+        [partidaItems, queryInput, competitions, seasons, prefs.sort],
+    );
+    const matchGroups = useMemo(() => groupItems(shownMatches, prefs.group), [shownMatches, prefs.group]);
+    const filterCount = competitions.length + seasons.length;
+    const refining = normalize(queryInput).length >= MIN_QUERY || filterCount > 0;
+    const clearFilters = () => { setCompetitions([]); setSeasons([]); };
+    const filterGroups = [
+        { label: 'Competição', options: competitionOptions, selected: competitions, onChange: setCompetitions, empty: 'Nenhuma competição ainda.' },
+        ...(seasonOptions.length > 0 ? [{ label: 'Temporada', options: seasonOptions, selected: seasons, onChange: setSeasons, empty: 'Nenhuma temporada ainda.' }] : []),
+    ];
 
     /* ───── aba Elenco ───── */
     const players = useMemo(() => data?.players ?? [], [data]);
@@ -209,16 +229,77 @@ export default function TeamProfile() {
                 </div>
             </header>
 
-            <Segmented<TabKey>
-                label="Seções do perfil" value={tab} onChange={t => patch({ aba: t === 'analises' ? null : t, item: null })}
-                options={[
-                    { value: 'analises', label: 'Partidas' },
-                    { value: 'jogadores', label: 'Elenco' },
-                    { value: 'midias', label: 'Mídias' },
-                ]}
-            />
+            {/* Mesma barra da Biblioteca: abas à esquerda, Visualização e Grade/Lista à direita; filtros e busca embaixo. */}
+            <div className="lib-toolbar">
+                <Segmented<TabKey>
+                    label="Seções do perfil" value={tab} onChange={t => patch({ aba: t === 'analises' ? null : t, item: null })}
+                    options={[
+                        { value: 'analises', label: 'Partidas' },
+                        { value: 'jogadores', label: 'Elenco' },
+                        { value: 'midias', label: 'Mídias' },
+                    ]}
+                />
+                {tab === 'analises' && (
+                    <div className="lib-tools">
+                        <div className="lib-filters-mobile">
+                            <MobileFilters groups={filterGroups} activeCount={filterCount} onClear={clearFilters} />
+                        </div>
+                        <ViewMenu prefs={prefs} onChange={setPrefs} />
+                        <div className="lib-seg" role="group" aria-label="Modo de exibição">
+                            <button type="button" aria-pressed={!listView} aria-label="Grade" title="Grade" onClick={() => setPrefs({ ...prefs, view: 'grade' })}><LayoutGrid size={16} /></button>
+                            <button type="button" aria-pressed={listView} aria-label="Lista" title="Lista" onClick={() => setPrefs({ ...prefs, view: 'lista' })}><List size={16} /></button>
+                        </div>
+                    </div>
+                )}
+            </div>
+            {tab === 'analises' && (
+                <div className="lib-filterbar">
+                    <div className="lib-filters">
+                        {filterGroups.map(g => <FilterMenu key={g.label} {...g} />)}
+                        {filterCount > 0 && <button type="button" className="lib-link" onClick={clearFilters}>Limpar filtros</button>}
+                    </div>
+                    <div className="z14-search lib-search">
+                        <Search size={16} />
+                        <input
+                            type="text" value={queryInput} onChange={e => setQueryInput(e.target.value)}
+                            onKeyDown={e => { if (e.key === 'Escape') setQueryInput(''); }}
+                            placeholder="Busque nas análises" aria-label="Busque nas análises" autoComplete="off" spellCheck={false}
+                        />
+                        {queryInput && (
+                            <button type="button" className="z14-search-clear" onClick={() => setQueryInput('')} aria-label="Limpar busca"><X size={15} /></button>
+                        )}
+                    </div>
+                </div>
+            )}
         </>
     ) : null;
+
+    const renderMatches = () => (
+        <>
+            {listView && (
+                <div className="prof-mtable">
+                    <div className="prof-mrow is-head" aria-hidden="true"><span>Data</span><span>Partida</span><span className="prof-mrow-comp">Competição</span></div>
+                </div>
+            )}
+            {matchGroups.map(g => {
+                const hidden = collapsed.has(g.key) && prefs.group !== 'nenhum';
+                const rows = g.items.map(i => rowsById.get(i.analysisId!)).filter((r): r is TeamMatchRow => !!r);
+                return (
+                    <section key={g.key} className="lib-group" aria-label={g.label || undefined}>
+                        {prefs.group !== 'nenhum' && (
+                            <button type="button" className="lib-group-head" aria-expanded={!hidden}
+                                onClick={() => setCollapsed(prev => { const next = new Set(prev); if (next.has(g.key)) next.delete(g.key); else next.add(g.key); return next; })}>
+                                <ChevronDown size={16} /> {g.label} <span className="n">{g.items.length}</span>
+                            </button>
+                        )}
+                        {!hidden && (listView
+                            ? <div>{rows.map(row => <MatchRowView key={row.analysis.id} row={row} selected={selectedKey === `partida:${row.analysis.id}`} onSelect={() => select(`partida:${row.analysis.id}`)} />)}</div>
+                            : <MasonryGrid className="lib-grid">{rows.map(row => <MatchCard key={row.analysis.id} row={row} selected={selectedKey === `partida:${row.analysis.id}`} onSelect={() => select(`partida:${row.analysis.id}`)} />)}</MasonryGrid>)}
+                    </section>
+                );
+            })}
+        </>
+    );
 
     let body: React.ReactNode = null;
     if (status === 'loading') body = <div className="prof-loading"><div className="lib-skel" style={{ height: 96 }} /><div className="lib-skel" style={{ height: 320, marginTop: 24 }} /></div>;
@@ -233,27 +314,10 @@ export default function TeamProfile() {
     else if (data && team) body = (
         <>
             {tab === 'analises' && (
-                <section className="prof-section" aria-label="Partidas">
-                    <div className="prof-toolbar">
-                        {competitions.length > 1 && <SelectChip label="Competição" value={competition} onChange={setCompetition} options={[{ value: ALL, label: 'Todas' }, ...competitions.map(([c]) => ({ value: c, label: c }))]} />}
-                        {seasons.length > 1 && <SelectChip label="Temporada" value={season} onChange={setSeason} options={[{ value: ALL, label: 'Todas' }, ...seasons.map(s => ({ value: s, label: s }))]} />}
-                        <span className="spacer" />
-                        <div className="lib-seg" role="group" aria-label="Modo de exibição">
-                            <button type="button" aria-pressed={view === 'grade'} aria-label="Grade" title="Grade" onClick={() => setView('grade')}><LayoutGrid size={16} /></button>
-                            <button type="button" aria-pressed={view === 'lista'} aria-label="Lista" title="Lista" onClick={() => setView('lista')}><List size={16} /></button>
-                        </div>
-                    </div>
-
-                    {shownMatches.length === 0 ? <p className="prof-none">Nenhuma análise com esses filtros.</p> : view === 'grade' ? (
-                        <MasonryGrid className="lib-grid">
-                            {shownMatches.map(row => <MatchCard key={row.analysis.id} row={row} selected={selectedKey === `partida:${row.analysis.id}`} onSelect={() => select(`partida:${row.analysis.id}`)} />)}
-                        </MasonryGrid>
-                    ) : (
-                        <div className="prof-mtable">
-                            <div className="prof-mrow is-head" aria-hidden="true"><span>Data</span><span>Partida</span><span className="prof-mrow-comp">Competição</span></div>
-                            {shownMatches.map(row => <MatchRowView key={row.analysis.id} row={row} selected={selectedKey === `partida:${row.analysis.id}`} onSelect={() => select(`partida:${row.analysis.id}`)} />)}
-                        </div>
-                    )}
+                <section aria-label="Partidas">
+                    {shownMatches.length === 0
+                        ? (refining ? <NoResults query={queryInput} onClear={() => { setQueryInput(''); clearFilters(); }} /> : <p className="prof-none">Nenhuma análise com este time.</p>)
+                        : renderMatches()}
                 </section>
             )}
 

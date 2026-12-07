@@ -7,10 +7,11 @@ import NewAnalysisModal from '../components/NewAnalysisModal';
 import { analysisService } from '../services/analysisService';
 import { deleteMedia, getPublicLink, loadLibrary, type LibraryData, type PartidaPreview } from '../services/libraryService';
 import {
-    MIN_QUERY, PREFS_KEY, applyRefinements, buildFilterOptions, buildLibraryItems, filterByTab,
-    groupItems, parsePrefs, readUrlState, sortItems, writeUrlState,
-    type LibraryItem, type LibraryPrefs, type LibraryUrlState, type MidiaItem, type SortKey,
+    MIN_QUERY, applyRefinements, buildFilterOptions, buildLibraryItems, filterByTab,
+    groupItems, readUrlState, sortItems, writeUrlState,
+    type LibraryItem, type LibraryUrlState, type MidiaItem, type SortKey,
 } from '../utils/libraryModel';
+import { useLibraryPrefs } from '../components/library/useLibraryPrefs';
 import { ConfirmDialog, Crest, MasonryGrid, PlayerAvatar } from '../components/library/ui';
 import { FilterMenu, MobileFilters, NewMenu, Tabs, ViewMenu, type MenuEntry } from '../components/library/Menus';
 import { ItemCard, ItemRow, ListHeader, type ItemViewProps } from '../components/library/Items';
@@ -22,15 +23,6 @@ import { EmptyAll, EmptyTab, ErrorState, NoResults, SkeletonList } from '../comp
 import '../components/library/library.css';
 
 const PAGE_SIZE = 60;
-
-function readPrefs(): LibraryPrefs {
-    let stored: string | null = null;
-    try { stored = window.localStorage.getItem(PREFS_KEY); } catch { /* sem armazenamento */ }
-    const prefs = parsePrefs(stored);
-    // Primeira visita no celular: a lista é a visão padrão.
-    if (stored === null && window.matchMedia('(max-width: 719px)').matches) return { ...prefs, view: 'lista' };
-    return prefs;
-}
 
 const isSelectable = (item: LibraryItem) => item.kind !== 'anotacao';
 
@@ -81,11 +73,7 @@ export default function Library() {
     }, [queryInput, patchUrl]);
 
     /* ───── preferências (ficam no navegador) ───── */
-    const [prefs, setPrefsState] = useState<LibraryPrefs>(readPrefs);
-    const setPrefs = (next: LibraryPrefs) => {
-        setPrefsState(next);
-        try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(next)); } catch { /* sem armazenamento: vale só nesta visita */ }
-    };
+    const [prefs, setPrefs] = useLibraryPrefs();
 
     /* ───── lista na tela ───── */
     const refined = useMemo(
