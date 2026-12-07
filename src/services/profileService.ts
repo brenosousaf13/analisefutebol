@@ -70,7 +70,7 @@ export async function loadTeamProfile(ref: TeamKey): Promise<TeamProfileData | n
     };
 }
 
-export interface TeamExtras { country: string; coach: string; positions: Map<number, string> }
+export interface TeamExtras { country: string; national: boolean; coach: string; positions: Map<number, string> }
 
 /**
  * País (sem prazo), técnico e posições do elenco (60 dias). Os dois últimos têm cache próprio do
@@ -91,7 +91,9 @@ export async function loadTeamExtras(teamId: number): Promise<TeamExtras> {
             return squad.map(p => [p.id, p.position] as [number, string]);
         }).catch(() => [] as Array<[number, string]>),
     ]);
-    return { country: countryPt(info?.country), coach, positions: new Map(positions) };
+    // Seleção: o nome do time é o próprio país (mesma regra de loadPlayerClub).
+    const national = !!info?.country && normalize(info.name) === normalize(info.country);
+    return { country: countryPt(info?.country), national, coach, positions: new Map(positions) };
 }
 
 export async function loadPlayerProfile(ref: PlayerRef): Promise<PlayerProfileData | null> {

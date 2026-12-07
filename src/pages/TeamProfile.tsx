@@ -6,7 +6,7 @@ import AppLayout from '../layouts/AppLayout';
 import { loadTeamExtras, loadTeamProfile, type TeamExtras, type TeamProfileData } from '../services/profileService';
 import type { PartidaPreview } from '../services/libraryService';
 import {
-    buildLibraryItems, formatDay, formatRelative, normalize, type LibraryItem, type MidiaItem,
+    buildLibraryItems, formatDay, formatRelative, type LibraryItem, type MidiaItem,
 } from '../utils/libraryModel';
 import {
     POSITION_GROUPS, parseTeamRef, playerProfilePath, positionGroup,
@@ -17,7 +17,7 @@ import { ItemCard } from '../components/library/Items';
 import type { MenuEntry } from '../components/library/Menus';
 import PreviewPanel from '../components/library/PreviewPanel';
 import { ErrorState } from '../components/library/States';
-import { BackLink, ResultPill, SearchInput, Segmented, SelectChip } from '../components/profile/ProfileParts';
+import { BackLink, ResultPill, Segmented, SelectChip } from '../components/profile/ProfileParts';
 import { useAnalysisActions } from '../components/profile/useAnalysisActions';
 import '../components/library/library.css';
 import '../components/profile/profile.css';
@@ -162,7 +162,6 @@ export default function TeamProfile() {
     const setView = (v: View) => { setViewState(v); try { window.localStorage.setItem(VIEW_KEY, v); } catch { /* sem armazenamento */ } };
     const [competition, setCompetition] = useState(ALL);
     const [season, setSeason] = useState(ALL);
-    const [venue, setVenue] = useState<'' | 'home' | 'away'>(ALL);
     const [sort, setSort] = useState<'data' | 'edicao'>('data');
     const matches = useMemo(() => data?.matches ?? [], [data]);
     const competitions = useMemo(() => {
@@ -173,25 +172,18 @@ export default function TeamProfile() {
     const seasons = useMemo(() => [...new Set(matches.map(m => m.analysis.season).filter((s): s is string => !!s))].sort().reverse(), [matches]);
     const shownMatches = useMemo(() => {
         const list = matches.filter(m => (!competition || m.analysis.competition === competition)
-            && (!season || m.analysis.season === season) && (!venue || m.side === venue));
+            && (!season || m.analysis.season === season));
         return sort === 'edicao' ? [...list].sort((a, b) => b.analysis.updated_at.localeCompare(a.analysis.updated_at)) : list;
-    }, [matches, competition, season, venue, sort]);
+    }, [matches, competition, season, sort]);
 
-    /* ───── aba Jogadores ───── */
-    const [playerMode, setPlayerMode] = useState<'todos' | 'anotados'>('todos');
-    const [playerQuery, setPlayerQuery] = useState('');
+    /* ───── aba Elenco ───── */
     const players = useMemo(() => data?.players ?? [], [data]);
     const noted = players.filter(p => p.notes > 0);
-    const shownPlayers = useMemo(() => {
-        const q = normalize(playerQuery);
-        return players.filter(p => (playerMode === 'todos' || p.notes > 0)
-            && (!q || normalize(`${p.name} ${p.number ?? ''}`).includes(q)));
-    }, [players, playerMode, playerQuery]);
     const playerGroups = useMemo(() => {
         const positions = info?.positions;
-        if (!positions || positions.size === 0) return [{ label: '', players: [...shownPlayers].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')) }];
+        if (!positions || positions.size === 0) return [{ label: '', players: [...players].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')) }];
         const groups = new Map<PositionGroup, TeamPlayer[]>();
-        for (const p of shownPlayers) {
+        for (const p of players) {
             const g = positionGroup(positions.get(p.playerId));
             groups.set(g, [...(groups.get(g) ?? []), p]);
         }
@@ -199,8 +191,8 @@ export default function TeamProfile() {
             label: g,
             players: groups.get(g)!.sort((a, b) => (a.number ?? 999) - (b.number ?? 999) || a.name.localeCompare(b.name, 'pt-BR')),
         }));
-    }, [shownPlayers, info]);
-    const seeAllNoted = () => { setPlayerMode('anotados'); setPlayerQuery(''); patch({ aba: 'jogadores', item: null }); window.scrollTo({ top: 0 }); };
+    }, [players, info]);
+    const seeAllNoted = () => { patch({ aba: 'jogadores', item: null }); window.scrollTo({ top: 0 }); };
 
     /* ───── aba Mídias ───── */
     const [mediaKind, setMediaKind] = useState<'todas' | 'video' | 'image'>('todas');
@@ -211,6 +203,31 @@ export default function TeamProfile() {
     /* ───── telas ───── */
     const team = data?.team;
     const teamRef = team ? { name: team.name, logo: team.logo } : { name: '', logo: '' };
+
+    /* Cabeçalho e abas ficam acima da grade da prévia, como na Biblioteca: o painel começa na linha dos cartões. */
+    const top = data && team ? (
+        <>
+            <header className="prof-head">
+                <Crest logo={team.logo} name={team.name} size={64} />
+                <div className="prof-head-txt">
+                    <h1>{team.name}</h1>
+                    <div className="prof-facts">
+                        {info?.country && !info.national && <span>{info.country}</span>}
+                        {info?.coach && <span>Técnico: <b>{info.coach}</b></span>}
+                    </div>
+                </div>
+            </header>
+
+            <Segmented<TabKey>
+                label="Seções do perfil" value={tab} onChange={t => patch({ aba: t === 'analises' ? null : t, item: null })}
+                options={[
+                    { value: 'analises', label: 'Análises' },
+                    { value: 'jogadores', label: 'Elenco' },
+                    { value: 'midias', label: 'Mídias' },
+                ]}
+            />
+        </>
+    ) : null;
 
     let body: React.ReactNode = null;
     if (status === 'loading') body = <div className="prof-loading"><div className="lib-skel" style={{ height: 96 }} /><div className="lib-skel" style={{ height: 320, marginTop: 24 }} /></div>;
@@ -224,27 +241,6 @@ export default function TeamProfile() {
     );
     else if (data && team) body = (
         <>
-            <header className="prof-head">
-                <Crest logo={team.logo} name={team.name} size={64} />
-                <div className="prof-head-txt">
-                    <span className="prof-kicker">Time</span>
-                    <h1>{team.name}</h1>
-                    <div className="prof-facts">
-                        {info?.country && <span>{info.country}</span>}
-                        {info?.coach && <span>Técnico: <b>{info.coach}</b></span>}
-                    </div>
-                </div>
-            </header>
-
-            <Segmented<TabKey>
-                label="Seções do perfil" value={tab} onChange={t => patch({ aba: t === 'analises' ? null : t, item: null })}
-                options={[
-                    { value: 'analises', label: 'Análises', count: matches.length },
-                    { value: 'jogadores', label: 'Jogadores', count: players.length },
-                    { value: 'midias', label: 'Mídias', count: mediaItems.length },
-                ]}
-            />
-
             {tab === 'analises' && (
                 <section className="prof-section" aria-label="Análises">
                     <div className="prof-toolbar">
@@ -255,7 +251,6 @@ export default function TeamProfile() {
                             />
                         )}
                         {seasons.length > 1 && <SelectChip label="Temporada" value={season} onChange={setSeason} options={[{ value: ALL, label: 'Todas' }, ...seasons.map(s => ({ value: s, label: s }))]} />}
-                        <SelectChip label="Mando" value={venue} onChange={v => setVenue(v as typeof venue)} options={[{ value: ALL, label: 'Todos' }, { value: 'home', label: 'Mandante' }, { value: 'away', label: 'Visitante' }]} />
                         <span className="spacer" />
                         <SelectChip label="Ordem" value={sort} onChange={v => setSort(v as typeof sort)} options={[{ value: 'data', label: 'Mais recentes' }, { value: 'edicao', label: 'Última edição' }]} />
                         <div className="lib-seg" role="group" aria-label="Modo de exibição">
@@ -297,15 +292,8 @@ export default function TeamProfile() {
             )}
 
             {tab === 'jogadores' && (
-                <section className="prof-section" aria-label="Jogadores">
-                    <div className="prof-toolbar">
-                        <Segmented<'todos' | 'anotados'>
-                            label="Jogadores" value={playerMode} onChange={setPlayerMode}
-                            options={[{ value: 'todos', label: 'Todos', count: players.length }, { value: 'anotados', label: 'Com anotação', count: noted.length }]}
-                        />
-                        <SearchInput value={playerQuery} onChange={setPlayerQuery} placeholder="Buscar jogador" />
-                    </div>
-                    {shownPlayers.length === 0 ? <p className="prof-none">Nenhum jogador encontrado.</p> : playerGroups.map(g => (
+                <section className="prof-section" aria-label="Elenco">
+                    {players.length === 0 ? <p className="prof-none">Nenhum jogador encontrado.</p> : playerGroups.map(g => (
                         <div key={g.label || 'todos'} className="prof-pgroup">
                             {g.label && <h2 className="prof-pgroup-head">{g.label} <span>{g.players.length}</span></h2>}
                             <div className="prof-pgrid">{g.players.map(p => <PlayerCard key={p.key} player={p} team={teamRef} />)}</div>
@@ -343,21 +331,23 @@ export default function TeamProfile() {
 
     return (
         <AppLayout>
-            <div className={`lib prof${selected ? ' has-panel' : ''}`}>
-                <div className="lib-main">
-                    <BackLink />
-                    {body}
+            <div className="lib-page prof">
+                <BackLink />
+                {top}
+                {/* A prévia acompanha a lista: começa na mesma linha dos cartões (igual à Biblioteca). */}
+                <div className={`lib${selected ? ' has-panel' : ''}`}>
+                    <div className="lib-main">{body}</div>
+                    {selected && (
+                        <>
+                            <div className="lib-panel-backdrop" onClick={() => select(null)} aria-hidden="true" />
+                            <PreviewPanel
+                                key={selected.key} item={selected} items={items} analysesById={analysesById} menu={menuFor(selected)} previewCache={previewCache}
+                                onClose={() => select(null)} onSelectKey={select} onOpenEditor={openEditor} onShare={id => void share(id)}
+                                onEditMedia={() => undefined} sideOf={id => sides.get(id)}
+                            />
+                        </>
+                    )}
                 </div>
-                {selected && (
-                    <>
-                        <div className="lib-panel-backdrop" onClick={() => select(null)} aria-hidden="true" />
-                        <PreviewPanel
-                            key={selected.key} item={selected} items={items} analysesById={analysesById} menu={menuFor(selected)} previewCache={previewCache}
-                            onClose={() => select(null)} onSelectKey={select} onOpenEditor={openEditor} onShare={id => void share(id)}
-                            onEditMedia={() => undefined} sideOf={id => sides.get(id)}
-                        />
-                    </>
-                )}
             </div>
             <Toaster position="bottom-right" />
         </AppLayout>
