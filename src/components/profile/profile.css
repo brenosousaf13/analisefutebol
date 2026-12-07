@@ -55,6 +55,9 @@ a.prof-teamchip:hover { background: var(--z-bg-muted); }
 .prof-mrow-match { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .prof-mrow-match .names { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 .prof-mrow-match .vs { color: var(--z-text-3); font-size: 13px; }
+@media (min-width: 1024px) {
+  .prof-mrow-match .lib-crest, .prof-mrow-match .lib-crest-fallback { width: 30px !important; height: 30px !important; }
+}
 .prof-mrow-comp { color: var(--z-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /*

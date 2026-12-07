@@ -200,7 +200,7 @@ export default function TeamProfile() {
             const g = positionGroup(positions.get(p.playerId));
             groups.set(g, [...(groups.get(g) ?? []), p]);
         }
-        return POSITION_GROUPS.filter(g => groups.has(g)).map(g => ({
+        return POSITION_GROUPS.filter(g => g !== 'Outros' && groups.has(g)).map(g => ({
             label: g,
             players: groups.get(g)!.sort((a, b) => (a.number ?? 999) - (b.number ?? 999) || a.name.localeCompare(b.name, 'pt-BR')),
         }));

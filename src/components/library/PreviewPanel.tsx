@@ -144,7 +144,7 @@ function PartidaPanel({ item, items, menu, previewCache, onClose, onSelectKey, o
                     <TeamLink name={a.home_team_name} logo={a.home_team_logo} />
                     {a.away_team_name && <TeamLink name={a.away_team_name} logo={a.away_team_logo} />}
                 </h2>
-                <div className="lib-sub">{[a.competition, a.season, formatDay(a.created_at), `editada ${formatRelative(a.updated_at)}`].filter(Boolean).join(' · ')}</div>
+                <div className="lib-sub">{[a.competition, a.season, formatDay(a.created_at)].filter(Boolean).join(' · ')}</div>
 
                 {item.players.length > 0 && (
                     <>
