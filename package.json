@@ -16,7 +16,7 @@
     "test:saving": "node --test scripts/atomic-save.test.mjs",
     "test:legacy": "node --test scripts/legacy-possession.test.mjs",
     "test:notes": "node --test scripts/notes-editor.browser.test.mjs",
-    "test:agenda": "node --test scripts/today-fixtures.test.mjs scripts/football-request-queue.test.mjs scripts/agenda-navigation.test.mjs scripts/create-match.test.mjs scripts/friendlies-filter.test.mjs scripts/free-analysis.test.mjs"
+    "test:agenda": "node --test scripts/today-fixtures.test.mjs scripts/football-request-queue.test.mjs scripts/agenda-navigation.test.mjs scripts/create-match.test.mjs scripts/friendlies-filter.test.mjs scripts/cup-filter.test.mjs scripts/free-analysis.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.90.1",

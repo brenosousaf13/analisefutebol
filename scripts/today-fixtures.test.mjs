@@ -107,7 +107,15 @@ test('keeps the last agenda when the daily API quota is exhausted, and explains 
 test('includes exactly the competitions from the Zona 14 spreadsheet, with country-specific ids', async () => {
     const ids = [71, 72, 73, 13, 11, 541, 2, 3, 848, 531, 15, 39, 45, 48, 140, 143, 135, 137, 78, 81, 61, 66, 128, 130,
         1, 34, 32, 29, 30, 31, 33, 37, 10, 4, 5, 9, 22, 6, 7, 806, 913];
-    const allowed = ids.map((id, i) => fixture(i + 1, 'NS', undefined, id));
+    // Copas nacionais só entram com um time da 1ª divisão do país (regra em cup-filter.test.mjs).
+    const { NATIONAL_CUP_TOP_LEAGUE } = await import('../src/data/nationalCups.ts');
+    const { TOP_DIVISION_CLUBS } = await import('../src/data/topDivisionClubs.ts');
+    const allowed = ids.map((id, i) => {
+        const game = fixture(i + 1, 'NS', undefined, id);
+        const topLeague = NATIONAL_CUP_TOP_LEAGUE.get(id);
+        if (topLeague) game.teams.home.id = TOP_DIVISION_CLUBS[topLeague][0][0];
+        return game;
+    });
     // Ligas da lista antiga que não estão na planilha, e homônimas de outros países.
     const excluded = [75, 94, 88, 144, 203, 307, 253, 262, 235, 333, 239, 265, 268, 242, 250, 252, 281, 218, 40, 667, 666, 36, 960];
     globalThis.agendaApi = async () => reply([...allowed, ...excluded.map((id, i) => fixture(i + 100, 'NS', undefined, id))]);

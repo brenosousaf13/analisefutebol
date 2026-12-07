@@ -244,6 +244,18 @@ O casamento é pelo **nome em inglês da API** (`apiNames`), já conferido: "USA
 femininos (liga 666) não estão na lista de competições. O filtro vale em `getDayFixtures` (recorte
 `tracked`); as outras competições não são afetadas. Para mudar a lista de países, edite o arquivo.
 
+**Copas nacionais** (Copa do Brasil, FA Cup, EFL Cup, Copa del Rey, Coppa Italia, DFB-Pokal, Coupe de France,
+Copa Argentina): a partida só entra se **pelo menos um** dos times for da **1ª divisão do país**
+(`isRelevantCupFixture` em [trackedFixtures.ts](src/utils/trackedFixtures.ts)). Corta os jogos de 3ª divisão
+das fases iniciais e poupa as consultas de escalação. A lista de copas → 1ª divisão está em
+[nationalCups.ts](src/data/nationalCups.ts); os clubes, em
+[topDivisionClubs.ts](src/data/topDivisionClubs.ts), **gerado** por `node scripts/generate-top-division-clubs.mjs <temporada>`
+(7 consultas, só quando se roda o script; o app não chama a API para isso). ⚠️ **A lista atual é da temporada
+2024** (o plano gratuito só libera 2022–2024): clubes promovidos depois não constam e seus jogos de copa ficam de
+fora, a menos que o adversário seja de 1ª divisão. **Regerar com a temporada atual depois de migrar o plano** e a
+cada virada de temporada. Sem lista para a copa, ou sem ID de time na resposta, o jogo passa (na dúvida, mostra).
+Teste: `scripts/cup-filter.test.mjs`.
+
 **Ligas.** Só aparecem as competições de [trackedLeagues.ts](src/data/trackedLeagues.ts) — as 41 da
 planilha "ligas zona 14.xlsx" do Lucas (11/2026), com ID da API-Football, nome em português e grupo.
 A **ordem do arquivo é a ordem na tela** (Brasil, CONMEBOL, UEFA, FIFA, ligas europeias, Argentina,
