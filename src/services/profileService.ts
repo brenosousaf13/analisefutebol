@@ -140,6 +140,12 @@ export async function loadPlayerExtras(playerId: number, teamId?: number): Promi
     return p ? { age: p.age ?? null, nationality: '', position: p.position, photo: p.photo, number: p.number } : null;
 }
 
+/** País de um time pelo id da API (guardado sem prazo). Vazio se a API não responder. */
+export async function loadTeamCountry(teamId: number): Promise<string> {
+    const info = await apiFootballService.getTeamInfo(teamId).catch(() => null);
+    return countryPt(info?.country);
+}
+
 /** "Brazil" -> "Brasil" (as seleções da lista de amistosos têm o nome em português). */
 function countryPt(name?: string | null): string {
     if (!name) return '';

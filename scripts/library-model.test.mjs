@@ -138,3 +138,32 @@ test('video: reconhece YouTube e Vimeo e recusa o resto', () => {
         assert.equal(parseVideoUrl(bad), null, bad);
     }
 });
+/* ───── índice da busca de perfis (header único) ───── */
+import { buildProfileIndex, searchProfiles } from '../src/components/library/profileIndex.ts';
+
+test('busca de perfis: conta análises (não anotações) e guarda o time mais recente do jogador', () => {
+    const logo = id => `https://media.api-sports.io/football/teams/${id}.png`;
+    const B1 = analysis('b1', 'Flamengo', 'Palmeiras', { home_team_logo: logo(127), away_team_logo: logo(121), created_at: '2026-11-10T12:00:00Z' });
+    const B2 = analysis('b2', 'Brasil', 'Argentina', { created_at: '2026-10-01T12:00:00Z' });
+    const B3 = analysis('b3', 'Flamengo', 'Bahia', { home_team_logo: logo(127), created_at: '2026-09-01T12:00:00Z' });
+    const rows = [
+        { analysis_id: 'b1', player_id: 9, name: 'Caio Nunes', number: 9, team: 'home', note: 'nota 1' },
+        { analysis_id: 'b2', player_id: 9, name: 'Caio Nunes', number: 9, team: 'home', note: 'nota 2' },
+        { analysis_id: 'b2', player_id: 9, name: 'Caio Nunes', number: 9, team: 'home', note: 'nota 2 de novo, outra cena' },
+    ];
+    const list = [B1, B2, B3];
+    const built = buildLibraryItems({ analyses: list, notes: rows, media: [] });
+    const index = buildProfileIndex(built, new Map(list.map(a => [a.id, a])));
+
+    const flamengo = index.find(h => h.kind === 'time' && h.name === 'Flamengo');
+    assert.equal(flamengo.count, 2);          // b1 e b3
+    assert.equal(flamengo.teamId, 127);       // id para descobrir o país
+    assert.equal(index.find(h => h.name === 'Brasil').teamId, undefined);
+
+    const caio = index.find(h => h.kind === 'jogador');
+    assert.equal(caio.count, 2);              // duas análises, mesmo com notas repetidas
+    assert.equal(caio.team, 'Flamengo');      // a análise mais recente
+    assert.deepEqual(caio.teams.map(t => t.name), ['Flamengo', 'Brasil']);
+
+    assert.deepEqual(searchProfiles(index, 'flam', 5).map(h => h.name), ['Flamengo']);
+});

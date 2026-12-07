@@ -15,8 +15,7 @@ import { useLibraryPrefs } from '../components/library/useLibraryPrefs';
 import { ConfirmDialog, Crest, MasonryGrid, PlayerAvatar } from '../components/library/ui';
 import { FilterMenu, MobileFilters, NewMenu, Tabs, ViewMenu, type MenuEntry } from '../components/library/Menus';
 import { ItemCard, ItemRow, ListHeader, type ItemViewProps } from '../components/library/Items';
-import ProfileSearchResults from '../components/library/ProfileSearch';
-import { buildProfileIndex, searchProfiles, type ProfileHit } from '../components/library/profileIndex';
+import { buildProfileIndex, searchProfiles } from '../components/library/profileIndex';
 import PreviewPanel from '../components/library/PreviewPanel';
 import MediaDialog from '../components/library/MediaDialog';
 import { EmptyAll, EmptyTab, ErrorState, NoResults, SkeletonList } from '../components/library/States';
@@ -91,32 +90,6 @@ export default function Library() {
         () => (queryInput.trim().length < MIN_QUERY ? [] : searchProfiles(profileIndex, queryInput, 8)),
         [profileIndex, queryInput],
     );
-    const [profileQuery, setProfileQuery] = useState('');
-    const [profileOpen, setProfileOpen] = useState(false);
-    const [profileActive, setProfileActive] = useState(0);
-    const profileResults = useMemo(
-        () => (profileQuery.trim().length < MIN_QUERY ? [] : searchProfiles(profileIndex, profileQuery, 12)),
-        [profileIndex, profileQuery],
-    );
-    useEffect(() => {
-        if (!profileOpen) return;
-        const onDown = (e: MouseEvent) => { if (!(e.target as Element).closest?.('[data-search-box]')) setProfileOpen(false); };
-        document.addEventListener('mousedown', onDown);
-        return () => document.removeEventListener('mousedown', onDown);
-    }, [profileOpen]);
-    const pickProfile = (hit: ProfileHit) => { setProfileOpen(false); setProfileQuery(''); navigate(hit.to); };
-    const onProfileKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (profileResults.length === 0) return;
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-            e.preventDefault();
-            setProfileOpen(true);
-            const step = e.key === 'ArrowDown' ? 1 : -1;
-            setProfileActive(i => (Math.min(i, profileResults.length - 1) + step + profileResults.length) % profileResults.length);
-        } else if (e.key === 'Enter') {
-            e.preventDefault();
-            pickProfile(profileResults[Math.min(profileActive, profileResults.length - 1)]);
-        }
-    };
 
     const filterCount = url.times.length + url.jogadores.length + url.competicoes.length;
     const searching = queryInput.trim().length >= MIN_QUERY;
@@ -318,18 +291,7 @@ export default function Library() {
     else content = renderGroups();
 
     return (
-        <AppLayout
-            search={{
-                value: profileQuery,
-                onChange: v => { setProfileQuery(v); setProfileActive(0); setProfileOpen(true); },
-                onFocus: () => setProfileOpen(true),
-                onKeyDown: onProfileKey,
-                placeholder: 'Buscar perfil de time ou jogador',
-                dropdown: profileOpen && profileQuery.trim().length >= MIN_QUERY && status === 'ready'
-                    ? <ProfileSearchResults hits={profileResults} active={Math.min(profileActive, profileResults.length - 1)} onPick={pickProfile} onHover={setProfileActive} />
-                    : null,
-            }}
-        >
+        <AppLayout>
             <div className="lib-page" {...dragHandlers}>
                 {dragging && <div className="lib-drop">Solte a imagem para adicionar à Biblioteca</div>}
                 <div className="lib-top">

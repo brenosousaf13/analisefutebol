@@ -7,8 +7,11 @@ import ProfileSearchResults from './ProfileSearch';
 import { buildProfileIndex, searchProfiles, type ProfileHit } from './profileIndex';
 import './library.css';
 
+const PLACEHOLDER = 'Pesquise um time ou jogador';
+
 /**
- * Busca de perfis de time e de jogador para a barra do topo (fora da Biblioteca).
+ * Busca de perfis de time e de jogador: o "header" fixo de todas as telas internas (Home, Biblioteca,
+ * perfis...), sempre no mesmo lugar e com o mesmo comportamento. Só fica de fora o editor de análise.
  * O acervo só é carregado no primeiro foco do campo, para não pesar a tela.
  */
 export default function ProfileSearchBox() {
@@ -86,8 +89,8 @@ export default function ProfileSearchBox() {
                     onChange={e => { setQuery(e.target.value); setActive(0); setOpen(true); }}
                     onFocus={() => { setRequested(true); setOpen(true); }}
                     onKeyDown={onKeyDown}
-                    placeholder="Buscar perfil de time ou jogador"
-                    aria-label="Buscar perfil de time ou jogador"
+                    placeholder={PLACEHOLDER}
+                    aria-label={PLACEHOLDER}
                     autoComplete="off"
                     spellCheck={false}
                 />
