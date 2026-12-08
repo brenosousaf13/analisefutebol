@@ -85,6 +85,8 @@ interface FullAnalysisModeProps {
     onAddArrow: (arrow: Omit<Arrow, 'id'>, team: 'home' | 'away', phase: string) => void;
     onRemoveArrow: (id: string, team: 'home' | 'away', phase: string) => void;
     onMoveArrow: (id: string, dx: number, dy: number, team: 'home' | 'away', phase: string) => void;
+    /** Move so uma ponta da seta (vinculada a um jogador). */
+    onShiftArrow?: (id: string, part: 'start' | 'end', dx: number, dy: number, team: 'home' | 'away', phase: string) => void;
 
     onAddRectangle: (rect: Omit<Rectangle, 'id'>, team: 'home' | 'away', phase: string) => void;
     onRemoveRectangle: (id: string, team: 'home' | 'away', phase: string) => void;
@@ -137,7 +139,7 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
     onBallMove, onPlayerMove, onBenchPlayerClick, onPlayerClick, onPlayerDoubleClick,
     activeTool, onToolChange, onOpenColorPicker,
     onSave, onExport, isSaving, isDownloading = false, hasUnsavedChanges, onShare,
-    onAddArrow, onRemoveArrow, onMoveArrow,
+    onAddArrow, onRemoveArrow, onMoveArrow, onShiftArrow,
     onAddRectangle, onRemoveRectangle, onMoveRectangle,
     events,
     homeNoteHtml = '', awayNoteHtml = '', onNoteChange, onNoteError,
@@ -323,6 +325,9 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
         onAddArrow: (a: Omit<Arrow, 'id'>) => onAddArrow(a, currentDrawTeam, currentPhaseKey),
         onRemoveArrow: (id: string) => onRemoveArrow(id, currentDrawTeam, currentPhaseKey),
         onMoveArrow: (id: string, x: number, y: number) => onMoveArrow(id, x, y, currentDrawTeam, currentPhaseKey),
+        onShiftArrow: onShiftArrow
+            ? (id: string, part: 'start' | 'end', x: number, y: number) => onShiftArrow(id, part, x, y, currentDrawTeam, currentPhaseKey)
+            : undefined,
         onAddRectangle: (r: Omit<Rectangle, 'id'>) => onAddRectangle(r, currentDrawTeam, currentPhaseKey),
         onRemoveRectangle: (id: string) => onRemoveRectangle(id, currentDrawTeam, currentPhaseKey),
         onMoveRectangle: (id: string, x: number, y: number) => onMoveRectangle(id, x, y, currentDrawTeam, currentPhaseKey),

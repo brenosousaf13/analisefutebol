@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, EyeOff, LandPlot, MoreHorizontal, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { Eye, EyeOff, MoreHorizontal, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import type { Player } from '../../types/Player';
 import { sortRoster } from '../../utils/rosterOrder';
 import TeamLogoImage from '../TeamLogoImage';
@@ -30,12 +30,20 @@ interface Props {
     onToggleCollapsed?: () => void;
 }
 
-/** Colete (reservas), no traço dos ícones do lucide, que não tem um. */
-const VestIcon = ({ className }: { className?: string }) => (
+/** Círculo central (em campo): o círculo cortado ao meio pela linha do meio-campo, que passa dos limites dele. */
+const CenterCircleIcon = ({ className }: { className?: string }) => (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
-        <path d="M8 3 5 7v14h14V7l-3-4" />
-        <path d="M8 3c0 2.2 1.8 4 4 4s4-1.8 4-4" />
-        <path d="M12 7v14" />
+        <circle cx="12" cy="12" r="6" />
+        <path d="M12 2v20" />
+    </svg>
+);
+
+/** Banco de reservas: encosto, assento e pés. O lucide não tem um. */
+const BenchIcon = ({ className }: { className?: string }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+        <rect x="4" y="4" width="16" height="7" rx="1.5" />
+        <path d="M3 15h18" />
+        <path d="M6 15v5M18 15v5" />
     </svg>
 );
 
@@ -174,7 +182,7 @@ const TeamRosterPanel: React.FC<Props> = ({
 
             <div className={`min-h-0 flex-1 overflow-y-auto pb-2 ${collapsed ? 'px-0.5' : 'px-1.5'}`} style={{ scrollbarWidth: 'thin' }}>
                 {collapsed
-                    ? <CollapsedSection label="Em campo"><LandPlot className="h-4 w-4" /></CollapsedSection>
+                    ? <CollapsedSection label="Em campo"><CenterCircleIcon className="h-4 w-4" /></CollapsedSection>
                     : <SectionLabel>Em campo</SectionLabel>}
                 {starters.length === 0
                     ? (!collapsed && <p className="px-1.5 py-1 text-xs italic text-content-muted">Nenhum jogador em campo.</p>)
@@ -206,7 +214,7 @@ const TeamRosterPanel: React.FC<Props> = ({
                 {(() => {
                     const benchLabel = starters.length === 0 && bench.length > 0 ? 'Elenco' : 'Banco';
                     return collapsed
-                        ? <CollapsedSection label={benchLabel}><VestIcon className="h-4 w-4" /></CollapsedSection>
+                        ? <CollapsedSection label={benchLabel}><BenchIcon className="h-4 w-4" /></CollapsedSection>
                         : <SectionLabel>{benchLabel}</SectionLabel>;
                 })()}
                 {bench.length === 0

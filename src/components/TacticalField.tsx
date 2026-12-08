@@ -8,9 +8,11 @@ import { fieldDisplayName } from '../utils/playerName';
 import FieldDrawingLayer from './analysis/FieldDrawingLayer';
 import { SoccerBall } from './icons/SoccerBall';
 import { findErased, hasErased } from '../utils/eraserHit';
-import { drawingsLinkedToPlayer } from '../utils/playerLinks';
-import { moveFieldDrawing } from '../utils/fieldDrawings';
+import { linksForPlayer, shiftSegment, type DrawingLink } from '../utils/playerLinks';
 import type { FieldDrawing, NewFieldDrawing } from '../types/FieldDrawing';
+
+/** Setas e linhas vinculadas ao jogador que esta sendo arrastado (`key` = id do desenho). */
+type DragLinks = { arrows: DrawingLink[]; drawings: DrawingLink[] };
 import './TacticalField.css';
 
 interface TacticalFieldProps {
@@ -36,6 +38,8 @@ interface TacticalFieldProps {
     onAddArrow?: (arrow: Omit<Arrow, 'id'>) => void;
     onRemoveArrow?: (id: string) => void;
     onMoveArrow?: (id: string, deltaX: number, deltaY: number) => void;
+    /** Move so uma ponta da seta (vinculada a um jogador, com a outra presa a outro). Sem isso, a seta toda anda. */
+    onShiftArrow?: (id: string, part: 'start' | 'end', deltaX: number, deltaY: number) => void;
     // Rectangle support
     rectangles?: Rectangle[];
     onAddRectangle?: (rect: Omit<Rectangle, 'id'>) => void;
@@ -150,6 +154,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
     onAddArrow,
     onRemoveArrow,
     onMoveArrow,
+    onShiftArrow,
     rectangles = [],
     onAddRectangle,
     onRemoveRectangle,
@@ -177,7 +182,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
     const [tempPosition, setTempPosition] = useState<{ x: number; y: number } | null>(null);
     const [tempBallPosition, setTempBallPosition] = useState<{ x: number; y: number } | null>(null);
     // Setas e linhas que comecam sobre o jogador arrastado: andam junto com ele.
-    const [dragLinks, setDragLinks] = useState<{ arrows: string[]; drawings: string[] } | null>(null);
+    const [dragLinks, setDragLinks] = useState<DragLinks | null>(null);
 
     // Arrow Drawing State
     const [isDrawing, setIsDrawing] = useState(false);
@@ -238,9 +243,10 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
     };
     useEffect(() => cancelLongPress, []);
 
-    // Descobre quais setas e linhas comecam sobre `player` (raio de ~0,7x o tamanho da peca,
-    // em pixels, no mesmo referencial visual do campo). Vale o jogador mais proximo do inicio.
-    const findPlayerLinks = (player: Player) => {
+    // Descobre quais setas e linhas tem uma ponta (inicio ou fim) sobre `player` (raio de ~0,7x o
+    // tamanho da peca, em pixels, no mesmo referencial visual do campo). Cada ponta pertence ao
+    // jogador mais proximo.
+    const findPlayerLinks = (player: Player): DragLinks => {
         const box = containerRef.current?.getBoundingClientRect();
         if (!box) return { arrows: [], drawings: [] };
         const toPx = (p: { x: number; y: number }) => {
@@ -248,18 +254,20 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
             return { x: v.x / 100 * box.width, y: v.y / 100 * box.height };
         };
         const size = compact ? 24 : getPlayerSize(dimensions.width || 500) * (playerScale || 1);
-        const linked = drawingsLinkedToPlayer(
+        const segment = (key: string, s: { startX: number; startY: number; endX: number; endY: number }) =>
+            ({ key, start: toPx({ x: s.startX, y: s.startY }), end: toPx({ x: s.endX, y: s.endY }) });
+        const linked = linksForPlayer(
             String(player.id),
             players.map(p => ({ key: String(p.id), ...toPx(p.position) })),
             [
-                ...arrows.map(a => ({ key: `arrow:${a.id}`, ...toPx({ x: a.startX, y: a.startY }) })),
-                ...drawings.flatMap(d => d.type === 'line' ? [{ key: `line:${d.id}`, ...toPx({ x: d.startX, y: d.startY }) }] : []),
+                ...arrows.map(a => segment(`arrow:${a.id}`, a)),
+                ...drawings.flatMap(d => d.type === 'line' ? [segment(`line:${d.id}`, d)] : []),
             ],
             size * 0.7,
         );
         return {
-            arrows: linked.filter(k => k.startsWith('arrow:')).map(k => k.slice(6)),
-            drawings: linked.filter(k => k.startsWith('line:')).map(k => k.slice(5)),
+            arrows: linked.filter(l => l.key.startsWith('arrow:')).map(l => ({ key: l.key.slice(6), part: l.part })),
+            drawings: linked.filter(l => l.key.startsWith('line:')).map(l => ({ key: l.key.slice(5), part: l.part })),
         };
     };
 
@@ -352,13 +360,16 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                     const origVis = orientPos(draggingPlayer.position);
                     if (Math.abs(finalX - origVis.x) > 0.01 || Math.abs(finalY - origVis.y) > 0.01) {
                         onPlayerMove(draggingPlayer.id, storePos({ x: finalX, y: finalY }));
-                        // Setas e linhas que comecam sobre o jogador vao junto (mesmo deslocamento).
+                        // Setas e linhas com uma ponta sobre o jogador vao junto (mesmo deslocamento).
                         if (dragLinks) {
                             const d = storeDelta({ x: finalX - origVis.x, y: finalY - origVis.y });
-                            dragLinks.arrows.forEach(id => onMoveArrow?.(id, d.x, d.y));
-                            dragLinks.drawings.forEach(id => {
-                                const drawing = drawings.find(item => item.id === id);
-                                if (drawing) onUpdateDrawing?.(moveFieldDrawing(drawing, d.x, d.y));
+                            dragLinks.arrows.forEach(({ key, part }) => {
+                                if (part !== 'both' && onShiftArrow) onShiftArrow(key, part, d.x, d.y);
+                                else onMoveArrow?.(key, d.x, d.y);
+                            });
+                            dragLinks.drawings.forEach(({ key, part }) => {
+                                const drawing = drawings.find(item => item.id === key);
+                                if (drawing?.type === 'line') onUpdateDrawing?.(shiftSegment(drawing, part, d.x, d.y));
                             });
                         }
                     }
@@ -384,7 +395,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
             document.removeEventListener('touchend', handleEnd);
             document.removeEventListener('touchcancel', handleEnd);
         };
-    }, [draggingPlayer, dragOffset, dragLinks, drawings, onMoveArrow, onUpdateDrawing, onPlayerMove, getFieldPosition]);
+    }, [draggingPlayer, dragOffset, dragLinks, drawings, onMoveArrow, onShiftArrow, onUpdateDrawing, onPlayerMove, getFieldPosition]);
 
     // === BALL DRAGGING ===
     const handleBallMouseDown = (e: React.MouseEvent | React.TouchEvent) => {
@@ -801,10 +812,11 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
             return storeDelta({ x: tempPosition.x - from.x, y: tempPosition.y - from.y });
         })()
         : null;
-    const linkedArrowIds = new Set(linkDelta ? dragLinks!.arrows : []);
-    const linkedLineIds = new Set(linkDelta ? dragLinks!.drawings : []);
-    const shownDrawings = linkDelta && linkedLineIds.size
-        ? drawings.map(d => linkedLineIds.has(d.id) ? moveFieldDrawing(d, linkDelta.x, linkDelta.y) : d)
+    // Sem `onShiftArrow` a seta anda inteira (o mesmo que acontece ao soltar).
+    const linkedArrows = new Map((linkDelta ? dragLinks!.arrows : []).map(l => [l.key, !onShiftArrow ? 'both' as const : l.part]));
+    const linkedLines = new Map((linkDelta ? dragLinks!.drawings : []).map(l => [l.key, l.part]));
+    const shownDrawings = linkDelta && linkedLines.size
+        ? drawings.map(d => d.type === 'line' && linkedLines.has(d.id) ? shiftSegment(d, linkedLines.get(d.id)!, linkDelta.x, linkDelta.y) : d)
         : drawings;
 
     // Theme
@@ -923,8 +935,8 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
 
                         {/* Saved arrows */}
                         {arrows.map(saved => {
-                            const arrow = linkDelta && linkedArrowIds.has(saved.id)
-                                ? { ...saved, startX: saved.startX + linkDelta.x, startY: saved.startY + linkDelta.y, endX: saved.endX + linkDelta.x, endY: saved.endY + linkDelta.y }
+                            const arrow = linkDelta && linkedArrows.has(saved.id)
+                                ? shiftSegment(saved, linkedArrows.get(saved.id)!, linkDelta.x, linkDelta.y)
                                 : saved;
                             return (
                             <line

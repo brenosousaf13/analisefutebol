@@ -98,7 +98,11 @@ export default function FieldDrawingLayer({ drawings, mode, color, vertical, rea
         >{drawing.content}</text>;
     };
 
-    return <div className={`absolute inset-0 pointer-events-none ${drawingMode || editor ? 'z-50' : 'z-30'}`}>
+    // A camada fica sempre ABAIXO das pecas dos jogadores (z-40 em TacticalField), inclusive ao
+    // desenhar: as pecas nao interceptam o ponteiro fora do modo "mover", entao o traco comeca
+    // normalmente por baixo delas. So o campo de texto fica por cima, enquanto se digita.
+    return <>
+    <div className="absolute inset-0 pointer-events-none z-30">
         <svg ref={svgRef} className="h-full w-full" style={{ pointerEvents: drawingMode ? 'auto' : 'none', touchAction: 'none', cursor: mode === 'text' ? 'text' : 'crosshair' }}
             onPointerDown={e => {
                 if (!drawingMode || e.button !== 0 || editor) return;
@@ -159,6 +163,7 @@ export default function FieldDrawingLayer({ drawings, mode, color, vertical, rea
             {drawings.map(d => renderDrawing(preview?.id === d.id ? preview : d))}
             {preview?.id === 'preview' && renderDrawing(preview, true)}
         </svg>
+    </div>
         {editor && (() => {
             const p = visual(editor);
             return <input autoFocus aria-label="Texto no campo" maxLength={200} value={editor.content}
@@ -171,9 +176,9 @@ export default function FieldDrawingLayer({ drawings, mode, color, vertical, rea
                     if (e.key === 'Escape') { editing.current = false; setEditor(null); }
                 }}
                 placeholder="Digite e pressione Enter"
-                className="absolute w-56 max-w-[90%] rounded border border-white/40 bg-black/80 px-2 py-1 text-sm outline-none pointer-events-auto"
+                className="absolute z-50 w-56 max-w-[90%] rounded border border-white/40 bg-black/80 px-2 py-1 text-sm outline-none pointer-events-auto"
                 style={{ left: `${Math.min(p.x, 60)}%`, top: `${Math.min(p.y, 90)}%`, color: editor.color, backgroundColor: editor.color === '#000000' ? '#f8fafc' : undefined }}
             />;
         })()}
-    </div>;
+    </>;
 }

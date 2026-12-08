@@ -25,6 +25,7 @@ import ColorPickerModal from '../components/ColorPickerModal';
 import { AnalysisTabs } from '../components/AnalysisTabs';
 import IconButton from '../components/analysis/IconButton';
 import { downloadFieldImage, fieldFileName } from '../utils/captureField';
+import { shiftSegment } from '../utils/playerLinks';
 import { apiFootballService } from '../services/apiFootballService';
 import { readAnalysisMetadata, readCoachNotes, eventsWithMetadata, type CoachNotes } from '../utils/analysisMetadata';
 import { collectHiddenPhases, hiddenPhasesFor, possessionSplitMetadata, splitLegacyPossession, type HiddenPhases } from '../utils/legacyScenes';
@@ -999,6 +1000,13 @@ function FullAnalysisPage() {
         else setAwayArrows(prev => ({ ...prev, [phase]: update(prev[phase]) }));
         setHasUnsavedChanges(true);
     };
+    // Seta vinculada a dois jogadores: arrastar um deles move so a ponta dele.
+    const handleShiftArrow = (id: string, part: 'start' | 'end', dx: number, dy: number, team: 'home' | 'away', phase: string) => {
+        const update = (list: Arrow[]) => list.map(a => a.id === id ? shiftSegment(a, part, dx, dy) : a);
+        if (team === 'home') setHomeArrows(prev => ({ ...prev, [phase]: update(prev[phase]) }));
+        else setAwayArrows(prev => ({ ...prev, [phase]: update(prev[phase]) }));
+        setHasUnsavedChanges(true);
+    };
     const handleAddRectangle = (rect: Omit<Rectangle, 'id'>, team: 'home' | 'away', phase: string) => {
         const newRect = { ...rect, id: uuidv4() };
         addRectangleRaw(newRect, team, phase);
@@ -1287,6 +1295,7 @@ function FullAnalysisPage() {
                     onAddArrow={handleAddArrow}
                     onRemoveArrow={handleRemoveArrow}
                     onMoveArrow={handleMoveArrow}
+                    onShiftArrow={handleShiftArrow}
                     onAddRectangle={handleAddRectangle}
                     onRemoveRectangle={handleRemoveRectangle}
                     onMoveRectangle={handleMoveRectangle}
