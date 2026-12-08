@@ -83,7 +83,8 @@ export default function FieldDrawingLayer({ drawings, mode, color, vertical, rea
         // Elipse com fundo: a cor do desenho a 20%.
         if (drawing.type === 'circle') {
             const { along, across } = ellipseRadii(drawing);
-            return <ellipse key={drawing.id} {...props} cx={`${p.x}%`} cy={`${p.y}%`}
+            // Sem borda: so o fundo.
+            return <ellipse key={drawing.id} {...props} stroke="none" cx={`${p.x}%`} cy={`${p.y}%`}
                 rx={(vertical ? across : along) * shortSide / 100} ry={(vertical ? along : across) * shortSide / 100}
                 fill={drawing.color} fillOpacity={0.2} />;
         }

@@ -8,6 +8,8 @@ import { fieldDisplayName } from '../utils/playerName';
 import FieldDrawingLayer from './analysis/FieldDrawingLayer';
 import { SoccerBall } from './icons/SoccerBall';
 import { findErased, hasErased } from '../utils/eraserHit';
+import { drawingsLinkedToPlayer } from '../utils/playerLinks';
+import { moveFieldDrawing } from '../utils/fieldDrawings';
 import type { FieldDrawing, NewFieldDrawing } from '../types/FieldDrawing';
 import './TacticalField.css';
 
@@ -174,6 +176,8 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
     const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
     const [tempPosition, setTempPosition] = useState<{ x: number; y: number } | null>(null);
     const [tempBallPosition, setTempBallPosition] = useState<{ x: number; y: number } | null>(null);
+    // Setas e linhas que comecam sobre o jogador arrastado: andam junto com ele.
+    const [dragLinks, setDragLinks] = useState<{ arrows: string[]; drawings: string[] } | null>(null);
 
     // Arrow Drawing State
     const [isDrawing, setIsDrawing] = useState(false);
@@ -234,6 +238,31 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
     };
     useEffect(() => cancelLongPress, []);
 
+    // Descobre quais setas e linhas comecam sobre `player` (raio de ~0,7x o tamanho da peca,
+    // em pixels, no mesmo referencial visual do campo). Vale o jogador mais proximo do inicio.
+    const findPlayerLinks = (player: Player) => {
+        const box = containerRef.current?.getBoundingClientRect();
+        if (!box) return { arrows: [], drawings: [] };
+        const toPx = (p: { x: number; y: number }) => {
+            const v = orientPos(p);
+            return { x: v.x / 100 * box.width, y: v.y / 100 * box.height };
+        };
+        const size = compact ? 24 : getPlayerSize(dimensions.width || 500) * (playerScale || 1);
+        const linked = drawingsLinkedToPlayer(
+            String(player.id),
+            players.map(p => ({ key: String(p.id), ...toPx(p.position) })),
+            [
+                ...arrows.map(a => ({ key: `arrow:${a.id}`, ...toPx({ x: a.startX, y: a.startY }) })),
+                ...drawings.flatMap(d => d.type === 'line' ? [{ key: `line:${d.id}`, ...toPx({ x: d.startX, y: d.startY }) }] : []),
+            ],
+            size * 0.7,
+        );
+        return {
+            arrows: linked.filter(k => k.startsWith('arrow:')).map(k => k.slice(6)),
+            drawings: linked.filter(k => k.startsWith('line:')).map(k => k.slice(5)),
+        };
+    };
+
     // === PLAYER DRAGGING ===
     const handlePlayerMouseDown = (e: React.MouseEvent | React.TouchEvent, player: Player) => {
         if (mode !== 'move' || isEraserMode) return;
@@ -252,6 +281,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                     setDraggingPlayer(null);
                     setDragOffset(null);
                     setTempPosition(null);
+                    setDragLinks(null);
                     onPlayerContextMenu(player, clientX, clientY);
                 }, 550),
             };
@@ -269,6 +299,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
             x: visPos.x - mousePos.x,
             y: visPos.y - mousePos.y
         });
+        setDragLinks(findPlayerLinks(player));
         setDraggingPlayer(player);
     };
 
@@ -321,6 +352,15 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                     const origVis = orientPos(draggingPlayer.position);
                     if (Math.abs(finalX - origVis.x) > 0.01 || Math.abs(finalY - origVis.y) > 0.01) {
                         onPlayerMove(draggingPlayer.id, storePos({ x: finalX, y: finalY }));
+                        // Setas e linhas que comecam sobre o jogador vao junto (mesmo deslocamento).
+                        if (dragLinks) {
+                            const d = storeDelta({ x: finalX - origVis.x, y: finalY - origVis.y });
+                            dragLinks.arrows.forEach(id => onMoveArrow?.(id, d.x, d.y));
+                            dragLinks.drawings.forEach(id => {
+                                const drawing = drawings.find(item => item.id === id);
+                                if (drawing) onUpdateDrawing?.(moveFieldDrawing(drawing, d.x, d.y));
+                            });
+                        }
                     }
                 }
             }
@@ -328,6 +368,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
             setDraggingPlayer(null);
             setDragOffset(null);
             setTempPosition(null);
+            setDragLinks(null);
         };
 
         document.addEventListener('mousemove', handleMove);
@@ -343,7 +384,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
             document.removeEventListener('touchend', handleEnd);
             document.removeEventListener('touchcancel', handleEnd);
         };
-    }, [draggingPlayer, dragOffset, onPlayerMove, getFieldPosition]);
+    }, [draggingPlayer, dragOffset, dragLinks, drawings, onMoveArrow, onUpdateDrawing, onPlayerMove, getFieldPosition]);
 
     // === BALL DRAGGING ===
     const handleBallMouseDown = (e: React.MouseEvent | React.TouchEvent) => {
@@ -752,6 +793,20 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
         }
     };
 
+    // Deslocamento (em coordenadas guardadas) do jogador que esta sendo arrastado: as setas e
+    // linhas vinculadas a ele sao desenhadas com esse mesmo deslocamento enquanto o dedo/mouse anda.
+    const linkDelta = draggingPlayer && tempPosition && dragLinks
+        ? (() => {
+            const from = orientPos(draggingPlayer.position);
+            return storeDelta({ x: tempPosition.x - from.x, y: tempPosition.y - from.y });
+        })()
+        : null;
+    const linkedArrowIds = new Set(linkDelta ? dragLinks!.arrows : []);
+    const linkedLineIds = new Set(linkDelta ? dragLinks!.drawings : []);
+    const shownDrawings = linkDelta && linkedLineIds.size
+        ? drawings.map(d => linkedLineIds.has(d.id) ? moveFieldDrawing(d, linkDelta.x, linkDelta.y) : d)
+        : drawings;
+
     // Theme
     const { theme } = useTheme();
 
@@ -867,7 +922,11 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                         </defs>
 
                         {/* Saved arrows */}
-                        {arrows.map(arrow => (
+                        {arrows.map(saved => {
+                            const arrow = linkDelta && linkedArrowIds.has(saved.id)
+                                ? { ...saved, startX: saved.startX + linkDelta.x, startY: saved.startY + linkDelta.y, endX: saved.endX + linkDelta.x, endY: saved.endY + linkDelta.y }
+                                : saved;
+                            return (
                             <line
                                 key={arrow.id}
                                 x1={`${isVertical ? (100 - arrow.startY) : arrow.startX}%`}
@@ -882,7 +941,8 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                 opacity="0.85"
                                 style={{ cursor: 'default', pointerEvents: 'none' }}
                             />
-                        ))}
+                            );
+                        })}
 
                         {/* Saved rectangles */}
                         {rectangles.map(rect => {
@@ -947,7 +1007,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                         )}
                     </svg>
 
-                    <FieldDrawingLayer drawings={drawings} mode={mode} color={drawingColor} vertical={isVertical} readOnly={readOnly} erasing={isEraserMode}
+                    <FieldDrawingLayer drawings={shownDrawings} mode={mode} color={drawingColor} vertical={isVertical} readOnly={readOnly} erasing={isEraserMode}
                         onAdd={onAddDrawing} onUpdate={onUpdateDrawing} onRemove={onRemoveDrawing} />
 
                     {/* Players Layer */}
