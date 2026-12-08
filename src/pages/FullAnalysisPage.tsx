@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Download, Loader2, Save, Share2 } from 'lucide-react';
+import { Download, Save, Share2 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 
 import AnalysisLayout from '../layouts/AnalysisLayout';
 import { analysisService, type AnalysisBoard } from '../services/analysisService';
@@ -1109,13 +1109,13 @@ function FullAnalysisPage() {
             setHasUnsavedChanges(true);
         };
         toast(t => (
-            <span className="flex items-center gap-3 text-sm">
-                {player.name} foi para o banco
-                <button type="button" onClick={() => { undo(); toast.dismiss(t.id); }} className="rounded-md bg-white/10 px-2 py-1 text-xs font-semibold hover:bg-white/20">
+            <span className="flex items-center gap-3">
+                <span className="min-w-0 flex-1">{player.name} foi para o banco</span>
+                <button type="button" onClick={() => { undo(); toast.dismiss(t.id); }} className="z-btn ghost accent sm">
                     Desfazer
                 </button>
             </span>
-        ), { duration: 6000, style: { background: '#111111', color: '#f5f5f5', borderRadius: 8 } });
+        ), { duration: 6000 });
     };
 
     const handleAddEvent = (newEvent: Omit<MatchEvent, 'id'>) => {
@@ -1193,15 +1193,12 @@ function FullAnalysisPage() {
                         onClick={handleSave}
                         disabled={saveStatus === 'loading'}
                         title={hasUnsavedChanges ? 'Há alterações não salvas' : 'Salvar análise'}
-                        className="relative ml-1.5 inline-flex h-9 items-center gap-2 rounded-control bg-brand-primary px-3.5 text-sm font-semibold text-nav-dark transition-opacity hover:opacity-90 active:scale-[.98] disabled:opacity-60"
+                        className="z-btn primary relative ml-1.5"
                     >
-                        {saveStatus === 'loading' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                        {saveStatus === 'loading' ? <span className="spin" aria-hidden /> : <Save className="h-4 w-4" />}
                         {saveStatus === 'loading' ? 'Salvando…' : 'Salvar'}
-                        {hasUnsavedChanges && saveStatus !== 'loading' && (
-                            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface-sunken bg-orange-500" />
-                        )}
+                        {hasUnsavedChanges && saveStatus !== 'loading' && <span className="z14-unsaved-dot" aria-hidden />}
                     </button>
-                    <span className="mx-2 h-6 w-px bg-line" />
                 </>
             }
             hideNavigationControls
@@ -1210,31 +1207,21 @@ function FullAnalysisPage() {
 
 
             {!loading && draftRecovery && (
-                <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-2.5 bg-amber-950/95 border-b border-amber-800/40 z-10">
-                    <span className="text-amber-200 text-xs">
+                <div className="z-alert warning mx-2 mb-2 w-auto shrink-0 items-center !py-2.5 lg:mx-4" role="status">
+                    <span className="min-w-0 flex-1 text-[13.5px] font-semibold !text-z-text">
                         Rascunho não salvo ({new Date(draftRecovery.savedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})
                     </span>
-                    <div className="flex items-center gap-2 shrink-0">
-                        <button
-                            onClick={handleRestoreDraft}
-                            className="px-3 py-1 bg-amber-500 hover:bg-amber-400 text-black rounded text-xs font-bold transition-colors"
-                        >
-                            Restaurar
-                        </button>
-                        <button
-                            onClick={handleDiscardDraft}
-                            className="text-amber-400 hover:text-amber-300 text-xs transition-colors"
-                        >
-                            Descartar
-                        </button>
+                    <div className="flex shrink-0 items-center gap-2">
+                        <button type="button" onClick={handleDiscardDraft} className="z-btn ghost sm">Descartar</button>
+                        <button type="button" onClick={handleRestoreDraft} className="z-btn primary sm">Restaurar</button>
                     </div>
                 </div>
             )}
 
             {loading ? (
-                <div className="flex-1 flex flex-col items-center justify-center bg-gray-900">
-                    <Loader2 className="w-12 h-12 text-green-500 animate-spin mb-4" />
-                    <p className="text-gray-400 font-medium">Carregando análise...</p>
+                <div className="flex flex-1 flex-col items-center justify-center gap-3" role="status">
+                    <span className="z-spin" aria-hidden />
+                    <p className="z-caption">Carregando análise…</p>
                 </div>
             ) : (
                 <FullAnalysisMode
@@ -1503,7 +1490,7 @@ function FullAnalysisPage() {
                     analysisTitle={matchInfo.homeTeam + ' vs ' + matchInfo.awayTeam}
                 />
             )}
-            <Toaster position="bottom-right" />
+
         </AnalysisLayout>
 
         </>

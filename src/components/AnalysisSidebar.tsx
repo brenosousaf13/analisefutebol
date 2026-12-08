@@ -76,102 +76,87 @@ const AnalysisSidebar: React.FC<AnalysisSidebarProps> = ({
 
     const getStatusText = () => {
         switch (autoSaveStatus) {
-            case 'saving': return 'Salvando...';
+            case 'saving': return 'Salvando…';
             case 'saved': return 'Salvo automaticamente';
-            case 'error': return 'Erro ao salvar';
-            default: return 'Salvamento automático ativado';
+            case 'error': return 'Não deu para salvar. Confira a conexão e tente de novo.';
+            default: return 'Salvamento automático ligado';
         }
     };
 
     const isHome = activeTab === 'home';
+    const textareaCls = 'z-input min-h-[400px] flex-1 !h-auto resize-none !p-4 leading-relaxed disabled:cursor-default';
 
     return (
-        <div className={`fixed inset-0 z-50 ${isOpen ? 'visible' : 'invisible'}`}>
+        <div className={`fixed inset-0 z-modal ${isOpen ? 'visible' : 'invisible'}`}>
             {/* Overlay/Backdrop */}
             <div
-                className={`
-                    absolute inset-0 bg-black/50 transition-opacity duration-300 ease-in-out
-                    ${isOpen ? 'opacity-100' : 'opacity-0'}
-                `}
+                className={`z-scrim !absolute transition-opacity duration-slow ${isOpen ? 'opacity-100' : 'opacity-0'}`}
                 onClick={onClose}
             />
 
             {/* Sidebar Panel */}
-            <div className={`
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="analysis-sidebar-title"
+                className={`
                 absolute top-0 left-0 bottom-0 w-full sm:w-[600px] lg:w-[800px] xl:w-[1100px] max-w-full sm:max-w-[calc(100vw-64px)]
-                bg-surface-raised shadow-2xl border-r border-gray-700 font-sans cursor-default
-                transform transition-transform duration-300 ease-in-out
+                bg-z-pop border-r border-z-edge shadow-z-3 backdrop-blur-xl cursor-default text-z-text
+                transform transition-transform duration-slow ease-in-out
                 flex flex-col
                 ${isOpen ? 'translate-x-0' : '-translate-x-full'}
             `}>
 
                 {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-gray-700 shrink-0">
-                    <h2 className="text-white font-bold text-xl uppercase tracking-wide">
-                        Análise Tática
-                    </h2>
-                    <button
-                        onClick={onClose}
-                        className="w-10 h-10 rounded-lg bg-panel-dark text-gray-400 hover:text-white hover:bg-gray-700 flex items-center justify-center transition border border-gray-700"
-                    >
-                        <X className="w-5 h-5" />
+                <div className="flex shrink-0 items-center justify-between border-b border-z-sep p-6">
+                    <h2 id="analysis-sidebar-title" className="z-title">Análise tática</h2>
+                    <button type="button" onClick={onClose} className="z-ibtn" aria-label="Fechar">
+                        <X size={18} />
                     </button>
                 </div>
 
                 {/* Tags Section */}
-                <div className="px-6 py-4 border-b border-gray-700 bg-panel-dark/50">
-                    <h3 className="text-gray-400 font-bold text-xs uppercase tracking-wider mb-2 flex items-center gap-2">
-                        <Tag className="w-3 h-3" />
-                        Tags da Análise
+                <div className="border-b border-z-sep px-6 py-4">
+                    <h3 className="z-lbl m-0 mb-2 flex items-center gap-2">
+                        <Tag size={12} />
+                        Tags da análise
                     </h3>
                     <TagInput
                         tags={tags}
                         onTagsChange={onTagsChange}
-                        placeholder="Adicionar tag (ex: Pressão Alta)..."
+                        placeholder="Adicionar tag (ex.: pressão alta)"
                         readOnly={readOnly}
                     />
                 </div>
 
                 {/* Team Switcher Tabs */}
-                <div className="px-6 pt-4 pb-0 flex gap-2 border-b border-gray-700">
-                    <button
-                        onClick={() => handleTabChange('home')}
-                        className={`flex-1 py-3 px-6 text-sm font-bold uppercase tracking-wide rounded-t-lg transition-colors border-t border-l border-r ${activeTab === 'home'
-                            ? 'bg-panel-dark text-white border-gray-700 border-b-panel-dark'
-                            : 'bg-transparent text-gray-500 border-transparent hover:text-gray-300'
-                            } `}
-                        style={{ marginBottom: '-1px' }}
-                    >
-                        {homeTeamName}
-                    </button>
-                    <button
-                        onClick={() => handleTabChange('away')}
-                        className={`flex-1 py-3 px-6 text-sm font-bold uppercase tracking-wide rounded-t-lg transition-colors border-t border-l border-r ${activeTab === 'away'
-                            ? 'bg-panel-dark text-white border-gray-700 border-b-panel-dark'
-                            : 'bg-transparent text-gray-500 border-transparent hover:text-gray-300'
-                            } `}
-                        style={{ marginBottom: '-1px' }}
-                    >
-                        {awayTeamName}
-                    </button>
+                <div className="px-6 pt-4">
+                    <div className="z-seg stretch" role="tablist" aria-label="Time">
+                        <button type="button" role="tab" aria-selected={activeTab === 'home'} onClick={() => handleTabChange('home')}>
+                            {homeTeamName}
+                        </button>
+                        <button type="button" role="tab" aria-selected={activeTab === 'away'} onClick={() => handleTabChange('away')}>
+                            {awayTeamName}
+                        </button>
+                    </div>
                 </div>
 
                 {/* Content with scroll */}
-                <div className="flex-1 overflow-y-auto p-6 bg-panel-dark min-h-0">
+                <div className="min-h-0 flex-1 overflow-y-auto p-6">
                     <div className="grid grid-cols-2 gap-6 h-full min-h-[600px]">
 
                         {/* Column 1: Defensive */}
                         <div className="flex flex-col gap-6">
                             <div className="flex flex-col h-full">
-                                <h3 className="text-green-400 font-bold text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
-                                    <Shield className="w-4 h-4" />
-                                    Fase Defensiva
+                                <h3 className="z-lbl m-0 mb-3 flex items-center gap-2">
+                                    <Shield size={14} />
+                                    Fase defensiva
                                 </h3>
                                 <textarea
                                     value={isHome ? homeDefensiveNotes : awayDefensiveNotes}
                                     onChange={(e) => isHome ? onHomeDefensiveNotesChange(e.target.value) : onAwayDefensiveNotesChange(e.target.value)}
-                                    placeholder={`Padrões defensivos do ${isHome ? homeTeamName : awayTeamName}...`}
-                                    className="flex-1 min-h-[400px] bg-surface-base text-white p-4 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-green-500/50 placeholder-gray-500 border border-gray-700 disabled:opacity-70 disabled:cursor-default"
+                                    placeholder={`Padrões defensivos do ${isHome ? homeTeamName : awayTeamName}`}
+                                    className={textareaCls}
                                     readOnly={readOnly}
                                     disabled={readOnly}
                                 />
@@ -183,15 +168,15 @@ const AnalysisSidebar: React.FC<AnalysisSidebarProps> = ({
 
                             {/* Offensive */}
                             <div className="flex flex-col h-full">
-                                <h3 className="text-orange-400 font-bold text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
-                                    <Swords className="w-4 h-4" />
-                                    Fase Ofensiva
+                                <h3 className="z-lbl m-0 mb-3 flex items-center gap-2">
+                                    <Swords size={14} />
+                                    Fase ofensiva
                                 </h3>
                                 <textarea
                                     value={isHome ? homeOffensiveNotes : awayOffensiveNotes}
                                     onChange={(e) => isHome ? onHomeOffensiveNotesChange(e.target.value) : onAwayOffensiveNotesChange(e.target.value)}
-                                    placeholder={`Padrões ofensivos do ${isHome ? homeTeamName : awayTeamName}...`}
-                                    className="flex-1 min-h-[400px] bg-surface-base text-white p-4 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-orange-500/50 placeholder-gray-500 border border-gray-700 disabled:opacity-70 disabled:cursor-default"
+                                    placeholder={`Padrões ofensivos do ${isHome ? homeTeamName : awayTeamName}`}
+                                    className={textareaCls}
                                     readOnly={readOnly}
                                     disabled={readOnly}
                                 />
@@ -201,10 +186,10 @@ const AnalysisSidebar: React.FC<AnalysisSidebarProps> = ({
                     </div>
                 </div>
 
-                {/* Footer with save status - COMACTO */}
-                <div className="py-2 px-4 border-t border-gray-700 text-center shrink-0 bg-surface-base">
-                    <span className="text-xs text-gray-500">
-                        {readOnly ? 'Modo de Visualização (Somente Leitura)' : getStatusText()}
+                {/* Footer with save status */}
+                <div className="shrink-0 border-t border-z-sep px-4 py-2 text-center">
+                    <span className={`z-caption ${autoSaveStatus === 'error' && !readOnly ? '!text-z-danger' : ''}`}>
+                        {readOnly ? 'Somente leitura' : getStatusText()}
                     </span>
                 </div>
             </div>

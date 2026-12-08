@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { X, Copy, Check, Globe, Link as LinkIcon, Lock } from 'lucide-react';
 import { analysisService } from '../services/analysisService';
 import toast from 'react-hot-toast';
@@ -21,12 +21,21 @@ export default function ShareModal({
     const [shareToken, setShareToken] = useState<string | undefined>(existingShareToken);
     const [loading, setLoading] = useState(false);
     const [copied, setCopied] = useState(false);
+    const downOnScrim = useRef(false);
 
     useEffect(() => {
         if (existingShareToken) {
             setShareToken(existingShareToken);
         }
     }, [existingShareToken]);
+
+    // Esc fecha a janela.
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [isOpen, onClose]);
 
     if (!isOpen) return null;
 
@@ -39,10 +48,10 @@ export default function ShareModal({
         try {
             const token = await analysisService.generateShareLink(analysisId);
             setShareToken(token);
-            toast.success('Link gerado com sucesso!');
+            toast.success('Link gerado');
         } catch (error) {
             console.error('Error generating link:', error);
-            toast.error('Erro ao gerar link de compartilhamento');
+            toast.error('Não deu para gerar o link. Tente de novo.');
         } finally {
             setLoading(false);
         }
@@ -52,88 +61,53 @@ export default function ShareModal({
         if (!shareUrl) return;
         navigator.clipboard.writeText(shareUrl);
         setCopied(true);
-        toast.success('Link copiado!');
+        toast.success('Link copiado');
         setTimeout(() => setCopied(false), 2000);
     };
 
     return (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-            <div className="bg-surface-raised rounded-xl w-full max-w-md border border-gray-700 shadow-2xl overflow-hidden">
-                {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-gray-700 bg-surface-raised">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-emerald-500/10 rounded-lg">
-                            <Globe className="w-5 h-5 text-emerald-500" />
-                        </div>
-                        <h2 className="text-xl font-bold text-white">Compartilhar Análise</h2>
+        <div className="z-modal-layer" role="presentation">
+            <div
+                className="z-scrim"
+                onPointerDown={e => { downOnScrim.current = e.target === e.currentTarget; }}
+                onClick={e => { if (downOnScrim.current && e.target === e.currentTarget) onClose(); }}
+            />
+            <div className="z-modal sm" role="dialog" aria-modal="true" aria-labelledby="share-title">
+                <div className="mh">
+                    <div className="min-w-0">
+                        <h2 id="share-title">Compartilhar análise</h2>
+                        <small className="truncate">{analysisTitle}</small>
                     </div>
-                    <button
-                        onClick={onClose}
-                        className="p-2 text-gray-400 hover:text-white hover:bg-gray-700/50 rounded-lg transition-colors"
-                    >
-                        <X className="w-5 h-5" />
+                    <button type="button" onClick={onClose} className="z-ibtn sm close" aria-label="Fechar">
+                        <X size={16} />
                     </button>
                 </div>
 
-                {/* Content */}
-                <div className="p-6 space-y-6">
-                    <div>
-                        <h3 className="text-gray-300 font-medium mb-1 line-clamp-1">{analysisTitle}</h3>
-                        <p className="text-sm text-gray-500">
-                            Qualquer pessoa com o link poderá visualizar esta análise em modo leitura.
-                        </p>
-                    </div>
+                <div className="mb flex flex-col gap-4">
+                    <p className="m-0">Quem tiver o link vê a análise em modo leitura. Ninguém consegue editar.</p>
 
                     {!shareToken ? (
-                        <div className="bg-surface-overlay border border-gray-700 rounded-lg p-6 text-center space-y-4">
-                            <div className="w-12 h-12 bg-gray-700/50 rounded-full flex items-center justify-center mx-auto mb-2">
-                                <Lock className="w-6 h-6 text-gray-400" />
-                            </div>
-                            <p className="text-gray-400 text-sm">
-                                Esta análise ainda não possui um link público.
-                            </p>
-                            <button
-                                onClick={handleGenerateLink}
-                                disabled={loading}
-                                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg transition-all shadow-lg shadow-emerald-900/20 flex items-center justify-center gap-2"
-                            >
-                                {loading ? (
-                                    <>Gerando...</>
-                                ) : (
-                                    <>
-                                        <LinkIcon className="w-4 h-4" />
-                                        Gerar Link Compartilhável
-                                    </>
-                                )}
+                        <div className="z-empty max-w-none">
+                            <span className="ic"><Lock size={22} /></span>
+                            <b>Ainda sem link público</b>
+                            <p>Gere o link para mandar a análise a quem não usa o Zona 14.</p>
+                            <button type="button" onClick={handleGenerateLink} disabled={loading} className="z-btn primary">
+                                {loading ? <><span className="spin" />Gerando link…</> : <><LinkIcon size={16} />Gerar link</>}
                             </button>
                         </div>
                     ) : (
-                        <div className="space-y-4">
-                            <div className="bg-surface-overlay border border-gray-700 rounded-lg p-3 flex items-center gap-3">
-                                <input
-                                    type="text"
-                                    readOnly
-                                    value={shareUrl}
-                                    className="bg-transparent border-none text-gray-300 text-sm w-full focus:ring-0 px-0"
-                                />
-                                <button
-                                    onClick={handleCopyLink}
-                                    className={`p-2 rounded-lg transition-all ${copied
-                                        ? 'bg-green-500/20 text-green-500'
-                                        : 'bg-gray-700 hover:bg-gray-600 text-white'
-                                        }`}
-                                    title="Copiar Link"
-                                >
-                                    {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                        <div className="z-field">
+                            <label htmlFor="share-url">Link da análise</label>
+                            <div className="flex gap-2">
+                                <span className="z-input">
+                                    <Globe size={16} />
+                                    <input id="share-url" type="text" readOnly value={shareUrl} onFocus={e => e.currentTarget.select()} />
+                                </span>
+                                <button type="button" onClick={handleCopyLink} className="z-btn primary !h-11 shrink-0">
+                                    {copied ? <><Check size={16} />Copiado</> : <><Copy size={16} />Copiar</>}
                                 </button>
                             </div>
-
-                            <div className="flex items-start gap-3 p-3 bg-blue-500/10 rounded-lg border border-blue-500/20">
-                                <Globe className="w-4 h-4 text-blue-400 mt-0.5 shrink-0" />
-                                <p className="text-xs text-blue-300 leading-relaxed">
-                                    O link é público, mas apenas leitura. Ninguém poderá editar sua análise, apenas visualizar.
-                                </p>
-                            </div>
+                            <small>O link é público, mas só para leitura.</small>
                         </div>
                     )}
                 </div>

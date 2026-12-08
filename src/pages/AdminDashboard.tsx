@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Users, Search, RefreshCw, Smartphone, Mail, FileText, AlertCircle, Shield } from 'lucide-react';
+import { Users, Search, RefreshCw, Smartphone, Mail, FileText, AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import AppLayout from '../layouts/AppLayout';
 
@@ -61,133 +61,116 @@ const AdminDashboard: React.FC = () => {
         });
     };
 
+    const th = 'z-lbl px-3 py-2 text-left border-b border-z-sep-strong';
+    const td = 'px-3 py-2.5 border-b border-z-sep align-middle';
+
     return (
         <AppLayout>
-            <div className="text-gray-200 space-y-8">
-
-                {/* Header */}
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="flex flex-col gap-6">
+                <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
                     <div>
-                        <h1 className="text-[44px] leading-none flex items-center gap-3 text-white">
-                            <Shield className="h-8 w-8 text-brand-primary" />
-                            Painel Administrativo
-                        </h1>
-                        <p className="text-gray-400 mt-2">
-                            Acompanhe os usuários registrados e suas atividades na plataforma.
-                        </p>
+                        <h1 className="z-display">Painel administrativo</h1>
+                        <p className="m-0 mt-2 text-body text-z-text-2">Usuários cadastrados e o que cada um já criou.</p>
                     </div>
-                    <div className="flex items-center gap-3">
-                        <button
-                            onClick={fetchStats}
-                            disabled={loading}
-                            className="bg-card-bg border border-gray-700 text-gray-400 hover:text-brand-primary hover:border-brand-primary/50 p-2.5 rounded-lg active:scale-95 transition-all shadow-sm"
-                            title="Atualizar dados"
-                        >
-                            <RefreshCw size={20} className={loading ? 'animate-spin' : ''} />
-                        </button>
-                    </div>
+                    <button type="button" onClick={fetchStats} disabled={loading} className="z-btn secondary">
+                        {loading ? <span className="spin" /> : <RefreshCw size={16} />}
+                        {loading ? 'Atualizando…' : 'Atualizar'}
+                    </button>
                 </div>
 
-                {/* Filters & Actions */}
-                <div className="bg-card-bg p-4 rounded-xl shadow-lg border border-gray-800 flex flex-col md:flex-row gap-4 justify-between items-center">
-                    <div className="relative w-full md:max-w-md">
-                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none">
-                            <Search size={18} />
-                        </div>
+                <div className="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-center">
+                    <label className="z-input z-search sm w-full md:max-w-md">
+                        <Search size={16} />
                         <input
                             type="text"
-                            placeholder="Buscar por nome, e-mail, telefone ou CPF..."
+                            placeholder="Buscar por nome, e-mail, telefone ou CPF"
+                            aria-label="Buscar usuários"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full bg-surface-base border border-gray-700 rounded-lg py-2 pl-10 pr-4 focus:outline-none focus:border-brand-primary text-white placeholder-gray-600 transition-all text-sm"
                         />
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-gray-400">
+                    </label>
+                    <span className="z-caption flex items-center gap-2">
                         <Users size={16} />
-                        <span className="font-semibold text-brand-primary">{filteredStats.length}</span> usuários encontrados
-                    </div>
+                        <span className="z-tnum font-extrabold text-z-text">{filteredStats.length}</span> usuários
+                    </span>
                 </div>
 
-                {/* Content */}
                 {error ? (
-                    <div className="bg-red-900/10 border border-red-900/30 rounded-xl p-8 text-center">
-                        <div className="mx-auto w-12 h-12 bg-red-900/20 rounded-full flex items-center justify-center mb-4">
-                            <AlertCircle className="text-red-500" size={24} />
+                    <div className="z-alert danger">
+                        <AlertCircle size={16} />
+                        <div>
+                            <b>Não deu para abrir o painel</b>
+                            <span>{error}</span>
+                            <div className="act">
+                                <button type="button" onClick={() => navigate('/')} className="z-btn secondary sm">Voltar para o início</button>
+                            </div>
                         </div>
-                        <h3 className="text-lg font-bold text-red-400 mb-2">Acesso Negado ou Erro</h3>
-                        <p className="text-red-300 max-w-md mx-auto">{error}</p>
-                        <button
-                            onClick={() => navigate('/')}
-                            className="mt-6 px-4 py-2 bg-card-bg border border-red-900/30 text-red-400 rounded-lg hover:bg-red-900/10 transition-colors"
-                        >
-                            Voltar para o Início
-                        </button>
                     </div>
                 ) : (
-                    <div className="bg-card-bg rounded-xl shadow-lg border border-gray-800 overflow-hidden">
+                    <div className="z-panel !p-3">
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm">
-                                <thead className="bg-surface-base border-b border-gray-800">
+                            <table className="w-full border-collapse text-[13px]">
+                                <thead>
                                     <tr>
-                                        <th className="px-6 py-4 font-semibold text-gray-400">Usuário</th>
-                                        <th className="px-6 py-4 font-semibold text-gray-400 hidden md:table-cell">Contatos</th>
-                                        <th className="px-6 py-4 font-semibold text-gray-400 hidden lg:table-cell">Documento</th>
-                                        <th className="px-6 py-4 font-semibold text-gray-400 text-center">Análises</th>
-                                        <th className="px-6 py-4 font-semibold text-gray-400 text-right">Cadastrado em</th>
-                                        <th className="px-6 py-4 font-semibold text-gray-400 text-right hidden xl:table-cell">Último Acesso</th>
+                                        <th className={th}>Usuário</th>
+                                        <th className={`${th} hidden md:table-cell`}>Celular</th>
+                                        <th className={`${th} hidden lg:table-cell`}>CPF</th>
+                                        <th className={`${th} !text-center`}>Análises</th>
+                                        <th className={`${th} !text-right`}>Cadastro</th>
+                                        <th className={`${th} hidden !text-right xl:table-cell`}>Último acesso</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-gray-800/50">
+                                <tbody>
                                     {loading ? (
                                         Array.from({ length: 5 }).map((_, i) => (
-                                            <tr key={i} className="animate-pulse">
-                                                <td className="px-6 py-4"><div className="h-4 w-32 bg-gray-800 rounded"></div></td>
-                                                <td className="px-6 py-4 hidden md:table-cell"><div className="h-4 w-40 bg-gray-800 rounded"></div></td>
-                                                <td className="px-6 py-4 hidden lg:table-cell"><div className="h-4 w-24 bg-gray-800 rounded"></div></td>
-                                                <td className="px-6 py-4 text-center"><div className="h-4 w-8 mx-auto bg-gray-800 rounded"></div></td>
-                                                <td className="px-6 py-4 text-right"><div className="h-4 w-24 ml-auto bg-gray-800 rounded"></div></td>
-                                                <td className="px-6 py-4 text-right hidden xl:table-cell"><div className="h-4 w-24 ml-auto bg-gray-800 rounded"></div></td>
+                                            <tr key={i}>
+                                                <td className={td}><div className="z-skel h-3 w-32" /></td>
+                                                <td className={`${td} hidden md:table-cell`}><div className="z-skel h-3 w-28" /></td>
+                                                <td className={`${td} hidden lg:table-cell`}><div className="z-skel h-3 w-24" /></td>
+                                                <td className={td}><div className="z-skel mx-auto h-3 w-8" /></td>
+                                                <td className={td}><div className="z-skel ml-auto h-3 w-24" /></td>
+                                                <td className={`${td} hidden xl:table-cell`}><div className="z-skel ml-auto h-3 w-24" /></td>
                                             </tr>
                                         ))
                                     ) : filteredStats.length === 0 ? (
                                         <tr>
-                                            <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
-                                                Nenhum usuário encontrado com os filtros atuais.
+                                            <td colSpan={6} className="px-3 py-10 text-center text-z-text-2">
+                                                Nenhum usuário com essa busca.
                                             </td>
                                         </tr>
                                     ) : (
                                         filteredStats.map((user) => (
-                                            <tr key={user.id} className="group hover:bg-white/5 transition-colors">
-                                                <td className="px-6 py-4">
+                                            <tr key={user.id} className="transition-colors duration-fast hover:bg-z-fill-hover">
+                                                <td className={td}>
                                                     <div className="flex flex-col">
-                                                        <span className="font-semibold text-white group-hover:text-brand-primary transition-colors">{user.full_name || 'Sem nome'}</span>
-                                                        <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-0.5">
+                                                        <span className="font-bold text-z-text">{user.full_name || 'Sem nome'}</span>
+                                                        <span className="z-caption mt-0.5 flex items-center gap-1.5">
                                                             <Mail size={12} />
                                                             {user.email}
-                                                        </div>
+                                                        </span>
                                                     </div>
                                                 </td>
-                                                <td className="px-6 py-4 hidden md:table-cell">
-                                                    <div className="flex items-center gap-2 text-gray-400">
-                                                        <Smartphone size={14} className="text-emerald-500" />
-                                                        {user.phone || '-'}
-                                                    </div>
+                                                <td className={`${td} hidden text-z-text-2 md:table-cell`}>
+                                                    <span className="flex items-center gap-2">
+                                                        <Smartphone size={14} className="text-z-text-3" />
+                                                        {user.phone || '–'}
+                                                    </span>
                                                 </td>
-                                                <td className="px-6 py-4 hidden lg:table-cell">
-                                                    <div className="flex items-center gap-2 text-gray-400 font-mono text-xs">
-                                                        <FileText size={14} className="text-gray-600" />
-                                                        {user.cpf || '-'}
-                                                    </div>
+                                                <td className={`${td} hidden text-z-text-2 lg:table-cell`}>
+                                                    <span className="z-tnum flex items-center gap-2">
+                                                        <FileText size={14} className="text-z-text-3" />
+                                                        {user.cpf || '–'}
+                                                    </span>
                                                 </td>
-                                                <td className="px-6 py-4 text-center">
-                                                    <span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${user.analysis_count > 0 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-gray-800 text-gray-500 border-gray-700'}`}>
+                                                <td className={`${td} text-center`}>
+                                                    <span className={`z-badge z-tnum ${user.analysis_count > 0 ? 'accent' : 'neutral'}`}>
                                                         {user.analysis_count}
                                                     </span>
                                                 </td>
-                                                <td className="px-6 py-4 text-right whitespace-nowrap text-gray-500 text-xs">
+                                                <td className={`${td} z-tnum whitespace-nowrap text-right text-caption text-z-text-3`}>
                                                     {formatDate(user.created_at)}
                                                 </td>
-                                                <td className="px-6 py-4 text-right whitespace-nowrap text-gray-500 text-xs hidden xl:table-cell">
+                                                <td className={`${td} z-tnum hidden whitespace-nowrap text-right text-caption text-z-text-3 xl:table-cell`}>
                                                     {formatDate(user.last_sign_in_at)}
                                                 </td>
                                             </tr>

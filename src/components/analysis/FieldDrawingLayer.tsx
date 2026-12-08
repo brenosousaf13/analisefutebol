@@ -66,7 +66,8 @@ export default function FieldDrawingLayer({ drawings, mode, color, vertical, rea
             'data-drawing-id': temporary ? undefined : drawing.id,
             'data-drawing-type': drawing.type,
             stroke: drawing.color,
-            strokeWidth: 3,
+            // Traço de 0,55 m (o lado curto do campo tem 68 m), como no design system.
+            strokeWidth: Math.max(2, 0.55 * shortSide / 68),
             opacity: temporary ? 0.65 : 1,
             style: { pointerEvents: interactive ? 'auto' as const : 'none' as const, cursor: erasing ? 'pointer' : 'grab', touchAction: 'none' },
             onPointerDown: (e: React.PointerEvent) => startMove(e, drawing),
@@ -88,7 +89,7 @@ export default function FieldDrawingLayer({ drawings, mode, color, vertical, rea
                 rx={(vertical ? across : along) * shortSide / 100} ry={(vertical ? along : across) * shortSide / 100}
                 fill={drawing.color} fillOpacity={0.2} />;
         }
-        return <text key={drawing.id} {...props} x={`${p.x}%`} y={`${p.y}%`} fill={drawing.color} stroke="none" fontSize={Math.max(12, shortSide * 0.027)} fontWeight={600} dominantBaseline="hanging"
+        return <text key={drawing.id} {...props} x={`${p.x}%`} y={`${p.y}%`} fill={drawing.color} stroke="none" fontSize={Math.max(12, shortSide * 0.027)} fontWeight={800} fontFamily="Inter, system-ui, sans-serif" dominantBaseline="hanging"
             onDoubleClick={e => {
                 if (readOnly || erasing || mode !== 'move') return;
                 e.stopPropagation();
@@ -176,8 +177,8 @@ export default function FieldDrawingLayer({ drawings, mode, color, vertical, rea
                     if (e.key === 'Escape') { editing.current = false; setEditor(null); }
                 }}
                 placeholder="Digite e pressione Enter"
-                className="absolute z-50 w-56 max-w-[90%] rounded border border-white/40 bg-black/80 px-2 py-1 text-sm outline-none pointer-events-auto"
-                style={{ left: `${Math.min(p.x, 60)}%`, top: `${Math.min(p.y, 90)}%`, color: editor.color, backgroundColor: editor.color === '#000000' ? '#f8fafc' : undefined }}
+                className="absolute z-50 w-56 max-w-[90%] rounded-sm border border-white/20 bg-[rgba(6,12,8,0.74)] px-2 py-1 font-field text-sm font-extrabold outline-none pointer-events-auto placeholder:text-white/50 focus:border-[#b8f03c]"
+                style={{ left: `${Math.min(p.x, 60)}%`, top: `${Math.min(p.y, 90)}%`, color: editor.color }}
             />;
         })()}
     </>;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import toast, { Toaster } from 'react-hot-toast';
-import { ChevronDown, Copy, ExternalLink, LayoutGrid, List, Pencil, Search, Trash2, X } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { AlertTriangle, ChevronDown, Copy, ExternalLink, LayoutGrid, List, Pencil, Search, Trash2, X } from 'lucide-react';
 import AppLayout from '../layouts/AppLayout';
 import NewAnalysisModal from '../components/NewAnalysisModal';
 import { analysisService } from '../services/analysisService';
@@ -129,7 +129,7 @@ export default function Library() {
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== 'Escape') return;
-            if (document.querySelector('.lib-pop, .lib-modal-bg')) return;
+            if (document.querySelector('[data-lib-pop], .z-modal-layer')) return;
             const target = e.target as HTMLElement | null;
             if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
             if (checked.size > 0) setChecked(new Set());
@@ -263,7 +263,7 @@ export default function Library() {
                     {prefs.group !== 'nenhum' && (
                         <button type="button" className="lib-group-head" aria-expanded={!g.hidden}
                             onClick={() => setCollapsed(prev => { const next = new Set(prev); if (next.has(g.key)) next.delete(g.key); else next.add(g.key); return next; })}>
-                            <ChevronDown size={16} /> {g.label} <span className="n">{g.items.length}</span>
+                            <ChevronDown size={16} /> {g.label} <span className="n z-tnum">{g.items.length}</span>
                         </button>
                     )}
                     {!g.hidden && (listView
@@ -273,7 +273,7 @@ export default function Library() {
             ))}
             {hasMore && (
                 <div className="lib-more">
-                    <button type="button" className="lib-btn" onClick={() => setLimitState({ key: filterKey, n: limit + PAGE_SIZE })}>
+                    <button type="button" className="z-btn secondary" onClick={() => setLimitState({ key: filterKey, n: limit + PAGE_SIZE })}>
                         Mostrar mais ({sorted.length - shownCount - hiddenByCollapse} restantes)
                     </button>
                 </div>
@@ -304,18 +304,19 @@ export default function Library() {
                     </div>
 
                     {status === 'ready' && data?.notesFailed && (
-                        <div className="lib-banner" role="alert">
-                            <span>Não foi possível carregar as anotações dos jogadores.</span><span className="spacer" />
-                            <button type="button" className="lib-link" onClick={reload}>Tentar de novo</button>
+                        <div className="z-alert warning lib-banner" role="alert">
+                            <AlertTriangle size={18} />
+                            <span>Não foi possível carregar as anotações dos jogadores.</span>
+                            <button type="button" className="z-btn ghost sm lib-banner-act" onClick={reload}>Tentar de novo</button>
                         </div>
                     )}
 
                     {checkedItems.length > 0 ? (
-                        <div className="lib-selbar" role="region" aria-label="Itens selecionados">
-                            <span>{checkedItems.length} {checkedItems.length === 1 ? 'selecionado' : 'selecionados'}</span>
-                            <span className="spacer" />
-                            <button type="button" className="lib-btn is-danger" onClick={() => setPendingDelete(checkedItems)}><Trash2 size={15} /> Excluir</button>
-                            <button type="button" className="lib-icon-btn" onClick={() => setChecked(new Set())} aria-label="Limpar seleção"><X size={18} /></button>
+                        <div className="z-glass lib-selbar" role="region" aria-label="Itens selecionados">
+                            <span className="z-tnum">{checkedItems.length} {checkedItems.length === 1 ? 'selecionado' : 'selecionados'}</span>
+                            <span className="lib-spacer" />
+                            <button type="button" className="z-btn danger-soft sm" onClick={() => setPendingDelete(checkedItems)}><Trash2 size={15} /> Excluir</button>
+                            <button type="button" className="z-ibtn sm" onClick={() => setChecked(new Set())} aria-label="Limpar seleção"><X size={18} /></button>
                         </div>
                     ) : (
                         <>
@@ -326,7 +327,7 @@ export default function Library() {
                                         <MobileFilters groups={filterGroups} activeCount={filterCount} onClear={() => patchUrl({ times: [], jogadores: [], competicoes: [] })} />
                                     </div>
                                     <ViewMenu prefs={prefs} onChange={setPrefs} />
-                                    <div className="lib-seg" role="group" aria-label="Modo de exibição">
+                                    <div className="z-seg icons" role="group" aria-label="Modo de exibição">
                                         <button type="button" aria-pressed={!listView} aria-label="Grade" title="Grade" onClick={() => setPrefs({ ...prefs, view: 'grade' })}><LayoutGrid size={16} /></button>
                                         <button type="button" aria-pressed={listView} aria-label="Lista" title="Lista" onClick={() => setPrefs({ ...prefs, view: 'lista' })}><List size={16} /></button>
                                     </div>
@@ -335,9 +336,9 @@ export default function Library() {
                             <div className="lib-filterbar">
                                 <div className="lib-filters">
                                     {filterGroups.map(g => <FilterMenu key={g.label} {...g} />)}
-                                    {filterCount > 0 && <button type="button" className="lib-link" onClick={() => patchUrl({ times: [], jogadores: [], competicoes: [] })}>Limpar filtros</button>}
+                                    {filterCount > 0 && <button type="button" className="z-btn ghost sm" onClick={() => patchUrl({ times: [], jogadores: [], competicoes: [] })}>Limpar filtros</button>}
                                 </div>
-                                <div className="z14-search lib-search">
+                                <div className="z-input z-search sm lib-search">
                                     <Search size={16} />
                                     <input
                                         type="text" value={queryInput} onChange={e => setQueryInput(e.target.value)}
@@ -345,7 +346,7 @@ export default function Library() {
                                         placeholder="Busque na biblioteca" aria-label="Busque na biblioteca" autoComplete="off" spellCheck={false}
                                     />
                                     {queryInput && (
-                                        <button type="button" className="z14-search-clear" onClick={() => setQueryInput('')} aria-label="Limpar busca"><X size={15} /></button>
+                                        <button type="button" className="z-search-clear" onClick={() => setQueryInput('')} aria-label="Limpar busca"><X size={15} /></button>
                                     )}
                                 </div>
                             </div>
@@ -353,10 +354,10 @@ export default function Library() {
                     )}
                     {status === 'ready' && profileHits.length > 0 && checkedItems.length === 0 && (
                         <nav className="lib-profile-hits" aria-label="Perfis">
-                            <span className="lbl">Perfis</span>
+                            <span className="z-lbl">Perfis</span>
                             {profileHits.map(h => (
-                                <Link key={h.to} className="lib-chip" to={h.to}>
-                                    {h.kind === 'time' ? <Crest logo={h.logo} name={h.name} size={18} /> : <PlayerAvatar playerId={h.playerId ?? 0} name={h.name} />}
+                                <Link key={h.to} className="z-chip" to={h.to}>
+                                    {h.kind === 'time' ? <Crest logo={h.logo} name={h.name} size={20} /> : <PlayerAvatar playerId={h.playerId ?? 0} name={h.name} size={20} />}
                                     {h.name}<small>{h.kind === 'time' ? 'Time' : 'Jogador'}</small>
                                 </Link>
                             ))}
@@ -369,7 +370,7 @@ export default function Library() {
                     <div className="lib-main">{content}</div>
                     {selected && (
                         <>
-                            <div className="lib-panel-backdrop" onClick={closePanel} aria-hidden="true" />
+                            <div className="z-scrim lib-panel-backdrop" onClick={closePanel} aria-hidden="true" />
                             <PreviewPanel
                                 key={selected.key} item={selected} items={items} analysesById={analysesById} menu={menuFor(selected)} previewCache={previewCache}
                                 onClose={closePanel} onSelectKey={select} onOpenEditor={openEditor} onShare={id => void share(id)}
@@ -400,7 +401,6 @@ export default function Library() {
                     busy={deleting} onConfirm={() => void confirmDelete()} onClose={() => setPendingDelete(null)}
                 />
             )}
-            <Toaster position="bottom-right" />
         </AppLayout>
     );
 }

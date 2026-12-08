@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
-import { ChevronDown, ExternalLink, LayoutGrid, List, Search, Share2, X } from 'lucide-react';
+import { ChevronDown, ExternalLink, LayoutGrid, List, Search, Share2, Shield, Swords, X } from 'lucide-react';
 import AppLayout from '../layouts/AppLayout';
 import { loadTeamExtras, loadTeamProfile, type TeamExtras, type TeamProfileData } from '../services/profileService';
 import type { PartidaPreview } from '../services/libraryService';
@@ -14,7 +13,7 @@ import {
     type PositionGroup, type TeamMatchRow, type TeamPlayer,
 } from '../utils/profileModel';
 import { Crest, MasonryGrid, PlayerAvatar } from '../components/library/ui';
-import { ItemCard } from '../components/library/Items';
+import { AnalysisCover, ItemCard } from '../components/library/Items';
 import { FilterMenu, MobileFilters, ViewMenu, type MenuEntry } from '../components/library/Menus';
 import { useLibraryPrefs } from '../components/library/useLibraryPrefs';
 import PreviewPanel from '../components/library/PreviewPanel';
@@ -31,25 +30,15 @@ type TabKey = 'analises' | 'jogadores' | 'midias';
 function MatchCard({ row, selected, onSelect }: { row: TeamMatchRow; selected: boolean; onSelect: () => void }) {
     const a = row.analysis;
     return (
-        <li className={`lib-card${selected ? ' is-selected' : ''}`}>
+        <li className={`z-card lib-card${selected ? ' on' : ''}`}>
             <button type="button" className="lib-card-main" onClick={onSelect} aria-pressed={selected}>
-                <span className="lib-cover">
-                    {a.thumbnail_url ? <img src={a.thumbnail_url} alt="" loading="lazy" decoding="async" /> : (
-                        <div className="lib-pitch">
-                            <div className="lib-pitch-teams">
-                                <Crest logo={a.home_team_logo} name={a.home_team_name} size={56} />
-                                <span className="lib-score">{a.home_score + a.away_score > 0 ? `${a.home_score} – ${a.away_score}` : '×'}</span>
-                                <Crest logo={a.away_team_logo} name={a.away_team_name} size={56} />
-                            </div>
-                        </div>
-                    )}
-                </span>
-                <span className="lib-card-body">
-                    <span className="prof-vs"><ResultPill result={row.result} /></span>
-                    <span className="lib-title" style={{ marginTop: 4 }}>vs {row.opponent || 'Adversário'}</span>
-                    <span className="lib-meta" style={{ display: 'block' }}>{[a.competition, a.season, formatDay(a.created_at)].filter(Boolean).join(' · ')}</span>
+                <span className="cv"><AnalysisCover analysis={a} /></span>
+                <span className="bd">
+                    <span className="tt has-pill"><ResultPill result={row.result} /><span className="prof-ellipsis">vs {row.opponent || 'Adversário'}</span></span>
+                    <span className="mt">{[a.competition, a.season, formatDay(a.created_at)].filter(Boolean).join(' · ')}</span>
                 </span>
             </button>
+            <span className="kind"><span className="z-badge onmedia"><Swords size={12} />Partida</span></span>
         </li>
     );
 }
@@ -57,12 +46,12 @@ function MatchCard({ row, selected, onSelect }: { row: TeamMatchRow; selected: b
 function MatchRowView({ row, selected, onSelect }: { row: TeamMatchRow; selected: boolean; onSelect: () => void }) {
     const a = row.analysis;
     return (
-        <button type="button" className={`prof-mrow${selected ? ' is-selected' : ''}`} onClick={onSelect} aria-pressed={selected}>
-            <span className="prof-mrow-date">{formatDay(a.created_at)}</span>
+        <button type="button" className={`z-row prof-mrow${selected ? ' on' : ''}`} onClick={onSelect} aria-pressed={selected}>
+            <span className="prof-mrow-date z-tnum">{formatDay(a.created_at)}</span>
             <span className="prof-mrow-match">
-                <span className="vs">vs</span>
-                <Crest logo={row.opponentLogo} name={row.opponent} size={44} />
-                <span className="names">{row.opponent || 'Adversário'}</span>
+                <span className="prof-vs">vs</span>
+                <Crest logo={row.opponentLogo} name={row.opponent} size={30} />
+                <span className="nm">{row.opponent || 'Adversário'}</span>
                 <ResultPill result={row.result} />
             </span>
             <span className="prof-mrow-comp">{[a.competition, a.season].filter(Boolean).join(' · ') || '—'}</span>
@@ -76,12 +65,12 @@ function PlayerCard({ player, team }: { player: TeamPlayer; team: { name: string
     const games = `${player.games} ${player.games === 1 ? 'partida analisada' : 'partidas analisadas'}`;
     const notes = player.notes === 0 ? 'Sem anotação' : `${player.notes} ${player.notes === 1 ? 'anotação' : 'anotações'}`;
     return (
-        <Link className={`prof-pcard${player.notes ? '' : ' is-muted'}`} to={playerProfilePath(player, team)}>
-            <PlayerAvatar playerId={player.playerId} name={player.name} />
+        <Link className={`z-card prof-pcard${player.notes ? '' : ' is-muted'}`} to={playerProfilePath(player, team)}>
+            <PlayerAvatar playerId={player.playerId} name={player.name} size={44} />
             <span className="prof-pcard-body">
-                <span className="nm">{player.number != null && <em>{player.number}</em>}{player.name}</span>
-                <span className="ln">{games}</span>
-                <span className={`ln${player.notes ? ' is-on' : ''}`}>{notes}</span>
+                <span className="prof-pcard-nm">{player.number != null && <span className="z-num">{player.number}</span>}<span className="prof-ellipsis">{player.name}</span></span>
+                <span className="prof-pcard-ln">{games}</span>
+                <span className={`prof-pcard-ln${player.notes ? ' is-on' : ''}`}>{notes}</span>
             </span>
         </Link>
     );
@@ -135,7 +124,7 @@ export default function TeamProfile() {
     useEffect(() => {
         if (!selectedKey) return;
         const onKey = (e: KeyboardEvent) => {
-            if (e.key !== 'Escape' || document.querySelector('.lib-pop, .lib-modal-bg')) return;
+            if (e.key !== 'Escape' || document.querySelector('[data-lib-pop], .z-modal-layer')) return;
             const target = e.target as HTMLElement | null;
             if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
             setParams(prev => { const p = new URLSearchParams(prev); p.delete('item'); return p; }, { replace: true });
@@ -221,7 +210,7 @@ export default function TeamProfile() {
             <header className="prof-head">
                 <Crest logo={team.logo} name={team.name} size={64} />
                 <div className="prof-head-txt">
-                    <h1>{team.name}</h1>
+                    <h1 className="z-display">{team.name}</h1>
                     <div className="prof-facts">
                         {info?.country && !info.national && <span>{info.country}</span>}
                         {info?.coach && <span>Técnico: <b>{info.coach}</b></span>}
@@ -245,7 +234,7 @@ export default function TeamProfile() {
                             <MobileFilters groups={filterGroups} activeCount={filterCount} onClear={clearFilters} />
                         </div>
                         <ViewMenu prefs={prefs} onChange={setPrefs} />
-                        <div className="lib-seg" role="group" aria-label="Modo de exibição">
+                        <div className="z-seg icons" role="group" aria-label="Modo de exibição">
                             <button type="button" aria-pressed={!listView} aria-label="Grade" title="Grade" onClick={() => setPrefs({ ...prefs, view: 'grade' })}><LayoutGrid size={16} /></button>
                             <button type="button" aria-pressed={listView} aria-label="Lista" title="Lista" onClick={() => setPrefs({ ...prefs, view: 'lista' })}><List size={16} /></button>
                         </div>
@@ -256,9 +245,9 @@ export default function TeamProfile() {
                 <div className="lib-filterbar">
                     <div className="lib-filters">
                         {filterGroups.map(g => <FilterMenu key={g.label} {...g} />)}
-                        {filterCount > 0 && <button type="button" className="lib-link" onClick={clearFilters}>Limpar filtros</button>}
+                        {filterCount > 0 && <button type="button" className="z-btn ghost sm" onClick={clearFilters}>Limpar filtros</button>}
                     </div>
-                    <div className="z14-search lib-search">
+                    <div className="z-input z-search sm lib-search">
                         <Search size={16} />
                         <input
                             type="text" value={queryInput} onChange={e => setQueryInput(e.target.value)}
@@ -266,7 +255,7 @@ export default function TeamProfile() {
                             placeholder="Busque nas análises" aria-label="Busque nas análises" autoComplete="off" spellCheck={false}
                         />
                         {queryInput && (
-                            <button type="button" className="z14-search-clear" onClick={() => setQueryInput('')} aria-label="Limpar busca"><X size={15} /></button>
+                            <button type="button" className="z-search-clear" onClick={() => setQueryInput('')} aria-label="Limpar busca"><X size={15} /></button>
                         )}
                     </div>
                 </div>
@@ -278,7 +267,7 @@ export default function TeamProfile() {
         <>
             {listView && (
                 <div className="prof-mtable">
-                    <div className="prof-mrow is-head" aria-hidden="true"><span>Data</span><span>Partida</span><span className="prof-mrow-comp">Competição</span></div>
+                    <div className="prof-mrow is-head z-lbl" aria-hidden="true"><span>Data</span><span>Partida</span><span className="prof-mrow-comp">Competição</span></div>
                 </div>
             )}
             {matchGroups.map(g => {
@@ -289,11 +278,11 @@ export default function TeamProfile() {
                         {prefs.group !== 'nenhum' && (
                             <button type="button" className="lib-group-head" aria-expanded={!hidden}
                                 onClick={() => setCollapsed(prev => { const next = new Set(prev); if (next.has(g.key)) next.delete(g.key); else next.add(g.key); return next; })}>
-                                <ChevronDown size={16} /> {g.label} <span className="n">{g.items.length}</span>
+                                <ChevronDown size={16} /> {g.label} <span className="n z-tnum">{g.items.length}</span>
                             </button>
                         )}
                         {!hidden && (listView
-                            ? <div>{rows.map(row => <MatchRowView key={row.analysis.id} row={row} selected={selectedKey === `partida:${row.analysis.id}`} onSelect={() => select(`partida:${row.analysis.id}`)} />)}</div>
+                            ? <div className="prof-mlist">{rows.map(row => <MatchRowView key={row.analysis.id} row={row} selected={selectedKey === `partida:${row.analysis.id}`} onSelect={() => select(`partida:${row.analysis.id}`)} />)}</div>
                             : <MasonryGrid className="lib-grid">{rows.map(row => <MatchCard key={row.analysis.id} row={row} selected={selectedKey === `partida:${row.analysis.id}`} onSelect={() => select(`partida:${row.analysis.id}`)} />)}</MasonryGrid>)}
                     </section>
                 );
@@ -302,13 +291,16 @@ export default function TeamProfile() {
     );
 
     let body: React.ReactNode = null;
-    if (status === 'loading') body = <div className="prof-loading"><div className="lib-skel" style={{ height: 96 }} /><div className="lib-skel" style={{ height: 320, marginTop: 24 }} /></div>;
+    if (status === 'loading') body = <div className="prof-loading" aria-busy="true" aria-label="Carregando"><div className="z-skel prof-skel-head" /><div className="z-skel prof-skel-body" /></div>;
     else if (status === 'error') body = <ErrorState onRetry={() => { setState(null); setAttempt(n => n + 1); }} />;
     else if (status === 'missing') body = (
-        <div className="prof-empty">
-            <h2>Nenhuma análise com este time</h2>
-            <p>O perfil reúne as análises que você criou. Crie uma análise com este time para ele aparecer aqui.</p>
-            <Link className="lib-btn" to="/biblioteca">Voltar para a Biblioteca</Link>
+        <div className="lib-empty-wrap">
+            <div className="z-empty" role="status">
+                <div className="ic"><Shield size={24} /></div>
+                <h2>Nenhuma análise com este time</h2>
+                <p>O perfil reúne as análises que você criou. Crie uma análise com este time para ele aparecer aqui.</p>
+                <div className="acts"><Link className="z-btn secondary" to="/biblioteca">Voltar para a Biblioteca</Link></div>
+            </div>
         </div>
     );
     else if (data && team) body = (
@@ -316,16 +308,16 @@ export default function TeamProfile() {
             {tab === 'analises' && (
                 <section aria-label="Partidas">
                     {shownMatches.length === 0
-                        ? (refining ? <NoResults query={queryInput} onClear={() => { setQueryInput(''); clearFilters(); }} /> : <p className="prof-none">Nenhuma análise com este time.</p>)
+                        ? (refining ? <NoResults query={queryInput} onClear={() => { setQueryInput(''); clearFilters(); }} /> : <p className="z-caption prof-none">Nenhuma análise com este time.</p>)
                         : renderMatches()}
                 </section>
             )}
 
             {tab === 'jogadores' && (
                 <section className="prof-section" aria-label="Elenco">
-                    {players.length === 0 ? <p className="prof-none">Nenhum jogador encontrado.</p> : playerGroups.map(g => (
+                    {players.length === 0 ? <p className="z-caption prof-none">Nenhum jogador encontrado.</p> : playerGroups.map(g => (
                         <div key={g.label || 'todos'} className="prof-pgroup">
-                            {g.label && <h2 className="prof-pgroup-head">{g.label} <span>{g.players.length}</span></h2>}
+                            {g.label && <h2 className="z-lbl prof-pgroup-head">{g.label} <span className="z-tnum">{g.players.length}</span></h2>}
                             <div className="prof-pgrid">{g.players.map(p => <PlayerCard key={p.key} player={p} team={teamRef} />)}</div>
                         </div>
                     ))}
@@ -335,7 +327,7 @@ export default function TeamProfile() {
             {tab === 'midias' && (
                 <section className="prof-section" aria-label="Mídias">
                     {mediaItems.length === 0 ? (
-                        <p className="prof-none">Nenhuma mídia ligada às análises deste time. Na Biblioteca, ligue um vídeo ou uma imagem a uma partida dele.</p>
+                        <p className="z-caption prof-none">Nenhuma mídia ligada às análises deste time. Na Biblioteca, ligue um vídeo ou uma imagem a uma partida dele.</p>
                     ) : (
                         <>
                             <div className="prof-toolbar">
@@ -369,7 +361,7 @@ export default function TeamProfile() {
                     <div className="lib-main">{body}</div>
                     {selected && (
                         <>
-                            <div className="lib-panel-backdrop" onClick={() => select(null)} aria-hidden="true" />
+                            <div className="z-scrim lib-panel-backdrop" onClick={() => select(null)} aria-hidden="true" />
                             <PreviewPanel
                                 key={selected.key} item={selected} items={items} analysesById={analysesById} menu={menuFor(selected)} previewCache={previewCache}
                                 onClose={() => select(null)} onSelectKey={select} onOpenEditor={openEditor} onShare={id => void share(id)}
@@ -379,7 +371,6 @@ export default function TeamProfile() {
                     )}
                 </div>
             </div>
-            <Toaster position="bottom-right" />
         </AppLayout>
     );
 }

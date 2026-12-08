@@ -1,0 +1,146 @@
+/*
+ * Home (Jogos de hoje), análise livre, tutorial e recursos ocultos da agenda.
+ * Só o layout específico da tela: a aparência vem dos componentes z-* de ds.css.
+ * Tokens apenas (--s-*, --r-*, --fs-*, cores do DS).
+ */
+
+
+/* ---------- Topo: "+ Análise livre" (no celular, só o "+") ---------- */
+@media (max-width: 1023px) {
+  .home-free { width: 40px; padding: 0; }
+  .home-free-label { display: none; }
+}
+
+/* No celular a casca empilha o conteúdo em flex coluna: sem largura, a página encolhe ao conteúdo. */
+.z14-page.home { width: 100%; }
+
+/* ---------- Título, filtros ---------- */
+.home-title { margin: var(--s-2) 0 var(--s-5); }
+.home-filters { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-5); }
+.home-chips { display: flex; align-items: center; gap: var(--s-2); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.home-chips::-webkit-scrollbar { display: none; }
+.home-team-search { flex: 0 1 420px; }
+.home-alert { margin-bottom: var(--s-5); }
+
+/* ---------- Blocos por campeonato (painel de vidro) ---------- */
+.home-groups { display: flex; flex-direction: column; gap: var(--s-4); }
+.home-league { padding: var(--s-2) var(--s-4) var(--s-4); }
+.home-league-heading { margin: 0; font: inherit; letter-spacing: 0; }
+.home-league-head { width: 100%; min-height: 56px; padding: var(--s-2) var(--s-1); border: 0; background: none; color: inherit; text-align: left; border-radius: var(--r-md); }
+.home-league-head .chev.is-closed { transform: rotate(-90deg); }
+.home-league-logo { color: var(--text-2); }
+.home-league-logo img { width: 72%; height: 72%; object-fit: contain; }
+.home-league-logo.is-flag { overflow: hidden; }
+.home-flag { width: 100%; height: 100%; object-fit: cover; }
+.home-league-logo.is-flag img { width: 100%; height: 100%; object-fit: cover; }
+.home-grid { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
+.home-grid > li { min-width: 0; display: flex; }
+
+/* Cartão de partida: placar sem números (adiado, cancelado) e criação em andamento */
+.z-match .sc b.home-score-text { font-size: var(--fs-ui); font-weight: 700; color: var(--text-2); letter-spacing: 0; }
+.home-creating { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: var(--glass-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+
+/* Carregando */
+.home-skel-head { display: flex; align-items: center; gap: var(--s-3); min-height: 56px; padding: var(--s-2) var(--s-1); }
+.home-skel-logo { width: 30px; height: 30px; border-radius: var(--r-shape); }
+.home-skel-name { width: 160px; height: 14px; }
+.home-skel-card { height: 108px; border-radius: var(--r-lg); }
+
+/* Vazios e "Não achou o jogo?" */
+.home-empty { margin: var(--s-6) auto; }
+.home-endcard { margin: var(--s-8) auto var(--s-4); }
+
+@media (max-width: 1280px) { .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1023px) {
+  .home-title { margin-bottom: var(--s-4); }
+  .home-team-search { flex: 1 1 auto; }
+  .home-league { padding: var(--s-1) var(--s-3) var(--s-3); }
+}
+@media (max-width: 639px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Análise livre (z-modal md) ---------- */
+.home-free-title { min-width: 0; }
+.home-free-title small { margin-top: 2px; }
+.home-free-form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.home-free-body { display: flex; flex-direction: column; gap: var(--s-4); color: var(--text); }
+.home-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.home-option { flex-direction: row; align-items: flex-start; gap: var(--s-3); padding: var(--s-4); cursor: pointer; font: inherit; }
+.home-option .z-radio { margin-left: auto; pointer-events: none; }
+.home-option-icon { min-width: 52px; height: 52px; padding: 0 var(--s-2); flex: none; display: grid; place-items: center; border-radius: var(--r-shape); background: var(--fill-subtle); color: var(--text-2); }
+.home-option.on .home-option-icon { color: var(--text); }
+.home-option-text { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.home-option-text b { font-size: var(--fs-body); font-weight: 800; color: var(--text); }
+.home-option-text span { font-size: var(--fs-ui); color: var(--text-2); line-height: 1.45; }
+.home-vs-shields { display: inline-flex; align-items: center; gap: 2px; }
+.home-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.home-form-wide { grid-column: 1 / -1; margin-top: calc(var(--s-2) * -1); }
+.home-free-form .z-field > .z-input + .z-input { margin-top: var(--s-2); }
+@media (max-width: 639px) {
+  .home-options, .home-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Escolha do time (TeamPicker) */
+.home-picker { position: relative; }
+.home-picker-selected { padding-right: var(--s-2); }
+.home-picker-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.home-picker-text b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-picker-text .z-caption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-picker-list { list-style: none; margin: 0; padding: 6px; border-radius: var(--r-lg); max-height: 264px; overflow-y: auto; overscroll-behavior: contain; }
+.home-picker-option { min-height: 44px; }
+.home-picker-option.is-active { background: var(--fill-hover); }
+.home-picker-option:disabled { opacity: .45; cursor: not-allowed; }
+.home-picker-note { padding: var(--s-2) 10px; }
+.home-picker-note.is-warning { color: var(--warning); }
+
+/* ---------- Tutorial (z-tour num balão z-pop) ---------- */
+.home-tour { position: fixed; inset: 0; z-index: var(--z-tip); outline: 0; }
+.home-tour-dim { position: absolute; inset: 0; background: var(--scrim); }
+.home-tour-spot { position: absolute; border-radius: var(--r-lg); box-shadow: 0 0 0 9999px var(--scrim); outline: 2px solid var(--lime-ring); outline-offset: 0; pointer-events: none; transition: top var(--t-base) var(--ease), left var(--t-base) var(--ease), width var(--t-base) var(--ease), height var(--t-base) var(--ease); }
+.home-tour-bubble { position: absolute; animation: z-in var(--t-base) var(--ease); }
+.home-tour-step { display: block; margin-bottom: var(--s-2); }
+@media (prefers-reduced-motion: reduce) { .home-tour-spot { transition: none; } }
+
+/* ---------- Faixa de dias e calendário (recurso oculto) ---------- */
+.home-daystrip { position: relative; display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-5); }
+.home-daystrip-days { flex: 1; min-width: 0; }
+.home-calendar { position: absolute; top: calc(100% + var(--s-2)); right: 0; z-index: var(--z-pop); width: 300px; padding: var(--s-3); border-radius: var(--r-lg); }
+.home-calendar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
+.home-calendar-head b { font-size: var(--fs-body); font-weight: 800; }
+.home-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.home-calendar-wd { height: 28px; display: grid; place-items: center; }
+.home-calendar-day { height: 36px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font-weight: 700; cursor: pointer; transition: background var(--t-fast); }
+.home-calendar-day:hover:not(:disabled) { background: var(--fill-hover); }
+.home-calendar-day:disabled { color: var(--text-3); opacity: .45; cursor: not-allowed; }
+.home-calendar-day.is-today { box-shadow: inset 0 0 0 1.5px var(--lime-ring); }
+.home-calendar-day[aria-pressed="true"] { background: var(--lime-fill); color: var(--on-lime); box-shadow: none; }
+.home-calendar-foot { display: flex; justify-content: center; margin-top: var(--s-2); }
+@media (max-width: 639px) { .home-daystrip-cal-label { display: none; } }
+
+/* ---------- Jogos de um time (recurso oculto) ---------- */
+.home-teamgames { display: flex; flex-direction: column; gap: var(--s-3); }
+.home-section-title { margin: 0; }
+.home-games-title { margin-top: var(--s-4); }
+.home-skel-chip { width: 140px; height: 34px; }
+.home-day-group { display: flex; flex-direction: column; gap: var(--s-2); }
+.home-day-heading { margin: var(--s-2) 0 0; }
+.home-game-list { display: flex; flex-direction: column; padding: 6px; }
+.home-skel-row { height: 52px; margin: 2px 0; }
+.home-game { display: grid; grid-template-columns: 112px minmax(0, 1fr) minmax(0, 180px) 24px; align-items: center; gap: var(--s-3); min-height: 56px; padding: var(--s-2) var(--s-3); border: 0; border-radius: var(--r-sm); background: none; color: inherit; text-align: left; transition: background var(--t-fast); }
+.home-game:hover:not(:disabled) { background: var(--fill-hover); }
+.home-game:disabled { opacity: .45; cursor: not-allowed; }
+.home-game-status { font-weight: 700; color: var(--text-2); }
+.home-game-teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s-3); min-width: 0; }
+.home-game-team { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.home-game-team.is-home { justify-content: flex-end; }
+.home-game-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-game-score { font-size: var(--fs-title-s); font-weight: 800; white-space: nowrap; }
+.home-game-score i { font-style: normal; color: var(--text-3); font-weight: 600; margin: 0 var(--s-1); }
+.home-game-comp { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-game-go { display: grid; place-items: center; color: var(--text-3); }
+@media (max-width: 1023px) {
+  .home-game { grid-template-columns: minmax(0, 1fr) 24px; grid-template-areas: "status go" "teams go" "comp go"; row-gap: var(--s-1); }
+  .home-game-status { grid-area: status; }
+  .home-game-teams { grid-area: teams; }
+  .home-game-comp { grid-area: comp; }
+  .home-game-go { grid-area: go; }
+}

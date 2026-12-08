@@ -1,47 +1,39 @@
 import React from 'react';
 
 /**
- * Número do jogador no mesmo formato da peça em campo: quadrado de cantos
- * arredondados, fundo na "Cor principal" e número e borda em "Borda + número".
- * No banco a borda é tracejada.
+ * Número do jogador (z-num): o mesmo formato da peça em campo, com fundo na "Cor principal"
+ * e número e borda em "Borda + número". No banco a borda é tracejada e sem cor (z-num bench).
  */
 const PlayerBadge: React.FC<{ number: number; color: string; bgColor?: string; bench?: boolean; size?: number }> = ({
     number, color, bgColor = '#090909', bench = false, size = 22,
 }) => (
     <span
         aria-hidden
-        className="grid shrink-0 place-items-center font-bold tabular-nums leading-none"
+        className={`z-num${bench ? ' bench' : ''}`}
         style={{
             width: size,
             height: size,
-            borderRadius: Math.round(size * 0.3),
             backgroundColor: bgColor,
             color,
-            border: `1.5px ${bench ? 'dashed' : 'solid'} ${color}`,
-            fontSize: Math.round(size * (String(number).length > 2 ? 0.38 : 0.46)),
-            opacity: bench ? 0.9 : 1,
+            borderColor: color,
+            fontSize: Math.round(size * (String(number).length > 2 ? 0.4 : 0.5)),
         }}
     >
         {number}
     </span>
 );
 
-/**
- * "T" do técnico: o mesmo quadrado do número do jogador, mas sem fundo e em cinza
- * (letra e borda), para não parecer um jogador.
- */
-export const CoachBadge: React.FC<{ size?: number }> = ({ size = 20 }) => (
-    <span
-        aria-hidden
-        className="grid shrink-0 place-items-center border-[1.5px] border-solid border-content-muted font-bold leading-none text-content-muted"
-        style={{
-            width: size,
-            height: size,
-            borderRadius: Math.round(size * 0.3),
-            fontSize: Math.round(size * 0.46),
-        }}
-    >
-        T
+/** Iniciais do técnico ("Abel Ferreira" → "AF"); sem nome, "T". */
+const coachInitials = (name?: string) => {
+    const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length || /^não informado$/i.test(name ?? '')) return 'T';
+    return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+};
+
+/** Técnico: avatar do design system (z-avatar) com as iniciais, para não parecer um jogador. */
+export const CoachBadge: React.FC<{ size?: number; name?: string }> = ({ size = 24, name }) => (
+    <span aria-hidden className="z-avatar" style={{ width: size, height: size, fontSize: Math.round(size * 0.44) }}>
+        {coachInitials(name)}
     </span>
 );
 

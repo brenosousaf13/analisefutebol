@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
     X, Home, Users, Bold, Italic, Underline,
-    List, Undo, Redo, AlertTriangle, CheckCircle, Loader2
+    List, Undo, Redo, AlertTriangle, CheckCircle
 } from 'lucide-react';
 
 interface NotesModalProps {
@@ -106,28 +106,23 @@ const NotesModal: React.FC<NotesModalProps> = ({
         : '';
 
     return (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="z-modal-layer" role="presentation">
+            <div className="z-scrim" onClick={handleClose} />
             {/* Modal Container - Full width */}
-            <div className="bg-surface-raised w-[98%] h-[90vh] max-h-[850px] rounded-2xl border border-gray-700 shadow-2xl flex flex-col overflow-hidden relative animate-in zoom-in-95 duration-200">
+            <div className="z-modal relative h-[90vh] max-h-[850px] !max-w-[1200px]" role="dialog" aria-modal="true" aria-labelledby="notes-modal-title">
 
                 {/* Confirmation Overlay */}
                 {showCloseConfirmation && (
-                    <div className="absolute inset-0 bg-black/80 z-50 flex items-center justify-center">
-                        <div className="bg-surface-overlay p-6 rounded-xl border border-gray-600 max-w-sm text-center">
-                            <h3 className="text-white font-bold text-lg mb-2">Alterações não salvas</h3>
-                            <p className="text-gray-400 text-sm mb-6">Você tem alterações que ainda não foram salvas. Deseja sair mesmo assim?</p>
-                            <div className="flex gap-3 justify-center">
-                                <button
-                                    onClick={() => setShowCloseConfirmation(false)}
-                                    className="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 text-xs font-bold"
-                                >
-                                    Continuar Editando
+                    <div className="absolute inset-0 z-layer-modal flex items-center justify-center p-4" style={{ background: 'var(--scrim)' }}>
+                        <div className="z-pop flex max-w-sm flex-col gap-2 p-6 text-center" role="alertdialog" aria-labelledby="notes-unsaved-title">
+                            <h3 id="notes-unsaved-title" className="z-title-s">Alterações não salvas</h3>
+                            <p className="m-0 mb-4 text-z-text-2">Você tem alterações que ainda não foram salvas. Quer sair mesmo assim?</p>
+                            <div className="flex justify-center gap-2">
+                                <button type="button" onClick={() => setShowCloseConfirmation(false)} className="z-btn secondary">
+                                    Continuar editando
                                 </button>
-                                <button
-                                    onClick={confirmClose}
-                                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-500 text-xs font-bold"
-                                >
-                                    Sair sem Salvar
+                                <button type="button" onClick={confirmClose} className="z-btn danger">
+                                    Sair sem salvar
                                 </button>
                             </div>
                         </div>
@@ -135,82 +130,59 @@ const NotesModal: React.FC<NotesModalProps> = ({
                 )}
 
                 {/* Header */}
-                <div className="px-6 py-4 border-b border-gray-700 flex items-center justify-between bg-surface-overlay">
-                    <div className="flex-1"></div>
-                    <h2 className="text-white font-semibold text-lg tracking-wide">NOTAS DE ANÁLISE</h2>
-                    <div className="flex-1 flex justify-end">
-                        <button onClick={handleClose} className="text-gray-400 hover:text-white transition-colors p-2 rounded-lg hover:bg-gray-700">
-                            <X size={20} />
+                <div className="mh">
+                    <h2 id="notes-modal-title">Notas da análise</h2>
+                    <button type="button" onClick={handleClose} className="z-ibtn sm close" aria-label="Fechar">
+                        <X size={16} />
+                    </button>
+                </div>
+
+                {/* Tabs */}
+                <div className="flex justify-center px-5 pb-4">
+                    <div className="z-seg" role="tablist" aria-label="Time">
+                        <button type="button" role="tab" aria-selected={activeTab === 'home'} onClick={() => handleTabSwitch('home')}>
+                            <Home size={14} />
+                            {homeTeamName}
+                            <small>Casa</small>
+                            {homeNotes && <span className="h-1.5 w-1.5 rounded-full bg-z-text-3" aria-label="Com anotação" />}
+                        </button>
+                        <button type="button" role="tab" aria-selected={activeTab === 'away'} onClick={() => handleTabSwitch('away')}>
+                            <Users size={14} />
+                            {awayTeamName}
+                            <small>Visitante</small>
+                            {awayNotes && <span className="h-1.5 w-1.5 rounded-full bg-z-text-3" aria-label="Com anotação" />}
                         </button>
                     </div>
                 </div>
 
-                {/* Tabs */}
-                <div className="flex gap-4 p-6 justify-center bg-surface-overlay">
-                    {/* Home Tab */}
-                    <button
-                        onClick={() => handleTabSwitch('home')}
-                        className={`w-48 p-4 rounded-xl border transition-all relative group flex flex-col items-center gap-2
-                            ${activeTab === 'home'
-                                ? 'bg-surface-overlay border-green-500 shadow-lg shadow-green-900/10'
-                                : 'bg-transparent border-gray-700 hover:border-gray-600 text-gray-500 hover:text-gray-400'
-                            }`}
-                    >
-                        <Home size={20} className={activeTab === 'home' ? 'text-green-500' : ''} />
-                        <div className="text-center">
-                            <span className={`text-[10px] font-bold uppercase tracking-wider block ${activeTab === 'home' ? 'text-green-500' : ''}`}>CASA</span>
-                            <span className={`text-sm font-bold block mt-0.5 ${activeTab === 'home' ? 'text-white' : ''}`}>{homeTeamName}</span>
-                        </div>
-                        {homeNotes && <div className="absolute top-3 right-3 w-2 h-2 rounded-full bg-green-500"></div>}
-                    </button>
-
-                    {/* Away Tab */}
-                    <button
-                        onClick={() => handleTabSwitch('away')}
-                        className={`w-48 p-4 rounded-xl border transition-all relative group flex flex-col items-center gap-2
-                            ${activeTab === 'away'
-                                ? 'bg-surface-overlay border-green-500 shadow-lg shadow-green-900/10'
-                                : 'bg-transparent border-gray-700 hover:border-gray-600 text-gray-500 hover:text-gray-400'
-                            }`}
-                    >
-                        <Users size={20} className={activeTab === 'away' ? 'text-green-500' : ''} />
-                        <div className="text-center">
-                            <span className={`text-[10px] font-bold uppercase tracking-wider block ${activeTab === 'away' ? 'text-green-500' : ''}`}>VISITANTE</span>
-                            <span className={`text-sm font-bold block mt-0.5 ${activeTab === 'away' ? 'text-white' : ''}`}>{awayTeamName}</span>
-                        </div>
-                        {awayNotes && <div className="absolute top-3 right-3 w-2 h-2 rounded-full bg-green-500"></div>}
-                    </button>
-                </div>
-
                 {/* Toolbar */}
-                <div className="px-8 pb-4 bg-surface-overlay flex justify-center">
-                    <div className="bg-surface-overlay border border-gray-700 rounded-lg p-1 flex items-center gap-1">
+                <div className="flex justify-center px-5 pb-3">
+                    <div className="z-tools border border-z-edge bg-z-fill" role="toolbar" aria-label="Formatação">
                         <ToolbarBtn icon={<Bold size={16} />} onClick={() => handleFormat('bold')} title="Negrito (Ctrl+B)" />
                         <ToolbarBtn icon={<Italic size={16} />} onClick={() => handleFormat('italic')} title="Itálico (Ctrl+I)" />
                         <ToolbarBtn icon={<Underline size={16} />} onClick={() => handleFormat('underline')} title="Sublinhado (Ctrl+U)" />
-                        <div className="w-px h-6 bg-gray-700 mx-1"></div>
+                        <span className="sep" aria-hidden="true" />
                         <ToolbarBtn label="H1" onClick={() => handleFormat('formatBlock', 'H3')} title="Título" />
                         <ToolbarBtn icon={<List size={16} />} onClick={() => handleFormat('insertUnorderedList')} title="Lista" />
-                        <div className="w-px h-6 bg-gray-700 mx-1"></div>
+                        <span className="sep" aria-hidden="true" />
                         <ToolbarBtn icon={<Undo size={16} />} onClick={() => handleFormat('undo')} title="Desfazer" />
                         <ToolbarBtn icon={<Redo size={16} />} onClick={() => handleFormat('redo')} title="Refazer" />
                     </div>
                 </div>
 
                 {/* Editor Area */}
-                <div className="flex-1 bg-surface-overlay px-8 pb-6 overflow-hidden flex flex-col">
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-5 pb-5">
                     <div
-                        className="flex-1 bg-surface-raised border border-gray-700 rounded-xl p-6 overflow-y-auto cursor-text focus-within:ring-1 focus-within:ring-green-500/30 transition-shadow"
+                        className="z-input !h-auto min-h-0 flex-1 cursor-text !items-start overflow-y-auto !p-6"
                         onClick={() => editorRef.current?.focus()}
                     >
                         <div
                             ref={editorRef}
                             contentEditable
-                            className="outline-none text-gray-200 leading-relaxed min-h-full whitespace-pre-wrap empty:before:content-[attr(placeholder)] empty:before:text-gray-600 empty:before:italic"
+                            className="min-h-full w-full whitespace-pre-wrap leading-relaxed text-z-text outline-none empty:before:text-z-text-3 empty:before:content-[attr(data-placeholder)]"
                             onInput={handleContentChange}
-                            // placeholder={`Digite sua análise detalhada sobre o ${activeTab === 'home' ? homeTeamName : awayTeamName} aqui...`}
                             // Note: placeholder attribute is not standard on div, utilized CSS empty:before trick
-                            data-placeholder={`Digite sua análise detalhada sobre o ${activeTab === 'home' ? homeTeamName : awayTeamName} aqui...`}
+                            data-placeholder={`Escreva a análise do ${activeTab === 'home' ? homeTeamName : awayTeamName}`}
                             onKeyDown={(e) => {
                                 if (e.key === 'b' && (e.ctrlKey || e.metaKey)) {
                                     e.preventDefault(); handleFormat('bold');
@@ -227,30 +199,25 @@ const NotesModal: React.FC<NotesModalProps> = ({
                 </div>
 
                 {/* Footer */}
-                <div className="bg-surface-overlay border-t border-gray-700 px-6 py-4 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
+                <div className="mf !justify-between items-center">
+                    <div className="z-caption flex items-center gap-2" aria-live="polite">
                         {saveStatus === 'saving' && (
-                            <span className="flex items-center gap-2 text-yellow-500 text-xs font-medium">
-                                <Loader2 size={14} className="animate-spin" /> Salvando...
-                            </span>
+                            <><span className="z-spin sm" /> Salvando…</>
                         )}
                         {saveStatus === 'saved' && (
-                            <span className="flex items-center gap-2 text-green-500 text-xs font-medium">
+                            <>
                                 <CheckCircle size={14} /> Salvo automaticamente
-                                {formattedDate && <span className="text-gray-500 font-normal">· {formattedDate}</span>}
-                            </span>
+                                {formattedDate && <span className="z-tnum">· {formattedDate}</span>}
+                            </>
                         )}
                         {saveStatus === 'error' && (
-                            <span className="flex items-center gap-2 text-red-500 text-xs font-medium">
-                                <AlertTriangle size={14} /> Erro ao salvar
+                            <span className="flex items-center gap-2 font-bold text-z-danger">
+                                <AlertTriangle size={14} /> Não deu para salvar. Confira a conexão.
                             </span>
                         )}
                     </div>
 
-                    <button
-                        onClick={handleClose}
-                        className="px-6 py-2 border border-gray-700 text-gray-300 rounded-lg hover:bg-gray-700 hover:text-white text-xs font-bold transition-colors"
-                    >
+                    <button type="button" onClick={handleClose} className="z-btn secondary">
                         Fechar
                     </button>
                 </div>
@@ -261,11 +228,13 @@ const NotesModal: React.FC<NotesModalProps> = ({
 
 const ToolbarBtn = ({ icon, label, onClick, title }: any) => (
     <button
+        type="button"
         onClick={onClick}
         title={title}
-        className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition-colors text-xs font-bold min-w-[28px]"
+        aria-label={title}
+        className="z-tool"
     >
-        {icon || label}
+        {icon || <span className="text-caption font-extrabold">{label}</span>}
     </button>
 );
 

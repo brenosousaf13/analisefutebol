@@ -207,18 +207,18 @@ export default function RichTextEditor({ value, onChange, teamName, players = []
     }, [editor, menu, menuId, options.length]);
 
     return <div ref={wrapperRef} className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <EditorContent editor={editor} className="note-editor-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-5 text-base leading-7 text-content-primary sm:px-8 sm:py-8 [&_.note-editor]:mx-auto [&_.note-editor]:w-full [&_.note-editor]:max-w-[680px]"
+        <EditorContent editor={editor} className="note-editor-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-5 text-base leading-7 text-z-text sm:px-8 sm:py-8 [&_.note-editor]:mx-auto [&_.note-editor]:w-full [&_.note-editor]:max-w-[680px]"
             onScroll={() => { if (editor) refreshMenu(editor); }}
         />
-        {menu && <div ref={menuContainerRef} id={menuId} role="listbox" aria-label="Inserir nas notas" className="absolute z-20 max-h-80 w-80 max-w-[calc(100%-16px)] overflow-y-auto rounded-card border border-line-strong bg-surface-raised p-1.5 shadow-pop" style={{ left: menu.x, top: menu.y }}>
+        {menu && <div ref={menuContainerRef} id={menuId} role="listbox" aria-label="Inserir nas notas" className="z-menu absolute max-h-80 w-80 max-w-[calc(100%-16px)] overflow-y-auto" style={{ left: menu.x, top: menu.y }}>
             {options.length ? options.map((option, index) => <Fragment key={option.type === 'player' ? option.player.id : 'image'}>
-                {(index === 0 || options[index - 1].type !== option.type) && <div role="presentation" className="px-2.5 pb-1 pt-2 text-[10.5px] font-bold uppercase tracking-[0.07em] text-content-muted">{option.type === 'image' ? 'Inserir' : 'Jogadores'}</div>}
-                <button type="button" role="option" id={menuId + '-' + index} aria-selected={menu.selected === index} onMouseDown={event => event.preventDefault()} onClick={() => { if (editor) chooseOption(editor, index); }} className={'flex min-h-11 w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-sm ' + (menu.selected === index ? 'bg-surface-hover text-content-primary' : 'text-content-secondary hover:bg-surface-overlay')}>
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-control bg-surface-overlay text-content-secondary">{option.type === 'image' ? <ImagePlus size={17} /> : <UserRound size={17} />}</span>
-                    <span className="min-w-0 flex-1"><span className="block truncate font-medium text-content-primary">{option.label}</span>{option.type === 'image' && <span className="block text-xs text-content-muted">Enviar, colar ou arrastar</span>}</span>
-                    {option.type === 'player' && <span className="ml-auto text-xs tabular-nums text-content-muted">#{option.player.number}</span>}
+                {(index === 0 || options[index - 1].type !== option.type) && <div role="presentation" className="z-lbl px-2.5 pb-1 pt-2">{option.type === 'image' ? 'Inserir' : 'Jogadores'}</div>}
+                <button type="button" role="option" id={menuId + '-' + index} aria-selected={menu.selected === index} onMouseDown={event => event.preventDefault()} onClick={() => { if (editor) chooseOption(editor, index); }} className={'it !h-auto !min-h-11 w-full !gap-3 !py-2 text-left !whitespace-normal' + (menu.selected === index ? ' is-active' : '')}>
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-z-fill text-z-text-2">{option.type === 'image' ? <ImagePlus size={17} /> : <UserRound size={17} />}</span>
+                    <span className="min-w-0 flex-1"><span className="block truncate font-bold text-z-text">{option.label}</span>{option.type === 'image' && <span className="block text-xs font-medium text-z-text-3">Enviar, colar ou arrastar</span>}</span>
+                    {option.type === 'player' && <span className="z-tnum ml-auto text-xs text-z-text-3">#{option.player.number}</span>}
                 </button>
-            </Fragment>) : <p className="px-3 py-3 text-sm text-content-muted">Nenhum jogador encontrado.</p>}
+            </Fragment>) : <p className="z-caption px-3 py-3">Nenhum jogador encontrado.</p>}
         </div>}
         <input ref={fileRef} type="file" aria-label="Carregar imagem nas notas" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" className="hidden" onChange={event => {
             const file = event.target.files?.[0];

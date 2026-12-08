@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Plus, Trash2, BellOff } from 'lucide-react';
+import EventGlyph from './EventGlyph';
 
 interface PlayerLite {
     id: number;
@@ -31,42 +32,32 @@ interface EventsSidebarProps {
     readOnly?: boolean;
 }
 
-const getEventIcon = (type: MatchEvent['type']) => {
-    switch (type) {
-        case 'goal': return '⚽';
-        case 'yellow_card': return '🟨';
-        case 'red_card': return '🟥';
-        case 'substitution': return '🔄';
-        default: return '📋';
-    }
-};
-
 const EventCard: React.FC<{ event: MatchEvent; onRemove: () => void; readOnly?: boolean }> = ({ event, onRemove, readOnly }) => (
-    <div className="bg-panel-dark rounded-lg p-3 flex items-start gap-3 group border border-gray-700">
-        <span className="text-2xl">{getEventIcon(event.type)}</span>
-        <div className="flex-1 min-w-0">
+    <div className="group flex items-start gap-3 rounded-lg border border-z-sep bg-z-fill-subtle p-3">
+        <span className="pt-0.5 text-z-text-2"><EventGlyph type={event.type} size={18} /></span>
+        <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-                <span className="text-white font-medium">{event.minute}'</span>
+                <span className="z-tnum font-extrabold text-z-text">{event.minute}'</span>
                 {event.playerName && (
-                    <span className="text-gray-400 text-sm truncate">{event.playerName}</span>
+                    <span className="truncate text-ui text-z-text-2">{event.playerName}</span>
                 )}
             </div>
             {event.description && (
-                <p className="text-gray-500 text-sm mt-1 truncate">{event.description}</p>
+                <p className="z-caption m-0 mt-1 truncate">{event.description}</p>
             )}
         </div>
 
-        {
-            !readOnly && (
-                <button
-                    onClick={onRemove}
-                    className="opacity-0 group-hover:opacity-100 p-1.5 text-gray-500 hover:text-red-400 transition rounded-lg hover:bg-gray-700"
-                >
-                    <Trash2 className="w-4 h-4" />
-                </button>
-            )
-        }
-    </div >
+        {!readOnly && (
+            <button
+                type="button"
+                onClick={onRemove}
+                className="z-ibtn sm danger opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+                aria-label="Excluir evento"
+            >
+                <Trash2 size={16} />
+            </button>
+        )}
+    </div>
 );
 
 const EventsSidebar: React.FC<EventsSidebarProps> = ({
@@ -118,46 +109,43 @@ const EventsSidebar: React.FC<EventsSidebarProps> = ({
     const sortedEvents = [...events].sort((a, b) => a.minute - b.minute);
 
     return (
-        <div className={`fixed inset-0 z-50 ${isOpen ? 'visible' : 'invisible'}`}>
+        <div className={`fixed inset-0 z-modal ${isOpen ? 'visible' : 'invisible'}`}>
             {/* Overlay */}
             <div
-                className={`
-                    absolute inset-0 bg-black/50 transition-opacity duration-300 ease-in-out
-                    ${isOpen ? 'opacity-100' : 'opacity-0'}
-                `}
+                className={`z-scrim !absolute transition-opacity duration-slow ${isOpen ? 'opacity-100' : 'opacity-0'}`}
                 onClick={onClose}
             />
 
             {/* Sidebar Panel */}
-            <div className={`
-                absolute top-0 left-0 bottom-0 w-full sm:w-[450px] max-w-full sm:max-w-[calc(100vw-64px)] 
-                bg-surface-base shadow-2xl border-r border-gray-700 font-sans cursor-default
-                transform transition-transform duration-300 ease-in-out
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="events-sidebar-title"
+                className={`
+                absolute top-0 left-0 bottom-0 w-full sm:w-[450px] max-w-full sm:max-w-[calc(100vw-64px)]
+                flex flex-col bg-z-pop border-r border-z-edge shadow-z-3 backdrop-blur-xl cursor-default text-z-text
+                transform transition-transform duration-slow ease-in-out
                 ${isOpen ? 'translate-x-0' : '-translate-x-full'}
             `}>
 
                 {/* Header */}
-                <div className="flex items-center justify-between p-4 border-b border-gray-700 shrink-0">
-                    <h2 className="text-white font-bold text-lg uppercase tracking-wide">
-                        Eventos da Partida
-                    </h2>
-                    <button
-                        onClick={onClose}
-                        className="w-8 h-8 rounded-lg bg-panel-dark text-gray-400 hover:text-white hover:bg-gray-700 flex items-center justify-center transition border border-gray-700"
-                    >
-                        <X className="w-4 h-4" />
+                <div className="flex shrink-0 items-center justify-between border-b border-z-sep p-4">
+                    <h2 id="events-sidebar-title" className="z-title-s">Eventos da partida</h2>
+                    <button type="button" onClick={onClose} className="z-ibtn sm" aria-label="Fechar">
+                        <X size={16} />
                     </button>
                 </div>
 
                 {/* Events List */}
-                <div className="flex-1 overflow-y-auto p-4">
+                <div className="min-h-0 flex-1 overflow-y-auto p-4">
                     {events.length === 0 && !showAddForm ? (
-                        <div className="flex flex-col items-center justify-center h-full text-gray-500">
-                            <BellOff className="w-12 h-12 mb-3 opacity-50" />
-                            <p>Sem eventos registrados</p>
+                        <div className="z-empty mt-6">
+                            <span className="ic"><BellOff size={22} /></span>
+                            <b>Sem eventos registrados</b>
+                            <p>{readOnly ? 'Esta análise não tem eventos.' : 'Adicione gols, cartões e substituições da partida.'}</p>
                         </div>
                     ) : (
-                        <div className="space-y-3">
+                        <div className="space-y-2">
                             {sortedEvents.map(event => (
                                 <EventCard
                                     key={event.id}
@@ -171,79 +159,65 @@ const EventsSidebar: React.FC<EventsSidebarProps> = ({
 
                     {/* Add Event Form */}
                     {showAddForm && (
-                        <div className="mt-4 bg-panel-dark rounded-lg p-4 border border-gray-700 space-y-4">
+                        <div className="mt-4 flex flex-col gap-4 rounded-lg border border-z-sep bg-z-fill-subtle p-4">
                             {/* Event Type */}
-                            <div>
-                                <label className="text-gray-400 text-xs mb-2 block font-medium">Tipo de Evento</label>
+                            <label className="z-field">
+                                <span>Tipo de evento</span>
                                 <select
                                     value={newEvent.type}
                                     onChange={(e) => setNewEvent({ ...newEvent, type: e.target.value as MatchEvent['type'] })}
-                                    className="w-full bg-gray-800 text-white px-3 py-2.5 rounded-lg text-sm border border-gray-600 focus:border-green-500 focus:outline-none"
+                                    className="z-input"
                                 >
-                                    <option value="goal">⚽ Gol</option>
-                                    <option value="yellow_card">🟨 Cartão Amarelo</option>
-                                    <option value="red_card">🟥 Cartão Vermelho</option>
-                                    <option value="substitution">🔄 Substituição</option>
-                                    <option value="other">📋 Outro</option>
+                                    <option value="goal">Gol</option>
+                                    <option value="yellow_card">Cartão amarelo</option>
+                                    <option value="red_card">Cartão vermelho</option>
+                                    <option value="substitution">Substituição</option>
+                                    <option value="other">Outro</option>
                                 </select>
-                            </div>
+                            </label>
 
                             <div className="grid grid-cols-2 gap-3">
                                 {/* Minute */}
-                                <div>
-                                    <label className="text-gray-400 text-xs mb-2 block font-medium">Minuto</label>
+                                <label className="z-field">
+                                    <span>Minuto</span>
                                     <input
                                         type="number"
                                         value={newEvent.minute || ''}
                                         onChange={(e) => setNewEvent({ ...newEvent, minute: parseInt(e.target.value) || 0 })}
-                                        className="w-full bg-gray-800 text-white px-3 py-2.5 rounded-lg text-sm border border-gray-600 focus:border-green-500 focus:outline-none"
+                                        className="z-input z-tnum"
                                         placeholder="45"
                                         min="0"
                                         max="120"
                                     />
-                                </div>
+                                </label>
 
                                 {/* Team Selection */}
-                                <div>
-                                    <label className="text-gray-400 text-xs mb-2 block font-medium">Time</label>
-                                    <div className="flex bg-gray-800 rounded-lg p-1 border border-gray-600">
-                                        <button
-                                            type="button"
-                                            onClick={() => handleTeamChange('home')}
-                                            className={`flex-1 py-1.5 rounded text-xs font-medium transition-all ${newEvent.team === 'home'
-                                                ? 'bg-green-600 text-white'
-                                                : 'text-gray-400 hover:text-white'
-                                                }`}
-                                        >
-                                            {homeTeam}
+                                <div className="z-field">
+                                    <span>Time</span>
+                                    <div className="z-seg stretch" role="group" aria-label="Time">
+                                        <button type="button" aria-pressed={newEvent.team === 'home'} onClick={() => handleTeamChange('home')} className="min-w-0 !px-2">
+                                            <span className="truncate">{homeTeam}</span>
                                         </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleTeamChange('away')}
-                                            className={`flex-1 py-1.5 rounded text-xs font-medium transition-all ${newEvent.team === 'away'
-                                                ? 'bg-green-600 text-white'
-                                                : 'text-gray-400 hover:text-white'
-                                                }`}
-                                        >
-                                            {awayTeam}
+                                        <button type="button" aria-pressed={newEvent.team === 'away'} onClick={() => handleTeamChange('away')} className="min-w-0 !px-2">
+                                            <span className="truncate">{awayTeam}</span>
                                         </button>
                                     </div>
                                 </div>
                             </div>
 
                             {/* Player Selection - DROPDOWN */}
-                            <div>
-                                <label className="text-gray-400 text-xs mb-2 block font-medium">Jogador</label>
+                            <label className="z-field">
+                                <span>Jogador</span>
                                 {currentTeamPlayers.length > 0 ? (
                                     <select
                                         value={selectedPlayerId}
                                         onChange={(e) => setSelectedPlayerId(e.target.value)}
-                                        className="w-full bg-gray-800 text-white px-3 py-2.5 rounded-lg text-sm border border-gray-600 focus:border-green-500 focus:outline-none"
+                                        className="z-input"
                                     >
-                                        <option value="">Selecione um jogador...</option>
+                                        <option value="">Escolha um jogador</option>
                                         {currentTeamPlayers.map(player => (
                                             <option key={player.id} value={player.id}>
-                                                #{player.number} - {player.name}
+                                                {player.number} · {player.name}
                                             </option>
                                         ))}
                                     </select>
@@ -252,39 +226,41 @@ const EventsSidebar: React.FC<EventsSidebarProps> = ({
                                         type="text"
                                         value={newEvent.playerName || ''}
                                         onChange={(e) => setNewEvent({ ...newEvent, playerName: e.target.value })}
-                                        className="w-full bg-gray-800 text-white px-3 py-2.5 rounded-lg text-sm border border-gray-600 focus:border-green-500 focus:outline-none"
+                                        className="z-input"
                                         placeholder="Nome do jogador"
                                     />
                                 )}
-                            </div>
+                            </label>
 
                             {/* Description */}
-                            <div>
-                                <label className="text-gray-400 text-xs mb-2 block font-medium">Descrição (opcional)</label>
+                            <label className="z-field">
+                                <span>Descrição (opcional)</span>
                                 <input
                                     type="text"
                                     value={newEvent.description || ''}
                                     onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })}
-                                    className="w-full bg-gray-800 text-white px-3 py-2.5 rounded-lg text-sm border border-gray-600 focus:border-green-500 focus:outline-none"
-                                    placeholder="Ex: Gol de cabeça, Falta..."
+                                    className="z-input"
+                                    placeholder="Ex.: gol de cabeça, falta"
                                 />
-                            </div>
+                            </label>
 
                             {/* Actions */}
-                            <div className="flex gap-2 pt-2">
+                            <div className="flex gap-2 pt-1">
                                 <button
+                                    type="button"
                                     onClick={() => {
                                         setShowAddForm(false);
                                         setSelectedPlayerId('');
                                     }}
-                                    className="flex-1 py-2.5 text-gray-400 hover:text-white transition text-sm rounded-lg hover:bg-gray-700"
+                                    className="z-btn ghost flex-1"
                                 >
                                     Cancelar
                                 </button>
                                 <button
+                                    type="button"
                                     onClick={handleAdd}
                                     disabled={newEvent.minute <= 0}
-                                    className="flex-1 py-2.5 bg-accent-green text-white rounded-lg hover:bg-green-500 transition text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="z-btn primary flex-1"
                                 >
                                     Adicionar
                                 </button>
@@ -295,13 +271,10 @@ const EventsSidebar: React.FC<EventsSidebarProps> = ({
 
                 {/* Add Button */}
                 {!showAddForm && !readOnly && (
-                    <div className="p-4 border-t border-gray-700 shrink-0">
-                        <button
-                            onClick={() => setShowAddForm(true)}
-                            className="w-full py-3 bg-accent-green text-white rounded-lg hover:bg-green-500 transition flex items-center justify-center gap-2 font-medium"
-                        >
-                            <Plus className="w-5 h-5" />
-                            Adicionar Evento
+                    <div className="shrink-0 border-t border-z-sep p-4">
+                        <button type="button" onClick={() => setShowAddForm(true)} className="z-btn primary lg w-full">
+                            <Plus size={16} />
+                            Adicionar evento
                         </button>
                     </div>
                 )}

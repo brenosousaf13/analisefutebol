@@ -80,8 +80,8 @@ export default function ProfileSearchBox() {
 
     return (
         <div data-profile-search className="relative">
-            <div className="z14-search">
-                <Search size={18} />
+            <div className="z-input z-search">
+                <Search size={16} />
                 <input
                     ref={inputRef}
                     type="text"
@@ -95,7 +95,7 @@ export default function ProfileSearchBox() {
                     spellCheck={false}
                 />
                 {query && (
-                    <button type="button" className="z14-search-clear" onClick={() => { setQuery(''); inputRef.current?.focus(); }} aria-label="Limpar busca">
+                    <button type="button" className="z-search-clear" onClick={() => { setQuery(''); inputRef.current?.focus(); }} aria-label="Limpar busca">
                         <X size={15} />
                     </button>
                 )}

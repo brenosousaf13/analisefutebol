@@ -11,12 +11,14 @@ type Phase = 'pre' | 'open' | 'closing';
  * Casca dos modais de time, jogador e técnico: portal, fundo, painel centralizado (folha de baixo
  * no celular), animação de entrada e saída, foco preso, Esc e clique no fundo. O clique só fecha
  * se começou e terminou no fundo; selecionar texto nas notas e soltar o mouse fora não fecha.
- * Estilos em z14.css (.z14-entity-*). O conteúdo usa useEntityModal / useEntityEscape /
- * useEntityCloseHandler (entityModalContext.ts).
+ * Visual do design system (z-modal-layer, z-scrim, z-modal lg/md); as fases de entrada e saída e a folha
+ * do celular ficam em design-system/editor.css (.z14-entity-*). O conteúdo usa useEntityModal /
+ * useEntityEscape / useEntityCloseHandler (entityModalContext.ts).
  */
-export function EntityModalFrame({ size, zIndex, stacked = false, labelId, onClose, children }: {
+export function EntityModalFrame({ size, stacked = false, labelId, onClose, children }: {
     size: 'team' | 'compact';
-    zIndex: number;
+    /** Obsoleto: a camada é sempre --z-modal; a janela aberta depois fica por cima. */
+    zIndex?: number;
     /** Abre por cima de outro modal: o fundo escurece menos, para somar um degrau só. */
     stacked?: boolean;
     labelId: string;
@@ -45,7 +47,7 @@ export function EntityModalFrame({ size, zIndex, stacked = false, labelId, onClo
     useLayoutEffect(() => {
         const layer = layerRef.current;
         if (!layer) return;
-        const narrow = window.matchMedia('(max-width: 640px)');
+        const narrow = window.matchMedia('(max-width: 639px)');
         const viewport = window.visualViewport;
         // Altura da tela sem teclado. No Android antigo o teclado encolhe a própria janela, então a
         // comparação é com a maior altura já vista nesta largura (girar o aparelho zera a referência).
@@ -116,10 +118,10 @@ export function EntityModalFrame({ size, zIndex, stacked = false, labelId, onClo
         } else panel.style.transform = '';
     };
 
-    return createPortal(<div ref={layerRef} className={'z14-entity-layer' + (size === 'compact' ? ' is-compact' : '') + (stacked ? ' is-stacked' : '')} data-state={phase} style={{ zIndex }} onKeyDown={onKeyDown}>
-        <div className="z14-entity-scrim" onClick={() => requestClose()} />
-        <section ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={labelId} className="z14-entity-panel">
-            <div className="z14-entity-handle" onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} />
+    return createPortal(<div ref={layerRef} className={'z-modal-layer z14-entity-layer' + (size === 'compact' ? ' is-compact' : '') + (stacked ? ' is-stacked' : '')} data-state={phase} onKeyDown={onKeyDown}>
+        <div className="z-scrim z14-entity-scrim" onClick={() => requestClose()} />
+        <section ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={labelId} className={'z-modal z14-entity-panel ' + (size === 'team' ? 'lg' : 'md')}>
+            <div className="z-sheet-handle z14-entity-handle" onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} />
             <EntityModalContext.Provider value={context}>{children}</EntityModalContext.Provider>
         </section>
     </div>, document.body);
@@ -128,13 +130,13 @@ export function EntityModalFrame({ size, zIndex, stacked = false, labelId, onClo
 /** Botão de fechar do topo. */
 export function EntityCloseButton({ label }: { label: string }) {
     const { requestClose } = useEntityModal();
-    return <button type="button" aria-label={label} onClick={() => requestClose()} className="grid h-9 w-9 shrink-0 place-items-center rounded-control border border-line-strong bg-surface-base/60 text-content-secondary transition-colors hover:bg-surface-hover hover:text-content-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary"><X size={18} /></button>;
+    return <button type="button" aria-label={label} onClick={() => requestClose()} className="z-ibtn sm glass shrink-0"><X size={18} /></button>;
 }
 
 /** Etiqueta com escudo e nome do time. Sem escudo mostra só o nome. */
 export function TeamChip({ name, logo }: { name: string; logo?: string }) {
-    return <span className="inline-flex max-w-full items-center gap-1.5 self-start rounded-full border border-line bg-surface-base/60 py-0.5 pl-1 pr-2.5 text-xs font-semibold text-content-primary">
-        {logo && <span className="grid h-[18px] w-[18px] shrink-0 place-items-center overflow-hidden"><TeamLogoImage logoUrl={logo} teamName={name} className="h-[18px] w-[18px]" bareFallback /></span>}
-        <span className={'truncate' + (logo ? '' : ' pl-1.5')}>{name}</span>
+    return <span className="z-badge neutral max-w-full self-start !pl-1">
+        {logo && <TeamLogoImage logoUrl={logo} teamName={name} className="h-4 w-4 shrink-0" bareFallback />}
+        <span className={'truncate' + (logo ? '' : ' pl-1')}>{name}</span>
     </span>;
 }

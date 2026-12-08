@@ -14,6 +14,7 @@ import FullAnalysisPage from './pages/FullAnalysisPage';
 import Home from './pages/Home';
 import Account from './pages/Account';
 import Guide from './pages/Guide';
+import Z14Toaster from './design-system/Z14Toaster';
 
 /** /ver-analise/:id (tela removida) -> editor da mesma analise. */
 function ViewAnalysisRedirect() {
@@ -112,6 +113,7 @@ function App() {
             {/* Catch all redirect */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          <Z14Toaster />
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>

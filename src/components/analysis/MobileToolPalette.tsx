@@ -20,7 +20,8 @@ const isDrawing = (tool: ToolType, colors: DrawingColors): tool is DrawingTool =
  * Paleta do celular, presa embaixo do campo. As cores da ferramenta de desenho ficam dentro dela:
  * ao tocar numa ferramenta de desenho as outras se recolhem e as cinco cores entram no lugar.
  * Escolher a cor fecha na hora; tocar no campo (o pai fecha com `open=false`) ou em "‹" também.
- * Mover, Borracha e Bola nunca abrem as cores. Estilos em z14.css (.z14-palette*).
+ * Mover, Borracha e Bola nunca abrem as cores. É a z-palette do design system, implementada em
+ * design-system/editor.css (.z14-palette*): a ferramenta ativa fica em vidro claro com um ponto embaixo.
  */
 const MobileToolPalette: React.FC<{
     activeTool: ToolType;
@@ -44,7 +45,7 @@ const MobileToolPalette: React.FC<{
     };
 
     return (
-        <div role="toolbar" aria-label="Ferramentas da análise" className={'z14-palette' + (expanded ? ' is-open' : '')}>
+        <div role="toolbar" aria-label="Ferramentas da análise" className={'z-glass z14-palette' + (expanded ? ' is-open' : '')}>
             <button type="button" aria-label="Fechar cores" tabIndex={expanded ? 0 : -1} aria-hidden={!expanded} onClick={() => onOpenChange(false)} className={'z14-palette-btn' + (expanded ? '' : ' is-gone')}>
                 <ChevronLeft className="h-[19px] w-[19px]" />
             </button>
@@ -64,7 +65,8 @@ const MobileToolPalette: React.FC<{
                         className={'z14-palette-btn' + (active ? ' is-active' : '') + (gone ? ' is-gone' : '')}
                     >
                         <Icon className="h-[19px] w-[19px]" />
-                        {active && isDrawing(tool, colors) && !expanded && <i aria-hidden className="z14-palette-dot" style={{ background: colors[tool] }} />}
+                        {/* Ponto embaixo: lima, ou a cor escolhida nas ferramentas de desenho. */}
+                        {active && !expanded && <i aria-hidden className="z14-palette-dot" style={isDrawing(tool, colors) ? { background: colors[tool] } : undefined} />}
                     </button>
                 );
             })}

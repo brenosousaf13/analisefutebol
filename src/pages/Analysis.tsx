@@ -2,8 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { v4 as uuidv4 } from 'uuid';
 import { useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 
 import AnalysisLayout from '../layouts/AnalysisLayout';
 import TacticalField from '../components/TacticalField';
@@ -995,10 +994,10 @@ function Analysis() {
             ) : undefined}
         >
             {loading ? (
-                <div className="flex-1 flex items-center justify-center h-full bg-surface-overlay">
+                <div className="flex-1 flex items-center justify-center h-full" role="status">
                     <div className="flex flex-col items-center gap-3">
-                        <Loader2 className="w-10 h-10 text-accent-green animate-spin" />
-                        <span className="text-gray-400 font-medium">Carregando análise...</span>
+                        <span className="z-spin" />
+                        <span className="z-caption">Carregando análise…</span>
                     </div>
                 </div>
             ) : (
@@ -1125,23 +1124,11 @@ function Analysis() {
                         <div className="flex-1 h-full flex flex-col p-2 md:p-4 overflow-hidden relative">
 
                             {/* Mobile Tab Switcher */}
-                            <div className="lg:hidden shrink-0 mb-2 flex bg-gray-800 rounded-lg p-0.5 mx-12">
-                                <button
-                                    onClick={() => setMobileTab('defensive')}
-                                    className={`flex-1 py-1 rounded-md text-xs font-bold uppercase transition-all ${mobileTab === 'defensive'
-                                        ? 'bg-amber-500/20 text-amber-400 shadow-sm'
-                                        : 'text-gray-400 hover:text-white'
-                                        }`}
-                                >
+                            <div className="z-seg stretch lg:hidden shrink-0 mb-2 mx-12" role="tablist" aria-label="Fase">
+                                <button type="button" role="tab" aria-selected={mobileTab === 'defensive'} onClick={() => setMobileTab('defensive')}>
                                     Defensivo
                                 </button>
-                                <button
-                                    onClick={() => setMobileTab('offensive')}
-                                    className={`flex-1 py-1 rounded-md text-xs font-bold uppercase transition-all ${mobileTab === 'offensive'
-                                        ? 'bg-green-500/20 text-green-400 shadow-sm'
-                                        : 'text-gray-400 hover:text-white'
-                                        }`}
-                                >
+                                <button type="button" role="tab" aria-selected={mobileTab === 'offensive'} onClick={() => setMobileTab('offensive')}>
                                     Ofensivo
                                 </button>
                             </div>
@@ -1149,13 +1136,13 @@ function Analysis() {
                             {/* Labels Row - Desktop Only */}
                             <div className="hidden lg:flex shrink-0 mb-3 lg:ml-16">
                                 <div className="flex-1 text-center">
-                                    <span className="text-sm font-bold text-amber-400 uppercase tracking-widest">
+                                    <span className="z-lbl">
                                         Defensivo
                                     </span>
                                 </div>
                                 <div className="w-6"></div>
                                 <div className="flex-1 text-center">
-                                    <span className="text-sm font-bold text-green-400 uppercase tracking-widest">
+                                    <span className="z-lbl">
                                         Ofensivo
                                     </span>
                                 </div>
@@ -1288,28 +1275,6 @@ function Analysis() {
                         benchPlayers={viewTeam === 'home' ? homeSubstitutes : awaySubstitutes}
                         onSubstitute={handleSubstitute}
                         onSendToBench={handleSendToBench}
-                    />
-                    <Toaster
-                        position="bottom-right"
-                        toastOptions={{
-                            style: {
-                                background: '#1a1f2e',
-                                color: '#fff',
-                                border: '1px solid #374151',
-                            },
-                            success: {
-                                iconTheme: {
-                                    primary: '#22c55e',
-                                    secondary: '#fff',
-                                },
-                            },
-                            error: {
-                                iconTheme: {
-                                    primary: '#ef4444',
-                                    secondary: '#fff',
-                                },
-                            },
-                        }}
                     />
                     {/* Color Picker Modal */}
                     <ColorPickerModal

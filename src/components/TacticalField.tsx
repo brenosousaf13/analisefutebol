@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
-import { useTheme } from '../contexts/ThemeContext';
 import type { Player } from '../types/Player';
 import type { Arrow } from '../types/Arrow';
 import type { Rectangle } from '../types/Rectangle';
@@ -829,11 +828,12 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
         ? drawings.map(d => d.type === 'line' && linkedLines.has(d.id) ? shiftSegment(d, linkedLines.get(d.id)!, linkDelta.x, linkDelta.y) : d)
         : drawings;
 
-    // Theme
-    const { theme } = useTheme();
+    // Metro do campo em px (105 m no lado comprido): traço dos desenhos = 0,55 m.
+    const meter = ((isVertical ? dimensions.height : dimensions.width) || 700) / 105;
+    const drawStroke = compact ? 1.5 : Math.max(2, 0.55 * meter);
 
     return (
-        <div ref={wrapperRef} className={`w-full h-full flex ${orientation === 'vertical' ? 'items-stretch' : 'items-center'} justify-center overflow-hidden relative ${orientation === 'vertical' ? (tabsSlot ? 'pt-7' : '') : (tabsSlot ? 'pt-12 px-2 pb-2' : 'p-2')}`}>
+        <div ref={wrapperRef} className={`w-full h-full flex ${orientation === 'vertical' ? 'items-stretch' : 'items-center'} justify-center overflow-visible relative ${orientation === 'vertical' ? (tabsSlot ? 'pt-7' : '') : (tabsSlot ? 'pt-12 px-2 pb-2' : 'p-2')}`}>
             <div
                 className="relative flex flex-col items-start justify-center"
                 style={orientation === 'vertical' ? {
@@ -853,6 +853,8 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                     </div>
                 )}
 
+                {/* Sombra do campo solto na tela (camada própria; fora do "Baixar imagem"). */}
+                <div aria-hidden className="z14-pitch-shadow pointer-events-none absolute inset-0" />
                 <div
                     ref={containerRef}
                     /* Alvo estavel para o html2canvas capturar so o campo. */
@@ -860,10 +862,9 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                     /* O gramado e os jogadores usam sempre as cores do tema escuro. */
                     data-theme="dark"
                     data-orientation={orientation}
-                    data-pitch={theme === 'dark' ? 'night' : 'day'}
                     className={`
                         z14-pitch w-full h-full relative
-                        rounded-xl ${tabsSlot ? 'rounded-t-none' : ''} overflow-hidden select-none
+                        overflow-hidden select-none
                         ${mode === 'draw' || mode === 'rectangle' ? 'cursor-crosshair' : ''}
                         ${isEraserMode ? 'cursor-none' : ''}
                         ${mode === 'move' && !isEraserMode ? 'cursor-default' : ''}
@@ -876,20 +877,17 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                     onPointerLeave={isEraserMode ? () => { if (eraserRef.current) eraserRef.current.style.opacity = '0'; } : undefined}
                 >
                     {isEraserMode && !readOnly && (
-                        <div ref={eraserRef} aria-hidden data-eraser="" className="z14-eraser pointer-events-none absolute left-0 top-0 z-[60] rounded-full" style={{ opacity: 0 }} />
+                        <div ref={eraserRef} aria-hidden data-eraser="" className="z14-eraser pointer-events-none absolute left-0 top-0 z-50 rounded-full" style={{ opacity: 0 }} />
                     )}
                     {/* Field Lines */}
                     <FieldLines orientation={orientation} />
 
                     {/* Website Branding */}
                     <div
-                        className="absolute pointer-events-none z-0 text-[11px] sm:text-[14px] leading-none"
+                        className="z14-pitch-mark absolute pointer-events-none z-0 text-[10px] sm:text-[12px]"
                         style={{
                             bottom: '3.5%',
                             right: 'calc(3% + 2.4cqmin + 6px)',
-                            fontFamily: '"New Amsterdam", "InterVariable", "Inter", sans-serif',
-                            letterSpacing: 0,
-                            color: 'rgba(0, 0, 0, 0.5)',
                         }}
                     >
                         zona14.app.br
@@ -914,7 +912,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                             onMouseDown={handleBallMouseDown}
                             onTouchStart={handleBallMouseDown}
                         >
-                            <SoccerBall className="w-full h-full drop-shadow-md" />
+                            <SoccerBall className="w-full h-full drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]" />
                         </div>
                         );
                     })()}
@@ -929,17 +927,10 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                     >
                         {/* Arrow head marker definitions */}
                         <defs>
-                            {arrows.map(arrow => <marker key={arrow.id} id={`${markerPrefix}-${arrow.id}`} markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polygon points="0,0 10,5 0,10 2,5" fill={arrow.color || '#FFFFFF'} /></marker>)}
-                            <marker
-                                id={`${markerPrefix}-arrowhead-temp`}
-                                markerWidth="10"
-                                markerHeight="10"
-                                refX="9"
-                                refY="5"
-                                orient="auto"
-                                markerUnits="userSpaceOnUse"
-                            >
-                                <polygon points="0,0 10,5 0,10 2,5" fill={drawingColor} />
+                            {/* Ponta cheia do design system (proporcional ao traço). */}
+                            {arrows.map(arrow => <marker key={arrow.id} id={`${markerPrefix}-${arrow.id}`} viewBox="0 0 10 10" markerWidth="3.6" markerHeight="3.6" refX="5.5" refY="5" orient="auto"><path d="M1 1 9 5 1 9 2.6 5z" fill={arrow.color || '#f2f2f2'} stroke={arrow.color || '#f2f2f2'} strokeWidth="1" strokeLinejoin="round" /></marker>)}
+                            <marker id={`${markerPrefix}-arrowhead-temp`} viewBox="0 0 10 10" markerWidth="3.6" markerHeight="3.6" refX="5.5" refY="5" orient="auto">
+                                <path d="M1 1 9 5 1 9 2.6 5z" fill={drawingColor} stroke={drawingColor} strokeWidth="1" strokeLinejoin="round" />
                             </marker>
                         </defs>
 
@@ -955,12 +946,10 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                 y1={`${isVertical ? arrow.startX : arrow.startY}%`}
                                 x2={`${isVertical ? (100 - arrow.endY) : arrow.endX}%`}
                                 y2={`${isVertical ? arrow.endX : arrow.endY}%`}
-                                stroke={arrow.color || '#FFFFFF'}
-                                strokeWidth={compact ? "1.5" : "2"}
-                                strokeDasharray="8,5"
+                                stroke={arrow.color || '#f2f2f2'}
+                                strokeWidth={drawStroke}
                                 strokeLinecap="round"
                                 markerEnd={`url(#${markerPrefix}-${arrow.id})`}
-                                opacity="0.85"
                                 style={{ cursor: 'default', pointerEvents: 'none' }}
                             />
                             );
@@ -980,10 +969,8 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                 width={`${rw}%`}
                                 height={`${rh}%`}
                                 fill={rect.color}
-                                opacity={rect.opacity}
-                                stroke={rect.color}
-                                strokeWidth={mode === 'move' ? "2" : "1"}
-                                rx="2"
+                                fillOpacity={0.2}
+                                rx={1.6 * meter}
                                 onMouseDown={mode === 'move' && !isEraserMode ? (e) => {
                                     e.stopPropagation();
                                     handleElementDragStart('rectangle', rect.id, e.clientX, e.clientY);
@@ -1004,11 +991,10 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                 x2={`${currentArrow.endX}%`}
                                 y2={`${currentArrow.endY}%`}
                                 stroke={drawingColor}
-                                strokeWidth="2"
-                                strokeDasharray="8,5"
+                                strokeWidth={drawStroke}
                                 strokeLinecap="round"
                                 markerEnd={`url(#${markerPrefix}-arrowhead-temp)`}
-                                opacity="0.6"
+                                opacity="0.65"
                             />
                         )}
 
@@ -1020,11 +1006,8 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                 width={`${Math.abs((currentRect.endX ?? 0) - (currentRect.startX ?? 0))}%`}
                                 height={`${Math.abs((currentRect.endY ?? 0) - (currentRect.startY ?? 0))}%`}
                                 fill={rectangleColor}
-                                opacity="0.4"
-                                stroke={rectangleColor}
-                                strokeWidth="2"
-                                strokeDasharray="5,5"
-                                rx="2"
+                                fillOpacity={0.2}
+                                rx={1.6 * meter}
                             />
                         )}
                     </svg>
@@ -1106,9 +1089,10 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                         // nao encolhe a fonte. Tambem nao trunca — sem
                                         // max-width e sem ellipsis, de proposito.
                                         <div
-                                            className="z14-piece-label mt-1 px-1.5 pb-px pt-0.5 text-center pointer-events-none"
+                                            className={`z14-piece-label text-center pointer-events-none ${selectedPlayerId === player.id ? 'is-selected' : ''}`}
                                             style={{
-                                                fontSize: Math.max(9, Math.round(playerSize * 0.3)),
+                                                fontSize: Math.max(9, Math.round(playerSize * 0.28)),
+                                                marginTop: Math.max(4, Math.round(playerSize * 0.16)),
                                                 whiteSpace: 'nowrap',
                                             }}
                                         >

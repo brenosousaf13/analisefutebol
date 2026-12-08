@@ -1,30 +1,47 @@
-import { Play } from 'lucide-react';
+import { Image as ImageIcon, Play, Swords } from 'lucide-react';
 import {
     KIND_LABEL, competitionLabel, formatDay, formatRelative,
     type AnotacaoItem, type LibraryItem, type MidiaItem, type PartidaItem, type SortKey,
 } from '../../utils/libraryModel';
 import { Checkbox, Crest, PlayerAvatar } from './ui';
-import { detailText, linkedText, providerLabel } from './helpers';
+import { detailText, linkedText, matchTitle, providerLabel, scoreText } from './helpers';
 import { ItemMenu, type MenuEntry } from './Menus';
 
-function scoreText(a: PartidaItem['analysis']): string {
-    return a.home_score + a.away_score > 0 ? `${a.home_score} – ${a.away_score}` : '×';
+/** Linhas do campo (decoração das capas e da miniatura da lista). */
+export function PitchLines() {
+    return (
+        <svg className="lib-lines" viewBox="0 0 105 62" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g fill="none" stroke="var(--pitch-line)" strokeWidth=".6">
+                <rect x="3" y="3" width="99" height="56" />
+                <line x1="52.5" y1="3" x2="52.5" y2="59" />
+                <circle cx="52.5" cy="31" r="8" />
+                <rect x="3" y="13" width="14" height="36" /><rect x="88" y="13" width="14" height="36" />
+                <rect x="3" y="23" width="5" height="16" /><rect x="97" y="23" width="5" height="16" />
+            </g>
+        </svg>
+    );
 }
 
 /* ───────────── capas ───────────── */
 
-function PartidaCover({ item }: { item: PartidaItem }) {
-    const a = item.analysis;
+/** Capa de uma partida: miniatura salva ou campo com os dois escudos e o placar. */
+export function AnalysisCover({ analysis: a }: { analysis: PartidaItem['analysis'] }) {
     if (a.thumbnail_url) return <img src={a.thumbnail_url} alt="" loading="lazy" decoding="async" />;
+    const score = scoreText(a);
     return (
-        <div className="lib-pitch">
-            <div className="lib-pitch-teams">
-                <Crest logo={a.home_team_logo} name={a.home_team_name} size={56} />
-                <span className="lib-score">{scoreText(a)}</span>
-                <Crest logo={a.away_team_logo} name={a.away_team_name} size={56} />
-            </div>
-        </div>
+        <span className="lib-pitch">
+            <PitchLines />
+            <span className="lib-pitch-teams">
+                <Crest logo={a.home_team_logo} name={a.home_team_name} size={48} />
+                <span className={`lib-score z-tnum${score ? '' : ' is-vs'}`}>{score ?? '×'}</span>
+                <Crest logo={a.away_team_logo} name={a.away_team_name} size={48} />
+            </span>
+        </span>
     );
+}
+
+function PartidaCover({ item }: { item: PartidaItem }) {
+    return <AnalysisCover analysis={item.analysis} />;
 }
 
 function MediaCover({ item }: { item: MidiaItem }) {
@@ -32,38 +49,52 @@ function MediaCover({ item }: { item: MidiaItem }) {
     const image = m.kind === 'image' ? m.url : m.thumbnail_url;
     return (
         <>
-            {image ? <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <div className="lib-ph-video">{providerLabel(m)}</div>}
-            {m.kind === 'video' && <span className="lib-play" aria-hidden="true"><Play size={18} fill="currentColor" /></span>}
+            {image ? <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <span className="lib-vid" />}
+            {m.kind === 'video' && <span className="lib-vid-play" aria-hidden="true"><Play size={20} fill="currentColor" /></span>}
         </>
     );
 }
 
 export function ItemThumb({ item }: { item: LibraryItem }) {
-    if (item.kind === 'anotacao') return <PlayerAvatar playerId={item.playerId} name={item.playerName} large />;
+    if (item.kind === 'anotacao') return <PlayerAvatar playerId={item.playerId} name={item.playerName} size={48} />;
     if (item.kind === 'midia') {
         const m = item.media;
         const image = m.kind === 'image' ? m.url : m.thumbnail_url;
         return (
             <span className="lib-thumb" aria-hidden="true">
-                {image && <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />}
-                {m.kind === 'video' && <span className={`vid${image ? ' has-img' : ''}`}><Play size={14} fill="currentColor" /></span>}
+                {image ? <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <span className="lib-vid" />}
+                {m.kind === 'video' && <span className="lib-thumb-play"><Play size={12} fill="currentColor" /></span>}
             </span>
         );
     }
     const a = item.analysis;
     return (
-        <span className="lib-thumb" aria-hidden="true">
+        <span className="lib-thumb is-pitch" aria-hidden="true">
             {a.thumbnail_url ? <img src={a.thumbnail_url} alt="" loading="lazy" decoding="async" /> : (
-                <span style={{ position: 'relative', display: 'flex', gap: 2 }}>
-                    <Crest logo={a.home_team_logo} name={a.home_team_name} size={22} />
-                    <Crest logo={a.away_team_logo} name={a.away_team_name} size={22} />
+                <span className="lib-thumb-crests">
+                    <Crest logo={a.home_team_logo} name={a.home_team_name} size={20} />
+                    <Crest logo={a.away_team_logo} name={a.away_team_name} size={20} />
                 </span>
             )}
         </span>
     );
 }
 
-/* ───────────── card da grade ───────────── */
+function KindBadge({ item }: { item: LibraryItem }) {
+    if (item.kind === 'partida') return <span className="kind"><span className="z-badge onmedia"><Swords size={12} />Partida</span></span>;
+    if (item.kind === 'midia') {
+        return (
+            <span className="kind">
+                <span className="z-badge onmedia">
+                    {item.media.kind === 'image' ? <><ImageIcon size={12} />Imagem</> : <><Play size={12} fill="currentColor" />Vídeo</>}
+                </span>
+            </span>
+        );
+    }
+    return null;
+}
+
+/* ───────────── card da grade (z-card) ───────────── */
 
 export interface ItemViewProps {
     item: LibraryItem;
@@ -80,21 +111,19 @@ export interface ItemViewProps {
 export function ItemCard({ item, selected, checked, selectable, menu, partidaTitle, onSelect, onOpen, onCheck }: ItemViewProps) {
     const linked = linkedText(item, partidaTitle);
     const when = formatDay(item.createdAt);
-    const classes = `lib-card${item.kind === 'anotacao' ? ' is-note' : ''}${selected ? ' is-selected' : ''}${checked ? ' is-checked' : ''}`;
+    const classes = `z-card lib-card${selected ? ' on' : ''}${checked ? ' is-checked' : ''}${menu.length ? ' has-menu' : ''}`;
 
     return (
         <li className={classes}>
-            {selectable && <span className="lib-card-check"><Checkbox checked={checked} onChange={onCheck} label={`Selecionar ${item.title}`} /></span>}
             <button type="button" className="lib-card-main" onClick={onSelect} onDoubleClick={onOpen} aria-pressed={selected}>
                 {item.kind === 'anotacao' ? <NoteBody item={item} when={when} /> : (
                     <>
-                        <span className="lib-cover">
+                        <span className="cv">
                             {item.kind === 'partida' ? <PartidaCover item={item} /> : <MediaCover item={item} />}
-                            {item.kind === 'midia' && <span className="lib-kind">{item.media.kind === 'image' ? 'Imagem' : 'Vídeo'}</span>}
                         </span>
-                        <span className="lib-card-body">
-                            <span className="lib-title">{item.title}</span>
-                            <span className="lib-meta" style={{ display: 'block' }}>
+                        <span className="bd">
+                            <span className="tt">{item.kind === 'partida' ? matchTitle(item.analysis) : item.title}</span>
+                            <span className="mt">
                                 {item.kind === 'partida'
                                     ? [competitionLabel(item), when].filter(Boolean).join(' · ')
                                     : [providerLabel(item.media), item.analysisId ? linked : when].join(' · ')}
@@ -103,34 +132,39 @@ export function ItemCard({ item, selected, checked, selectable, menu, partidaTit
                     </>
                 )}
             </button>
-            <ItemMenu entries={menu} name={item.title} className="lib-card-menu" />
+            <KindBadge item={item} />
+            {selectable && <span className="lib-card-check"><Checkbox checked={checked} onChange={onCheck} label={`Selecionar ${item.title}`} /></span>}
+            <ItemMenu entries={menu} name={item.title} className="lib-card-menu" triggerClassName="more" />
         </li>
     );
 }
 
 function NoteBody({ item, when }: { item: AnotacaoItem; when: string }) {
+    const match = item.opponentName ? `${item.teamName} × ${item.opponentName}` : item.teamName;
     return (
         <>
-            <span className="lib-note-head">
-                <PlayerAvatar playerId={item.playerId} name={item.playerName} />
-                <span style={{ minWidth: 0 }}>
-                    <span className="lib-title" style={{ WebkitLineClamp: 1 }}>{item.playerName}</span>
-                    <span className="lib-meta" style={{ display: 'block' }}>{item.number ? `#${item.number} · ` : ''}{item.teamName}</span>
-                </span>
+            <span className="nt">
+                <b className="lib-note-who">
+                    {item.number != null ? <span className="z-num lib-note-num">{item.number}</span> : <PlayerAvatar playerId={item.playerId} name={item.playerName} size={22} />}
+                    <span className="lib-note-name">{item.playerName}</span>
+                </b>
+                <span className="lib-note-text">{item.noteText}</span>
             </span>
-            <span className="lib-note-text">{item.noteText}</span>
-            <span className="lib-note-foot">{[item.opponentName && `vs ${item.opponentName}`, when].filter(Boolean).join(' · ')}</span>
+            <span className="bd">
+                <span className="tt">Anotação · {item.playerName}</span>
+                <span className="mt">{[match, when].filter(Boolean).join(' · ')}</span>
+            </span>
         </>
     );
 }
 
-/* ───────────── linha da lista ───────────── */
+/* ───────────── linha da lista (z-row) ───────────── */
 
 export function ListHeader({ sort, onSort, allChecked, someChecked, onCheckAll, canSelect }: {
     sort: SortKey; onSort: (sort: SortKey) => void; allChecked: boolean; someChecked: boolean; onCheckAll: (checked: boolean) => void; canSelect: boolean;
 }) {
     return (
-        <div className="lib-row is-head">
+        <div className="lib-row is-head z-lbl">
             <span className="lib-col-check">{canSelect && <Checkbox checked={allChecked || someChecked} onChange={onCheckAll} label="Selecionar todos os itens visíveis" />}</span>
             <span />
             <span><button type="button" className={`lib-sort${sort === 'nome' ? ' is-on' : ''}`} onClick={() => onSort('nome')}>Análise{sort === 'nome' ? ' ↓' : ''}</button></span>
@@ -144,10 +178,11 @@ export function ListHeader({ sort, onSort, allChecked, someChecked, onCheckAll, 
 export function ItemRow({ item, selected, checked, selectable, menu, onSelect, onOpen, onCheck }: ItemViewProps) {
     const detail = detailText(item);
     const subline = [KIND_LABEL[item.kind], competitionLabel(item), formatRelative(item.updatedAt)].filter(Boolean).join(' · ');
+    const name = item.kind === 'partida' ? matchTitle(item.analysis) : item.title;
     return (
         <div
             role="group" aria-label={item.title} tabIndex={0} data-lib-row
-            className={`lib-row${selected ? ' is-selected' : ''}`}
+            className={`z-row hoverable lib-row${selected ? ' on' : ''}`}
             aria-current={selected ? 'true' : undefined}
             onClick={onSelect} onDoubleClick={onOpen}
             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(); } }}
@@ -156,15 +191,15 @@ export function ItemRow({ item, selected, checked, selectable, menu, onSelect, o
             <ItemThumb item={item} />
             {item.kind === 'anotacao' ? (
                 <div className="lib-cell name" title={item.noteText}>
-                    <span className="lib-note-who">
-                        <span className="lib-note-name">{item.playerName}</span>
+                    <span className="lib-row-who">
+                        <span className="lib-row-player">{item.playerName}</span>
                         <small>{item.number ? `#${item.number} · ` : ''}{item.teamName}</small>
                     </span>
-                    <small className="lib-note-line">{item.noteText}</small>
+                    <small className="lib-row-line">{item.noteText}</small>
                 </div>
             ) : (
-                <div className="lib-cell name" title={item.title}>
-                    {item.title}
+                <div className="lib-cell name" title={name}>
+                    {name}
                     {detail && <small className="lib-desktop-only">{detail}</small>}
                     <small className="lib-subline">{subline}</small>
                 </div>

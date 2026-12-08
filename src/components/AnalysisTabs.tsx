@@ -13,12 +13,10 @@ interface AnalysisTabsProps {
     readOnly?: boolean;
 }
 
-interface DeleteTarget { id: string; title: string; left: number; top: number }
-interface ActionTarget { board: AnalysisBoard; left: number; top: number; anchor: HTMLElement }
+interface DeleteTarget { id: string; title: string }
+interface ActionTarget { board: AnalysisBoard; left: number; top: number }
 
-const ACTIONS_W = 200;
-
-const CONFIRM_W = 288;
+const ACTIONS_W = 248;
 
 export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
     boards,
@@ -47,7 +45,7 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
             timer: window.setTimeout(() => {
                 pressRef.current = null;
                 const rect = anchor.getBoundingClientRect();
-                setActionTarget({ board, anchor, left: Math.max(8, Math.min(rect.left, window.innerWidth - ACTIONS_W - 8)), top: rect.bottom + 8 });
+                setActionTarget({ board, left: Math.max(8, Math.min(rect.left, window.innerWidth - ACTIONS_W - 8)), top: rect.bottom + 8 });
                 navigator.vibrate?.(10);
             }, 500),
         };
@@ -146,14 +144,8 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
     }, [actionTarget]);
     useEffect(() => cancelPress, []);
 
-    const askDelete = (board: AnalysisBoard, anchor: HTMLElement) => {
-        const rect = (anchor.closest('[data-tab]') ?? anchor).getBoundingClientRect();
-        setDeleteTarget({
-            id: board.id,
-            title: board.title,
-            left: Math.max(8, Math.min(rect.left, window.innerWidth - CONFIRM_W - 8)),
-            top: rect.bottom + 8,
-        });
+    const askDelete = (board: AnalysisBoard) => {
+        setDeleteTarget({ id: board.id, title: board.title });
     };
 
     const startEditing = (board: AnalysisBoard) => {
@@ -178,30 +170,28 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
         }
     };
 
-    const tabClass = (active: boolean) => `
-        group relative flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full px-3.5 text-[13px] transition-colors duration-150 lg:rounded-md lg:px-3 xl:h-[34px]
-        ${active ? 'font-semibold text-content-primary' : 'font-medium text-content-muted hover:text-content-primary'}
-    `;
-    const squareBtn = 'grid h-8 min-h-0 w-8 min-w-0 shrink-0 place-items-center rounded-full transition-colors lg:rounded-md xl:h-[34px] xl:w-[34px]';
-    const arrowBtn = (enabled: boolean) => `${squareBtn} ${enabled ? 'text-content-secondary hover:bg-surface-hover hover:text-content-primary' : 'cursor-default text-content-muted opacity-35'}`;
+    const tabClass = (active: boolean) => `z-scene group relative !gap-1 ${active ? 'is-current' : ''}`;
+    const arrowBtn = 'z-scene add !min-h-0 !min-w-0 disabled:pointer-events-none disabled:opacity-45';
+    const actBtn = 'grid h-6 w-6 place-items-center rounded-sm text-z-text-3 transition-colors';
 
     return (
-        <div data-analysis-tabs="" className="flex max-w-full select-none items-center gap-1 lg:w-max lg:gap-0.5 lg:rounded-control lg:bg-surface-overlay lg:p-[3px]" style={{ WebkitTouchCallout: 'none' }}>
+        <div data-analysis-tabs="" className="z-scenes z14-scenes max-w-full select-none lg:w-max" style={{ WebkitTouchCallout: 'none' }}>
             {overflowing && (
-                <button type="button" onClick={() => scrollByPage(-1)} disabled={!edges.left} aria-label="Ver cenas anteriores" title="Cenas anteriores" className={arrowBtn(edges.left)}>
+                <button type="button" onClick={() => scrollByPage(-1)} disabled={!edges.left} aria-label="Ver cenas anteriores" title="Cenas anteriores" className={arrowBtn}>
                     <ChevronLeft size={16} />
                 </button>
             )}
 
             <div
                 ref={scrollerRef}
-                className="relative flex min-w-0 items-center gap-1 overflow-x-auto lg:gap-0.5"
+                className="relative flex min-w-0 items-center gap-0.5 overflow-x-auto"
                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
             >
+                {/* Fundo da aba ativa: um bloco de vidro que desliza até a aba escolhida. */}
                 {indicator && (
                     <span
                         aria-hidden
-                        className="pointer-events-none absolute left-0 top-0 rounded-full bg-surface-hover shadow-[inset_0_0_0_1px_rgb(var(--c-border-strong))] transition-[transform,width,height] lg:rounded-md lg:shadow-none duration-300 ease-[cubic-bezier(.3,.9,.3,1)] motion-reduce:transition-none"
+                        className="z14-scene-thumb"
                         style={{ width: indicator.width, height: indicator.height, transform: `translate(${indicator.left}px, ${indicator.top}px)` }}
                     />
                 )}
@@ -234,13 +224,14 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
                                 <input
                                     autoFocus
                                     type="text"
+                                    aria-label="Nome da cena"
                                     value={editTitle}
                                     onChange={e => setEditTitle(e.target.value)}
                                     onKeyDown={handleKeyDown}
                                     onBlur={saveEditing}
-                                    className="w-32 rounded-md border border-transparent bg-surface-base px-2 py-0.5 text-base text-content-primary lg:w-28 lg:text-xs focus:border-brand-primary focus:outline-none"
+                                    className="h-7 w-32 rounded-sm border border-z-lime-ring bg-z-fill px-2 text-base font-bold text-z-text outline-none lg:w-28 lg:text-[13px]"
                                 />
-                                <button onClick={saveEditing} aria-label="Salvar nome da cena" className="text-brand-primary">
+                                <button onClick={saveEditing} aria-label="Salvar nome da cena" className={`${actBtn} !min-h-0 !min-w-0 !text-z-lime-text hover:bg-z-fill-hover`}>
                                     <Check size={14} />
                                 </button>
                             </div>
@@ -248,13 +239,13 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
                             <>
                                 <span className="max-w-[120px] truncate lg:max-w-[140px]">{board.title}</span>
                                 {!readOnly && (
-                                    <span className={`-mr-1 hidden items-center gap-0.5 lg:flex ${activeBoardId === board.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}>
+                                    <span className={`-mr-1.5 hidden items-center lg:flex ${activeBoardId === board.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}>
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 startEditing(board);
                                             }}
-                                            className="rounded p-1 text-content-muted hover:bg-surface-base hover:text-content-primary"
+                                            className={`${actBtn} hover:bg-z-fill-hover hover:text-z-text`}
                                             title="Renomear cena"
                                             aria-label="Renomear cena"
                                         >
@@ -263,9 +254,9 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                askDelete(board, e.currentTarget);
+                                                askDelete(board);
                                             }}
-                                            className="rounded p-1 text-content-muted hover:bg-red-500/20 hover:text-red-400"
+                                            className={`${actBtn} hover:bg-z-danger-soft hover:text-z-danger`}
                                             title="Excluir cena"
                                             aria-label="Excluir cena"
                                         >
@@ -280,19 +271,15 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
             </div>
 
             {overflowing && (
-                <button type="button" onClick={() => scrollByPage(1)} disabled={!edges.right} aria-label="Ver mais cenas" title="Mais cenas" className={arrowBtn(edges.right)}>
+                <button type="button" onClick={() => scrollByPage(1)} disabled={!edges.right} aria-label="Ver mais cenas" title="Mais cenas" className={arrowBtn}>
                     <ChevronRight size={16} />
                 </button>
             )}
 
+            {/* O "+" fica fora da área que rola: sempre à vista. */}
             {!readOnly && (
-                <button
-                    onClick={onAddBoard}
-                    className={`${squareBtn} text-content-muted hover:bg-surface-hover hover:text-content-primary`}
-                    title="Nova cena"
-                    aria-label="Nova cena"
-                >
-                    <Plus size={14} />
+                <button onClick={onAddBoard} className="z-scene add !min-h-0 !min-w-0" title="Nova cena" aria-label="Nova cena">
+                    <Plus size={16} />
                 </button>
             )}
 
@@ -301,37 +288,42 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
                     ref={actionsRef}
                     role="menu"
                     aria-label={`Cena ${actionTarget.board.title}`}
-                    className="z14-entity-fade fixed z-[130] rounded-card border border-line-strong bg-surface-raised p-1 shadow-pop"
-                    style={{ left: actionTarget.left, top: actionTarget.top, width: ACTIONS_W }}
+                    className="z-menu fixed"
+                    style={{ left: actionTarget.left, top: actionTarget.top }}
                 >
-                    <button type="button" role="menuitem" onClick={() => { startEditing(actionTarget.board); setActionTarget(null); }} className="flex w-full items-center gap-2.5 rounded-control px-3 py-2.5 text-left text-sm font-medium text-content-primary transition-colors active:bg-surface-hover">
-                        <Edit2 size={15} className="text-content-muted" />Renomear
+                    <button type="button" role="menuitem" onClick={() => { startEditing(actionTarget.board); setActionTarget(null); }} className="it">
+                        <Edit2 size={16} />Renomear
                     </button>
-                    <button type="button" role="menuitem" onClick={() => { askDelete(actionTarget.board, actionTarget.anchor); setActionTarget(null); }} className="flex w-full items-center gap-2.5 rounded-control px-3 py-2.5 text-left text-sm font-medium text-red-400 transition-colors active:bg-surface-hover">
-                        <Trash2 size={15} />Excluir
+                    <hr />
+                    <button type="button" role="menuitem" onClick={() => { askDelete(actionTarget.board); setActionTarget(null); }} className="it danger">
+                        <Trash2 size={16} />Excluir cena
                     </button>
                 </div>,
                 document.body
             )}
 
             {deleteTarget && createPortal(
-                <div
-                    ref={confirmRef}
-                    role="alertdialog"
-                    aria-label={`Excluir a cena ${deleteTarget.title}`}
-                    onContextMenu={e => e.preventDefault()}
-                    className="fixed z-[130] rounded-control border border-line bg-surface-base p-3 shadow-pop"
-                    style={{ left: deleteTarget.left, top: deleteTarget.top, width: CONFIRM_W }}
-                >
-                    <p className="text-[13px] font-semibold text-content-primary">Excluir a cena “{deleteTarget.title}”?</p>
-                    <p className="mt-1 text-xs text-content-muted">A cena e o que foi desenhado nela saem da análise.</p>
-                    <div className="mt-3 flex justify-end gap-2">
-                        <button type="button" data-cancel="" onClick={() => setDeleteTarget(null)} className="h-8 rounded-control border border-line px-3 text-[13px] font-medium text-content-primary transition-colors hover:bg-surface-overlay">
-                            Cancelar
-                        </button>
-                        <button type="button" onClick={() => { onDeleteBoard(deleteTarget.id); setDeleteTarget(null); }} className="h-8 rounded-control bg-red-500 px-3 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 active:scale-[.98]">
-                            Excluir
-                        </button>
+                <div className="z-modal-layer" onContextMenu={e => e.preventDefault()}>
+                    <div className="z-scrim" aria-hidden />
+                    <div
+                        ref={confirmRef}
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="z14-delete-scene-title"
+                        className="z-modal sm"
+                    >
+                        <div className="mh">
+                            <h3 id="z14-delete-scene-title">Excluir a cena “{deleteTarget.title}”?</h3>
+                        </div>
+                        <div className="mb">A cena e o que foi desenhado nela saem da análise.</div>
+                        <div className="mf">
+                            <button type="button" data-cancel="" onClick={() => setDeleteTarget(null)} className="z-btn secondary">
+                                Cancelar
+                            </button>
+                            <button type="button" onClick={() => { onDeleteBoard(deleteTarget.id); setDeleteTarget(null); }} className="z-btn danger">
+                                Excluir cena
+                            </button>
+                        </div>
                     </div>
                 </div>,
                 document.body

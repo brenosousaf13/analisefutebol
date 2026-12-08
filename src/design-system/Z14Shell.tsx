@@ -31,7 +31,7 @@ interface Props {
 }
 
 /**
- * Casca do design system v0.2: coluna de ícones + painel com margem.
+ * Casca do design system v1.0 (Vidro): coluna de ícones de vidro + conteúdo sobre o fundo com manchas.
  *
  * Menu da conta (Guia, Minha conta, Sair): no desktop é um balão que abre na foto
  * do perfil; no celular é uma gaveta que sai da esquerda ao tocar na logo.
@@ -109,11 +109,27 @@ const Z14Shell: React.FC<Props> = ({ search, actions, onHelp, children }) => {
         navigate('/login');
     };
 
+    // Celular: a logo do topo abre a gaveta com o menu da conta.
+    const mobileLogo = (
+        <button
+            ref={drawerTriggerRef}
+            type="button"
+            className="z14-rail-logo z14-mobile-logo"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Abrir o menu"
+            aria-haspopup="dialog"
+            aria-expanded={drawerOpen}
+            aria-controls="z14-drawer"
+        >
+            <Z14Logo size={40} />
+        </button>
+    );
+
     return (
         <div className="z14">
             <div className="z14-shell">
-                <nav className="z14-rail" aria-label="Navegação principal">
-                    <Link to="/" className="z14-logo z14-logo-host" aria-label="Zona 14, início"><Z14Logo /></Link>
+                <nav className="z14-rail z-glass" aria-label="Navegação principal">
+                    <Link to="/" className="z14-rail-logo" aria-label="Zona 14, início"><Z14Logo /></Link>
                     {RAIL.map(item => {
                         const Icon = item.icon;
                         const active = isActive(item.path);
@@ -125,24 +141,24 @@ const Z14Shell: React.FC<Props> = ({ search, actions, onHelp, children }) => {
                                 aria-current={active ? 'page' : undefined}
                                 className={`z14-rail-btn${active ? ' is-active' : ''}`}
                             >
-                                <Icon size={18} strokeWidth={1.75} />
-                                <span className="z14-tip">{item.label}</span>
+                                <Icon size={20} strokeWidth={2} />
+                                <span className="z-tip" aria-hidden="true">{item.label}</span>
                             </Link>
                         );
                     })}
                     <div className="z14-rail-spacer" />
                     <button type="button" className="z14-rail-btn" disabled={!onHelp} onClick={onHelp} aria-label={onHelp ? 'Ver o tutorial' : 'Ajuda, em breve'}>
-                        <HelpCircle size={18} strokeWidth={1.75} />
-                        <span className="z14-tip">{onHelp ? 'Ver o tutorial' : 'Ajuda · em breve'}</span>
+                        <HelpCircle size={20} strokeWidth={2} />
+                        <span className="z-tip" aria-hidden="true">{onHelp ? 'Ver o tutorial' : 'Ajuda · em breve'}</span>
                     </button>
                     <button type="button" className="z14-rail-btn" onClick={toggleTheme} aria-label={theme === 'light' ? 'Usar tema escuro' : 'Usar tema claro'}>
-                        {theme === 'light' ? <Moon size={18} strokeWidth={1.75} /> : <Sun size={18} strokeWidth={1.75} />}
-                        <span className="z14-tip">{theme === 'light' ? 'Tema escuro' : 'Tema claro'}</span>
+                        {theme === 'light' ? <Moon size={20} strokeWidth={2} /> : <Sun size={20} strokeWidth={2} />}
+                        <span className="z-tip" aria-hidden="true">{theme === 'light' ? 'Tema escuro' : 'Tema claro'}</span>
                     </button>
                     <div className="z14-account" ref={accountRef}>
                         <button
                             type="button"
-                            className="z14-avatar"
+                            className="z-avatar z14-avatar-btn"
                             onClick={() => setPopoverOpen(v => !v)}
                             aria-label={`Conta de ${identity.name}`}
                             aria-haspopup="menu"
@@ -158,53 +174,39 @@ const Z14Shell: React.FC<Props> = ({ search, actions, onHelp, children }) => {
                     </div>
                 </nav>
 
-                <div className="z14-panel">
-                    <main className="z14-main">
-                        <div className="z14-mobile-head">
-                            <button
-                                ref={drawerTriggerRef}
-                                type="button"
-                                className="z14-logo z14-logo-host"
-                                onClick={() => setDrawerOpen(true)}
-                                aria-label="Abrir o menu"
-                                aria-haspopup="dialog"
-                                aria-expanded={drawerOpen}
-                                aria-controls="z14-drawer"
-                            >
-                                <Z14Logo />
-                            </button>
-                        </div>
-                        {(search || actions) && (
+                <main className="z14-main">
+                        {search || actions ? (
                             <header className="z14-topbar">
-                                <div className="z14-topbar-start" />
+                                <div className="z14-topbar-start">{mobileLogo}</div>
                                 <div>{search}</div>
                                 <div className="z14-topbar-end">{actions}</div>
                             </header>
+                        ) : (
+                            <div className="z14-mobile-head">{mobileLogo}</div>
                         )}
                         {children}
-                    </main>
-                </div>
+                </main>
             </div>
 
-            <nav className="z14-mobile-nav" aria-label="Navegação">
-                <Link to="/" className={isActive('/') ? 'is-active' : undefined}><Home size={20} strokeWidth={1.75} />Início</Link>
-                <Link to="/biblioteca" className={isActive('/biblioteca') ? 'is-active' : undefined}><Library size={20} strokeWidth={1.75} />Biblioteca</Link>
+            <nav className="z14-mobile-nav z-glass" aria-label="Navegação">
+                <Link to="/" className={isActive('/') ? 'is-active' : undefined}><Home size={20} strokeWidth={2} />Início</Link>
+                <Link to="/biblioteca" className={isActive('/biblioteca') ? 'is-active' : undefined}><Library size={20} strokeWidth={2} />Biblioteca</Link>
             </nav>
 
             {/* Gaveta do celular. Fica no DOM para a saída animar; fechada, `inert` tira do foco e do leitor de tela. */}
             <div className={`z14-drawer-root${drawerOpen ? ' is-open' : ''}`}>
-                <div className="z14-scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+                <div className="z-scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
                 <aside
                     id="z14-drawer"
-                    className="z14-drawer"
+                    className="z14-drawer z-pop"
                     role="dialog"
                     aria-modal="true"
                     aria-label="Menu"
                     inert={!drawerOpen}
                 >
                     <div className="z14-drawer-top">
-                        <Link to="/" className="z14-logo z14-logo-host" aria-label="Zona 14, início" onClick={closeMenus}><Z14Logo /></Link>
-                        <button ref={drawerCloseRef} type="button" className="z14-drawer-close" onClick={() => setDrawerOpen(false)} aria-label="Fechar o menu">
+                        <Link to="/" className="z14-rail-logo" aria-label="Zona 14, início" onClick={closeMenus}><Z14Logo size={40} /></Link>
+                        <button ref={drawerCloseRef} type="button" className="z-ibtn" onClick={() => setDrawerOpen(false)} aria-label="Fechar o menu">
                             <X size={20} />
                         </button>
                     </div>

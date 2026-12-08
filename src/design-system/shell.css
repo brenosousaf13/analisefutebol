@@ -1,0 +1,83 @@
+/*
+ * Casca do app (design system v1.0 · Vidro): coluna de ícones de vidro (68 px), topo com a busca
+ * centralizada e o conteúdo solto sobre o fundo com manchas. Abaixo de 1024 px a coluna vira gaveta,
+ * aberta pela logo.
+ */
+.z14 { min-height: 100vh; color: var(--text); font: 500 var(--fs-ui)/1.5 var(--font-ui); }
+.z14 :where(button, input, select, textarea) { font: inherit; color: inherit; letter-spacing: inherit; }
+.z14 :where(button) { cursor: pointer; }
+.z14 [hidden] { display: none !important; }
+
+.z14-shell { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 14px; height: 100vh; padding: 12px; }
+.z14-rail { position: relative; z-index: var(--z-rail); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; border-radius: 24px; }
+.z14-rail-logo { display: grid; place-items: center; margin-bottom: 12px; border-radius: var(--r-shape); text-decoration: none; transition: transform var(--t-fast) var(--ease); }
+.z14-rail-logo:hover { transform: translateY(-1px); }
+.z14-rail-btn { position: relative; width: 46px; height: 46px; border: 0; padding: 0; background: transparent; border-radius: 14px; display: grid; place-items: center; color: var(--text-3); text-decoration: none; transition: background var(--t-fast), color var(--t-fast); }
+.z14-rail-btn:hover { background: var(--fill-hover); color: var(--text); }
+.z14-rail-btn.is-active { background: var(--lime-soft); color: var(--lime-text); }
+.z14-rail-btn:disabled { opacity: .45; cursor: not-allowed; }
+.z14-rail-spacer { flex: 1; }
+.z14-rail-btn > .z-tip, .z14-account > .z14-avatar-btn > .z-tip { position: absolute; left: calc(100% + 10px); top: 50%; transform: translate(-4px, -50%); opacity: 0; transition: opacity var(--t-fast), transform var(--t-fast) var(--ease); }
+.z14-rail-btn:hover > .z-tip, .z14-rail-btn:focus-visible > .z-tip { opacity: 1; transform: translate(0, -50%); transition-delay: 500ms; }
+.z14-account { position: relative; margin-top: 6px; }
+.z14-avatar-btn { width: 36px; height: 36px; font-size: 12px; cursor: pointer; }
+.z14-popover { position: absolute; left: calc(100% + 12px); bottom: 0; z-index: var(--z-pop); }
+
+.z14-main { min-width: 0; height: 100%; overflow: auto; position: relative; border-radius: var(--r-xl); }
+
+/* Topo: título à esquerda (vazio por ora), busca no centro, ações à direita */
+.z14-topbar { position: sticky; top: 0; z-index: var(--z-top); display: grid; grid-template-columns: 1fr minmax(0, 420px) 1fr; align-items: center; gap: 14px; padding: 4px 28px 14px; }
+.z14-topbar-end { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.z14-topbar .z-search { box-shadow: var(--sh-1); }
+
+/* Conteúdo das páginas internas */
+.z14-page { padding: 8px 28px 64px; max-width: 1280px; margin: 0 auto; }
+
+/* Menu da conta (balão do desktop e gaveta do celular): z-menu com cabeçalho */
+.z14-account-menu .hd .z-avatar { width: 44px; height: 44px; font-size: 15px; }
+.z14-account-menu .hd b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.z14-account-menu .hd small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Celular e tablet */
+.z14-mobile-head, .z14-mobile-nav, .z14-drawer-root { display: none; }
+@media (max-width: 1023px) {
+  .z14-shell { grid-template-columns: minmax(0, 1fr); padding: 0; gap: 0; height: auto; min-height: 100vh; }
+  .z14-rail { display: none; }
+  .z14-main { overflow: visible; height: auto; border-radius: 0; display: flex; flex-direction: column; padding-bottom: 84px; }
+  .z14-mobile-head { display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 16px; }
+  .z14-topbar { order: -1; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding: 10px 16px; }
+  .z14-topbar-start:empty { display: none; }
+  .z14-topbar-end:empty { display: none; }
+  .z14-btn-label { display: none; }
+  .z14-page { padding: 8px 16px 48px; width: 100%; }
+
+  /* Navegação de baixo: vidro, duas abas */
+  .z14-mobile-nav { display: flex; position: fixed; z-index: var(--z-rail); left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); height: 60px; padding: 6px; border-radius: var(--r-xl); justify-content: space-around; align-items: stretch; gap: 6px; }
+  .z14-mobile-nav a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: var(--r-lg); font: 700 var(--fs-label)/1.2 var(--font-ui); color: var(--text-3); text-decoration: none; transition: background var(--t-fast), color var(--t-fast); }
+  .z14-mobile-nav a.is-active { background: var(--lime-soft); color: var(--lime-text); }
+
+  /* Gaveta (abre pela logo) */
+  .z14-drawer-root { display: block; position: fixed; inset: 0; z-index: var(--z-modal); pointer-events: none; }
+  .z14-drawer-root.is-open { pointer-events: auto; }
+  .z14-drawer-root > .z-scrim { opacity: 0; transition: opacity var(--t-slow) var(--ease); }
+  .z14-drawer-root.is-open > .z-scrim { opacity: 1; }
+  .z14-drawer { position: absolute; top: 12px; bottom: 12px; left: 12px; width: min(320px, calc(100vw - 48px)); display: flex; flex-direction: column; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: var(--r-xl); transform: translateX(calc(-100% - 24px)); transition: transform var(--t-slow) var(--ease); overflow-y: auto; overscroll-behavior: contain; }
+  .z14-drawer-root.is-open .z14-drawer { transform: none; }
+  .z14-drawer-top { display: flex; align-items: center; justify-content: space-between; height: 52px; flex: none; margin-bottom: 8px; }
+  .z14-account-menu.is-drawer { flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; box-shadow: none; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; animation: none; }
+  .z14-account-menu.is-drawer .it { height: 44px; font-size: var(--fs-body); }
+  .z14-account-menu.is-drawer .z14-menu-signout { margin-top: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .z14-drawer, .z14-drawer-root > .z-scrim { transition: opacity var(--t-fast) !important; }
+  .z14-drawer { transform: none; opacity: 0; }
+  .z14-drawer-root.is-open .z14-drawer { opacity: 1; }
+}
+.z14-mobile-logo { display: none; border: 0; padding: 0; background: none; }
+@media (max-width: 1023px) { .z14-mobile-logo { display: grid; } }
+
+/* Cabeçalho de página (título display + ações): Home, Biblioteca */
+.z14-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); margin: var(--s-2) 0 var(--s-6); }
+.z14-page-head h1 { font-size: var(--fs-display); font-weight: 800; letter-spacing: -.03em; line-height: 1.1; margin: 0; }
+.z14-page-head p { margin: var(--s-1) 0 0; color: var(--text-2); }
+.z14-page-head p b { color: var(--text); font-weight: 600; }

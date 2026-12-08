@@ -22,16 +22,16 @@ interface AddEventModalProps {
     initialData?: any; // For editing
 }
 
-const EVENT_TYPES: { type: EventType; label: string; icon: string }[] = [
-    { type: 'goal', label: 'Gol', icon: '⚽' },
-    { type: 'yellow_card', label: 'Cartão Amarelo', icon: '🟨' },
-    { type: 'red_card', label: 'Cartão Vermelho', icon: '🟥' },
-    { type: 'substitution', label: 'Substituição', icon: '🔄' },
-    { type: 'interval', label: 'Intervalo / Fim Tempo', icon: '⏱️' },
-    { type: 'start', label: 'Início de Jogo', icon: '🏁' },
-    { type: 'end', label: 'Fim de Jogo', icon: '🏁' },
-    { type: 'var', label: 'VAR', icon: '📺' },
-    { type: 'injury', label: 'Lesão', icon: '🏥' },
+const EVENT_TYPES: { type: EventType; label: string }[] = [
+    { type: 'goal', label: 'Gol' },
+    { type: 'yellow_card', label: 'Cartão amarelo' },
+    { type: 'red_card', label: 'Cartão vermelho' },
+    { type: 'substitution', label: 'Substituição' },
+    { type: 'interval', label: 'Intervalo / fim do tempo' },
+    { type: 'start', label: 'Início de jogo' },
+    { type: 'end', label: 'Fim de jogo' },
+    { type: 'var', label: 'VAR' },
+    { type: 'injury', label: 'Lesão' },
 ];
 
 const AddEventModal: React.FC<AddEventModalProps> = ({
@@ -82,7 +82,7 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
 
     const handleSubmit = () => {
         if (!minute && !['start', 'end', 'interval'].includes(eventType)) {
-            alert('Por favor, informe o minuto.');
+            alert('Informe o minuto do evento.');
             return;
         }
 
@@ -102,181 +102,137 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
         onClose();
     };
 
+    const needsTeam = !['start', 'end', 'interval'].includes(eventType);
+
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <div className="bg-panel-dark border border-gray-700 w-full max-w-lg rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="z-modal-layer" role="presentation">
+            <div className="z-scrim" onClick={onClose} />
+            <div className="z-modal sm !max-w-lg" role="dialog" aria-modal="true" aria-labelledby="add-event-title">
 
                 {/* Header */}
-                <div className="flex items-center justify-between p-4 border-b border-gray-700 bg-black/20">
-                    <h2 className="text-white font-bold text-lg flex items-center gap-2">
-                        <span className="text-accent-green">{initialData ? '✏️' : '+'}</span> {initialData ? 'Editar Evento' : 'Adicionar Evento'}
-                    </h2>
-                    <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors">
-                        <X size={20} />
+                <div className="mh">
+                    <h2 id="add-event-title">{initialData ? 'Editar evento' : 'Adicionar evento'}</h2>
+                    <button type="button" onClick={onClose} className="z-ibtn sm close" aria-label="Fechar">
+                        <X size={16} />
                     </button>
                 </div>
 
                 {/* Body */}
-                <div className="p-6 overflow-y-auto space-y-5 custom-scrollbar">
+                <div className="mb flex flex-col gap-4">
 
                     {/* Event Type */}
-                    <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Tipo de Evento</label>
-                        <select
-                            value={eventType}
-                            onChange={(e) => setEventType(e.target.value as EventType)}
-                            className="w-full bg-gray-900 border border-gray-700 text-white rounded-lg p-3 outline-none focus:border-accent-green"
-                        >
+                    <label className="z-field">
+                        <span>Tipo de evento</span>
+                        <select value={eventType} onChange={(e) => setEventType(e.target.value as EventType)} className="z-input">
                             {EVENT_TYPES.map(t => (
-                                <option key={t.type} value={t.type}>{t.icon} {t.label}</option>
+                                <option key={t.type} value={t.type}>{t.label}</option>
                             ))}
                         </select>
-                    </div>
+                    </label>
 
                     <div className="grid grid-cols-2 gap-4">
                         {/* Minute */}
-                        <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Minuto</label>
+                        <label className="z-field">
+                            <span>Minuto</span>
                             <input
                                 type="number"
                                 value={minute}
                                 onChange={(e) => setMinute(e.target.value)}
-                                placeholder="ex: 45"
-                                className="w-full bg-gray-900 border border-gray-700 text-white rounded-lg p-3 outline-none focus:border-accent-green placeholder-gray-600"
+                                placeholder="Ex.: 45"
+                                className="z-input z-tnum"
                             />
-                        </div>
+                        </label>
 
                         {/* Team Selection (if applicable) */}
-                        {!['start', 'end', 'interval'].includes(eventType) && (
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Time</label>
-                                <div className="flex bg-gray-900 rounded-lg p-1 border border-gray-700">
-                                    <button
-                                        onClick={() => setTeam('home')}
-                                        className={`flex-1 py-2 rounded text-xs font-bold transition-all ${team === 'home' ? 'bg-gray-700 text-white' : 'text-gray-500 hover:text-gray-300'}`}
-                                    >
-                                        Casa
-                                    </button>
-                                    <button
-                                        onClick={() => setTeam('away')}
-                                        className={`flex-1 py-2 rounded text-xs font-bold transition-all ${team === 'away' ? 'bg-gray-700 text-white' : 'text-gray-500 hover:text-gray-300'}`}
-                                    >
-                                        Visitante
-                                    </button>
+                        {needsTeam && (
+                            <div className="z-field">
+                                <span>Time</span>
+                                <div className="z-seg stretch" role="group" aria-label="Time">
+                                    <button type="button" aria-pressed={team === 'home'} onClick={() => setTeam('home')}>Casa</button>
+                                    <button type="button" aria-pressed={team === 'away'} onClick={() => setTeam('away')}>Visitante</button>
                                 </div>
                             </div>
                         )}
                     </div>
 
-                    {/* Dynamic Fields */}
-
                     {/* Player Selection */}
                     {['goal', 'yellow_card', 'red_card', 'substitution', 'injury'].includes(eventType) && (
-                        <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
-                                {eventType === 'substitution' ? 'Jogador que SAI' : 'Jogador Principal'}
-                            </label>
-                            <select
-                                value={playerId}
-                                onChange={(e) => setPlayerId(e.target.value)}
-                                className="w-full bg-gray-900 border border-gray-700 text-white rounded-lg p-3 outline-none focus:border-accent-green"
-                            >
-                                <option value="">Selecione...</option>
+                        <label className="z-field">
+                            <span>{eventType === 'substitution' ? 'Jogador que sai' : 'Jogador'}</span>
+                            <select value={playerId} onChange={(e) => setPlayerId(e.target.value)} className="z-input">
+                                <option value="">Escolha um jogador</option>
                                 {allTeamPlayers.map(p => (
-                                    <option key={p.id} value={p.id}>#{p.number} - {p.name}</option>
+                                    <option key={p.id} value={p.id}>{p.number} · {p.name}</option>
                                 ))}
                             </select>
-                        </div>
+                        </label>
                     )}
 
                     {/* Secondary Player (Assist or Sub IN) */}
                     {(eventType === 'goal' || eventType === 'substitution') && (
-                        <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
-                                {eventType === 'substitution' ? 'Jogador que ENTRA' : 'Assistência (Opcional)'}
-                            </label>
-                            <select
-                                value={secondaryPlayerId}
-                                onChange={(e) => setSecondaryPlayerId(e.target.value)}
-                                className="w-full bg-gray-900 border border-gray-700 text-white rounded-lg p-3 outline-none focus:border-accent-green"
-                            >
-                                <option value="">{eventType === 'substitution' ? 'Selecione...' : 'Sem assistência'}</option>
-                                {eventType === 'substitution'
-                                    ? currentTeamSubs.map(p => ( // Ideally restrict to subs, but simplifiying to all available
-                                        <option key={p.id} value={p.id}>#{p.number} - {p.name}</option>
-                                    ))
-                                    : allTeamPlayers.map(p => (
-                                        <option key={p.id} value={p.id}>#{p.number} - {p.name}</option>
-                                    ))
-                                }
+                        <label className="z-field">
+                            <span>{eventType === 'substitution' ? 'Jogador que entra' : 'Assistência (opcional)'}</span>
+                            <select value={secondaryPlayerId} onChange={(e) => setSecondaryPlayerId(e.target.value)} className="z-input">
+                                <option value="">{eventType === 'substitution' ? 'Escolha um jogador' : 'Sem assistência'}</option>
+                                {(eventType === 'substitution' ? currentTeamSubs : allTeamPlayers).map(p => (
+                                    <option key={p.id} value={p.id}>{p.number} · {p.name}</option>
+                                ))}
                             </select>
-                        </div>
+                        </label>
                     )}
 
                     {/* Specific Details Selects */}
                     {eventType === 'goal' && (
-                        <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Tipo de Gol</label>
-                            <select
-                                value={details}
-                                onChange={(e) => setDetails(e.target.value)}
-                                className="w-full bg-gray-900 border border-gray-700 text-white rounded-lg p-3 outline-none focus:border-accent-green"
-                            >
+                        <label className="z-field">
+                            <span>Tipo de gol</span>
+                            <select value={details} onChange={(e) => setDetails(e.target.value)} className="z-input">
                                 <option value="Normal">Normal</option>
                                 <option value="Pênalti">Pênalti</option>
                                 <option value="Falta">Falta</option>
                                 <option value="Cabeça">Cabeça</option>
-                                <option value="Contra">Gol Contra</option>
+                                <option value="Contra">Gol contra</option>
                             </select>
-                        </div>
+                        </label>
                     )}
 
                     {eventType === 'yellow_card' && (
-                        <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Motivo</label>
-                            <select
-                                value={details}
-                                onChange={(e) => setDetails(e.target.value)}
-                                className="w-full bg-gray-900 border border-gray-700 text-white rounded-lg p-3 outline-none focus:border-accent-green"
-                            >
+                        <label className="z-field">
+                            <span>Motivo</span>
+                            <select value={details} onChange={(e) => setDetails(e.target.value)} className="z-input">
                                 <option value="Falta">Falta</option>
                                 <option value="Reclamação">Reclamação</option>
-                                <option value="Anti-jogo">Anti-jogo</option>
+                                <option value="Anti-jogo">Antijogo</option>
                                 <option value="Mão na bola">Mão na bola</option>
                                 <option value="Outro">Outro</option>
                             </select>
-                        </div>
+                        </label>
                     )}
 
                     {/* Notes */}
-                    <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Observação (Opcional)</label>
+                    <label className="z-field">
+                        <span>Observação (opcional)</span>
                         <input
                             type="text"
                             value={notes}
                             onChange={(e) => setNotes(e.target.value)}
-                            className="w-full bg-gray-900 border border-gray-700 text-white rounded-lg p-3 outline-none focus:border-accent-green placeholder-gray-600"
-                            placeholder="Detalhes adicionais..."
+                            className="z-input"
+                            placeholder="Detalhes do lance"
                         />
-                    </div>
+                    </label>
 
                 </div>
 
                 {/* Footer */}
-                <div className="p-4 border-t border-gray-700 bg-black/20 flex justify-end gap-3">
+                <div className="mf">
+                    <button type="button" onClick={onClose} className="z-btn ghost">Cancelar</button>
                     <button
-                        onClick={onClose}
-                        className="px-4 py-2 text-sm font-bold text-gray-400 hover:text-white transition-colors"
-                    >
-                        Cancelar
-                    </button>
-                    <button
+                        type="button"
                         onClick={handleSubmit}
-                        disabled={(!minute && !['start', 'end', 'interval'].includes(eventType))}
-                        className="bg-accent-green hover:bg-green-500 text-white px-6 py-2 rounded-lg text-sm font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                        disabled={(!minute && needsTeam)}
+                        className="z-btn primary"
                     >
                         <Save size={16} />
-                        Salvar Evento
+                        Salvar evento
                     </button>
                 </div>
             </div>

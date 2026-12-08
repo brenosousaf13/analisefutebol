@@ -1,18 +1,37 @@
-// Adapted from beUI tabs (pill): https://github.com/starc007/ui-components
-// Copyright (c) 2026 Saurabh Chauhan. MIT; see THIRD_PARTY_NOTICES.md.
-import { useId } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 export interface PillTab { value: string; label: string; disabled?: boolean }
 
+/**
+ * Abas do design system: o controle segmentado (z-seg) com o fundo da aba ativa deslizando
+ * (z-seg-thumb, 320 ms). Teclado: setas, Home e End.
+ */
 export default function PillTabs({ tabs, value, onChange, id, label = 'Equipe', stretch = false }: {
     tabs: PillTab[]; value: string; onChange: (value: string) => void; id: string; label?: string;
-    /** No celular a barra ocupa a largura toda e cada aba divide o espaço. */
+    /** Ocupa a largura toda e cada aba divide o espaço (janelas de time e jogador). */
     stretch?: boolean;
 }) {
-    const layoutId = useId();
-    const reduce = useReducedMotion();
-    return <motion.div layoutRoot role="tablist" aria-label={label} className={(stretch ? 'flex w-full sm:inline-flex sm:w-auto' : 'inline-flex') + ' items-center gap-0.5 rounded-[10px] bg-surface-overlay p-[3px]'}
+    const ref = useRef<HTMLDivElement>(null);
+    const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
+
+    useLayoutEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const measure = () => {
+            const tab = el.querySelector<HTMLElement>('[aria-selected="true"]');
+            setThumb(prev => {
+                if (!tab) return null;
+                const next = { left: tab.offsetLeft, width: tab.offsetWidth };
+                return prev && prev.left === next.left && prev.width === next.width ? prev : next;
+            });
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [value, tabs]);
+
+    return <div ref={ref} role="tablist" aria-label={label} className={'z-seg has-thumb' + (stretch ? ' stretch w-full' : '')}
         onKeyDown={e => {
             if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
             e.preventDefault();
@@ -22,12 +41,10 @@ export default function PillTabs({ tabs, value, onChange, id, label = 'Equipe', 
             onChange(enabled[next].value);
             document.getElementById(id + '-tab-' + enabled[next].value)?.focus();
         }}>
-        {tabs.map(tab => <div key={tab.value} className={'relative ' + (stretch ? 'min-w-0 flex-1 sm:flex-none' : 'shrink-0')}>
-            {tab.value === value && <motion.span layoutId={reduce ? undefined : layoutId} initial={false} transition={{ type: 'spring', stiffness: 245, damping: 36, mass: 1.2 }} className="absolute inset-0 rounded-control bg-surface-base shadow-[0_0_0_1px_rgb(var(--c-border-strong))]" />}
-            <button type="button" role="tab" id={id + '-tab-' + tab.value} aria-controls={id + '-panel-' + tab.value} aria-selected={value === tab.value} tabIndex={value === tab.value ? 0 : -1} disabled={tab.disabled}
-                onClick={() => onChange(tab.value)}
-                className={'relative z-10 min-h-[34px] rounded-control px-3 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-primary disabled:cursor-not-allowed disabled:opacity-35 ' + (stretch ? 'w-full sm:w-auto ' : '') + (value === tab.value ? 'text-content-primary' : 'text-content-secondary hover:text-content-primary')}
-            >{tab.label}</button>
-        </div>)}
-    </motion.div>;
+        {thumb && <i aria-hidden className="z-seg-thumb" style={{ width: thumb.width, transform: `translateX(${thumb.left}px)` }} />}
+        {tabs.map(tab => <button key={tab.value} type="button" role="tab" id={id + '-tab-' + tab.value} aria-controls={id + '-panel-' + tab.value} aria-selected={value === tab.value} tabIndex={value === tab.value ? 0 : -1} disabled={tab.disabled}
+            onClick={() => onChange(tab.value)}
+            className="!min-h-0 min-w-0 disabled:cursor-not-allowed disabled:opacity-45"
+        >{tab.label}</button>)}
+    </div>;
 }

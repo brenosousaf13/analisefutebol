@@ -1,24 +1,6 @@
 import React from 'react';
 import { X } from 'lucide-react';
-
-const PRESET_COLORS = [
-    '#F4F3EF',
-    '#0A0A0F',
-    '#FF2A2A',
-    '#C2113F',
-    '#6E0C2A',
-    '#FF6A00',
-    '#FFD400',
-    '#FF2E93',
-    '#7A2BF0',
-    '#0A1A6B',
-    '#0B4DFF',
-    '#2EC4FF',
-    '#9FB0D0',
-    '#00593A',
-    '#00A859',
-    '#39E75F',
-];
+import { TEAM_COLORS } from './ui/ColorSelector';
 
 interface ColorPickerModalProps {
     isOpen: boolean;
@@ -35,154 +17,43 @@ interface ColorPickerModalProps {
     onAwayBgColorChange: (color: string) => void;
 }
 
+/** Fileira de cores com a prévia do marcador (fundo = cor principal, número e borda = cor da borda). */
+function Row({ label, bg, fg, value, onPick }: { label: string; bg: string; fg: string; value: string; onPick: (color: string) => void }) {
+    return <div className="flex items-center gap-3">
+        <span className="z-num shrink-0 !h-11 !w-11 text-[11px]" style={{ backgroundColor: bg, color: fg, borderColor: fg }}>{label}</span>
+        <div className="flex flex-1 flex-wrap gap-2" role="radiogroup" aria-label={label}>
+            {TEAM_COLORS.map(color => <button key={color} type="button" role="radio" aria-checked={value.toUpperCase() === color} aria-label={`${label} ${color}`} title={color}
+                onClick={() => onPick(color)} className="z-swatch" style={{ backgroundColor: color }} />)}
+        </div>
+    </div>;
+}
+
 const ColorPickerModal: React.FC<ColorPickerModalProps> = ({
-    isOpen,
-    onClose,
-    homeTeamName,
-    awayTeamName,
-    homeTeamColor,
-    awayTeamColor,
-    homeTeamBgColor,
-    awayTeamBgColor,
-    onHomeColorChange,
-    onAwayColorChange,
-    onHomeBgColorChange,
-    onAwayBgColorChange
+    isOpen, onClose, homeTeamName, awayTeamName, homeTeamColor, awayTeamColor, homeTeamBgColor, awayTeamBgColor,
+    onHomeColorChange, onAwayColorChange, onHomeBgColorChange, onAwayBgColorChange,
 }) => {
     if (!isOpen) return null;
-
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-            {/* Overlay */}
-            <div className="absolute inset-0 bg-black/60 z-0" onClick={onClose} />
-
-            {/* Modal - z-10 to be above overlay */}
-            <div className="relative z-10 bg-panel-dark rounded-xl p-6 w-96 shadow-2xl border border-gray-700">
-                <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-white font-bold text-lg">Cores dos Times</h3>
-                    <button
-                        onClick={onClose}
-                        className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition"
-                    >
-                        <X className="w-5 h-5" />
-                    </button>
-                </div>
-
-                {/* Home Team Color */}
-                <div className="mb-6">
-                    <label className="text-gray-400 text-sm mb-3 block font-medium">
-                        {homeTeamName} (Casa)
-                    </label>
-                    <div className="space-y-4">
-                        {/* Background */}
-                        <div className="flex items-center gap-3">
-                            <div
-                                className="w-12 h-12 rounded-lg border-2 border-gray-600 shadow-lg flex-shrink-0 flex items-center justify-center text-xs font-bold"
-                                style={{ backgroundColor: homeTeamBgColor, color: homeTeamColor, borderColor: homeTeamColor }}
-                            >
-                                Fundo
-                            </div>
-                            <div className="flex flex-wrap gap-2 flex-1">
-                                {PRESET_COLORS.map(color => (
-                                    <button
-                                        key={`home-bg-${color}`}
-                                        onClick={() => onHomeBgColorChange(color)}
-                                        className={`w-7 h-7 rounded-full border-2 transition-all ${homeTeamBgColor === color
-                                            ? 'border-white scale-110 shadow-lg'
-                                            : 'border-transparent hover:border-gray-400 hover:scale-105'
-                                            }`}
-                                        style={{ backgroundColor: color }}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                        {/* Border */}
-                        <div className="flex items-center gap-3">
-                            <div
-                                className="w-12 h-12 rounded-lg border-2 border-gray-600 shadow-lg flex-shrink-0 flex items-center justify-center text-xs font-bold"
-                                style={{ backgroundColor: homeTeamBgColor, color: homeTeamColor, borderColor: homeTeamColor }}
-                            >
-                                Borda
-                            </div>
-                            <div className="flex flex-wrap gap-2 flex-1">
-                                {PRESET_COLORS.map(color => (
-                                    <button
-                                        key={`home-${color}`}
-                                        onClick={() => onHomeColorChange(color)}
-                                        className={`w-7 h-7 rounded-full border-2 transition-all ${homeTeamColor === color
-                                            ? 'border-white scale-110 shadow-lg'
-                                            : 'border-transparent hover:border-gray-400 hover:scale-105'
-                                            }`}
-                                        style={{ backgroundColor: color }}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Away Team Color */}
-                <div className="mb-6">
-                    <label className="text-gray-400 text-sm mb-3 block font-medium">
-                        {awayTeamName} (Visitante)
-                    </label>
-                    <div className="space-y-4">
-                        {/* Background */}
-                        <div className="flex items-center gap-3">
-                            <div
-                                className="w-12 h-12 rounded-lg border-2 border-gray-600 shadow-lg flex-shrink-0 flex items-center justify-center text-xs font-bold"
-                                style={{ backgroundColor: awayTeamBgColor, color: awayTeamColor, borderColor: awayTeamColor }}
-                            >
-                                Fundo
-                            </div>
-                            <div className="flex flex-wrap gap-2 flex-1">
-                                {PRESET_COLORS.map(color => (
-                                    <button
-                                        key={`away-bg-${color}`}
-                                        onClick={() => onAwayBgColorChange(color)}
-                                        className={`w-7 h-7 rounded-full border-2 transition-all ${awayTeamBgColor === color
-                                            ? 'border-white scale-110 shadow-lg'
-                                            : 'border-transparent hover:border-gray-400 hover:scale-105'
-                                            }`}
-                                        style={{ backgroundColor: color }}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                        {/* Border */}
-                        <div className="flex items-center gap-3">
-                            <div
-                                className="w-12 h-12 rounded-lg border-2 border-gray-600 shadow-lg flex-shrink-0 flex items-center justify-center text-xs font-bold"
-                                style={{ backgroundColor: awayTeamBgColor, color: awayTeamColor, borderColor: awayTeamColor }}
-                            >
-                                Borda
-                            </div>
-                            <div className="flex flex-wrap gap-2 flex-1">
-                                {PRESET_COLORS.map(color => (
-                                    <button
-                                        key={`away-${color}`}
-                                        onClick={() => onAwayColorChange(color)}
-                                        className={`w-7 h-7 rounded-full border-2 transition-all ${awayTeamColor === color
-                                            ? 'border-white scale-110 shadow-lg'
-                                            : 'border-transparent hover:border-gray-400 hover:scale-105'
-                                            }`}
-                                        style={{ backgroundColor: color }}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <button
-                    onClick={onClose}
-                    className="w-full py-2.5 bg-accent-green text-white rounded-lg hover:bg-green-500 transition font-medium"
-                >
-                    Aplicar
-                </button>
+    const team = (name: string, side: string, bg: string, fg: string, onBg: (c: string) => void, onFg: (c: string) => void) => <section className="space-y-3">
+        <h4 className="z-lbl">{name} ({side})</h4>
+        <Row label="Fundo" bg={bg} fg={fg} value={bg} onPick={onBg} />
+        <Row label="Borda" bg={bg} fg={fg} value={fg} onPick={onFg} />
+    </section>;
+    return <div className="z-modal-layer">
+        <div className="z-scrim" aria-hidden onClick={onClose} />
+        <div role="dialog" aria-modal="true" aria-label="Cores dos times" className="z-modal sm">
+            <div className="mh">
+                <h3>Cores dos times</h3>
+                <button type="button" aria-label="Fechar" onClick={onClose} className="z-ibtn sm"><X size={18} /></button>
+            </div>
+            <div className="mb space-y-6">
+                {team(homeTeamName, 'Casa', homeTeamBgColor, homeTeamColor, onHomeBgColorChange, onHomeColorChange)}
+                {team(awayTeamName, 'Visitante', awayTeamBgColor, awayTeamColor, onAwayBgColorChange, onAwayColorChange)}
+            </div>
+            <div className="mf">
+                <button type="button" onClick={onClose} className="z-btn primary">Aplicar</button>
             </div>
         </div>
-    );
+    </div>;
 };
 
 export default ColorPickerModal;

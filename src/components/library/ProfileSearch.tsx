@@ -51,31 +51,31 @@ export default function ProfileSearchResults({ hits, active, onPick, onHover }: 
     }, [active]);
 
     if (hits.length === 0) {
-        return <div className="lib-psearch"><p className="lib-pop-empty">Nenhum time ou jogador com esse nome na Biblioteca.</p></div>;
+        return <div className="z-menu lib-psearch"><p className="z-caption lib-pop-empty">Nenhum time ou jogador com esse nome na Biblioteca.</p></div>;
     }
     const groups = [
         { label: 'Times', items: hits.filter(h => h.kind === 'time') },
         { label: 'Jogadores', items: hits.filter(h => h.kind === 'jogador') },
     ];
     return (
-        <div className="lib-psearch" ref={listRef} role="listbox" aria-label="Perfis encontrados">
+        <div className="z-menu lib-psearch" ref={listRef} role="listbox" aria-label="Perfis encontrados">
             {groups.filter(g => g.items.length > 0).map(g => (
                 <div key={g.label}>
-                    <div className="lib-pop-title">{g.label}</div>
+                    <div className="z-lbl">{g.label}</div>
                     {g.items.map(h => {
                         const index = hits.indexOf(h);
                         const meta = [places[h.to], plural(h.count, 'análise', 'análises')].filter(Boolean).join(' · ');
                         return (
                             <button
                                 key={h.to} type="button" role="option" aria-selected={index === active} data-active={index === active}
-                                className="lib-psearch-item"
+                                className={`it lib-psearch-item${index === active ? ' is-active' : ''}`}
                                 onMouseDown={e => e.preventDefault()}
                                 onMouseEnter={() => onHover(index)}
                                 onClick={() => onPick(h)}
                             >
-                                {h.kind === 'time' ? <Crest logo={h.logo} name={h.name} size={22} /> : <PlayerAvatar playerId={h.playerId ?? 0} name={h.name} />}
+                                {h.kind === 'time' ? <Crest logo={h.logo} name={h.name} size={22} /> : <PlayerAvatar playerId={h.playerId ?? 0} name={h.name} size={24} />}
                                 <b>{h.name}</b>
-                                <span className="meta">{meta}</span>
+                                <span className="sub lib-psearch-meta">{meta}</span>
                             </button>
                         );
                     })}

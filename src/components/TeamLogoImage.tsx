@@ -21,8 +21,8 @@ export default function TeamLogoImage({ logoUrl, teamName, className = 'w-16 h-1
 
     if (!proxied || failed) {
         return (
-            <div className={`${className} ${bareFallback ? '' : 'rounded-full bg-white/10 border border-white/20'} flex items-center justify-center flex-shrink-0`}>
-                <span className="text-white font-bold text-sm leading-none select-none">
+            <div className={`${className} ${bareFallback ? '' : 'rounded-full bg-z-fill border border-z-edge'} flex items-center justify-center flex-shrink-0`}>
+                <span className="text-caption font-extrabold leading-none text-z-text-2 select-none">
                     {getInitials(teamName)}
                 </span>
             </div>

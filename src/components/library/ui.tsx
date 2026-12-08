@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { X } from 'lucide-react';
 import { initials } from './helpers';
-import { Check } from 'lucide-react';
 import { getProxiedLogoUrl } from '../../utils/logoUrl';
 import { dialogKeyDown, useDialogFocus } from '../../utils/dialogFocus';
 
 
-/* ───────────── menu suspenso (vira folha de baixo no celular) ───────────── */
+/* ───────────── menu suspenso (z-menu; vira folha de baixo no celular) ───────────── */
 
 interface PopoverProps {
     trigger: (state: { open: boolean; toggle: () => void }) => ReactNode;
@@ -40,8 +40,9 @@ export function Popover({ trigger, children, align = 'start', label, className, 
             {trigger({ open, toggle: () => setOpen(o => !o) })}
             {open && (
                 <>
-                    <div className="lib-backdrop" onClick={() => setOpen(false)} aria-hidden="true" />
-                    <div className={`lib-pop${align === 'end' ? ' is-end' : ''}${up ? ' is-up' : ''}`} role="dialog" aria-label={label}>
+                    <div className="z-scrim lib-pop-scrim" onClick={() => setOpen(false)} aria-hidden="true" />
+                    <div className={`z-menu lib-pop${align === 'end' ? ' is-end' : ''}${up ? ' is-up' : ''}`} role="dialog" aria-label={label} data-lib-pop>
+                        <div className="z-sheet-handle lib-sheet-only" aria-hidden="true" />
                         {children(() => setOpen(false))}
                     </div>
                 </>
@@ -54,50 +55,50 @@ export function Popover({ trigger, children, align = 'start', label, className, 
 
 export function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (checked: boolean) => void; label: string }) {
     return (
-        <span className="lib-check" onClick={e => e.stopPropagation()}>
-            <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} aria-label={label} />
-            <span className="box"><Check size={13} strokeWidth={3} /></span>
-        </span>
+        <input
+            type="checkbox" className="z-check" checked={checked} aria-label={label}
+            onClick={e => e.stopPropagation()} onChange={e => onChange(e.target.checked)}
+        />
     );
 }
 
+/** Escudo na forma-mãe (30%). Sem imagem, as iniciais no mesmo formato. */
 export function Crest({ logo, name, size = 40 }: { logo?: string | null; name?: string; size?: number }) {
     const [failed, setFailed] = useState(false);
     const src = getProxiedLogoUrl(logo);
     if (!src || failed) {
-        return <span className="lib-crest-fallback" style={{ width: size, height: size, fontSize: Math.max(10, size * 0.3) }} aria-hidden="true">{initials(name)}</span>;
+        return <span className="cr fallback" style={{ width: size, height: size, fontSize: Math.max(9, Math.round(size * 0.32)) }} aria-hidden="true">{initials(name)}</span>;
     }
-    return <img className="lib-crest" src={src} alt="" width={size} height={size} style={{ width: size, height: size }} loading="lazy" decoding="async" onError={() => setFailed(true)} />;
-}
-
-/** Linhas de um campo, so como decoracao da capa. */
-export function PitchLines() {
     return (
-        <svg className="lines" viewBox="0 0 105 68" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <g fill="none" stroke="var(--z-border-strong)" strokeWidth=".6">
-                <rect x="3" y="3" width="99" height="62" />
-                <line x1="52.5" y1="3" x2="52.5" y2="65" />
-                <circle cx="52.5" cy="34" r="9" />
-                <rect x="3" y="14" width="15" height="40" /><rect x="87" y="14" width="15" height="40" />
-                <rect x="3" y="25" width="5" height="18" /><rect x="97" y="25" width="5" height="18" />
-            </g>
-        </svg>
+        <span className="cr img" style={{ width: size, height: size }} aria-hidden="true">
+            <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+        </span>
     );
 }
 
-/* ───────────── janelas ───────────── */
+/* ───────────── janelas (z-modal: centrada; folha de baixo abaixo de 640 px) ───────────── */
 
-export function Modal({ title, description, onClose, children, labelledBy = 'lib-modal-title' }: {
-    title: string; description?: string; onClose: () => void; children: ReactNode; labelledBy?: string;
+export function Modal({ title, description, onClose, children, footer, size = 'sm', labelledBy = 'lib-modal-title' }: {
+    title: string; description?: string; onClose: () => void; children?: ReactNode; footer?: ReactNode; size?: 'sm' | 'md'; labelledBy?: string;
 }) {
     const ref = useRef<HTMLDivElement>(null);
     useDialogFocus(ref);
     return (
-        <div className="lib-modal-bg" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-            <div ref={ref} className="lib-modal" role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1} onKeyDown={e => dialogKeyDown(e, ref, onClose)}>
-                <h2 id={labelledBy}>{title}</h2>
-                {description && <p>{description}</p>}
-                {children}
+        <div className="z-modal-layer" data-lib-modal>
+            <div className="z-scrim" onMouseDown={onClose} aria-hidden="true" />
+            <div ref={ref} className={`z-modal ${size}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1} onKeyDown={e => dialogKeyDown(e, ref, onClose)}>
+                <div className="z-sheet-handle lib-sheet-only" aria-hidden="true" />
+                <div className="mh">
+                    <h2 id={labelledBy}>{title}</h2>
+                    <button type="button" className="z-ibtn sm close" onClick={onClose} aria-label="Fechar"><X size={18} /></button>
+                </div>
+                {(description || children) && (
+                    <div className="mb">
+                        {description && <p className="lib-modal-desc">{description}</p>}
+                        {children}
+                    </div>
+                )}
+                {footer && <div className="mf">{footer}</div>}
             </div>
         </div>
     );
@@ -107,12 +108,17 @@ export function ConfirmDialog({ title, description, confirmLabel, busy, onConfir
     title: string; description: string; confirmLabel: string; busy?: boolean; onConfirm: () => void; onClose: () => void;
 }) {
     return (
-        <Modal title={title} description={description} onClose={busy ? () => undefined : onClose}>
-            <div className="lib-modal-actions">
-                <button type="button" className="lib-btn" onClick={onClose} disabled={busy} data-initial-focus>Cancelar</button>
-                <button type="button" className="lib-btn is-danger" onClick={onConfirm} disabled={busy}>{busy ? 'Excluindo…' : confirmLabel}</button>
-            </div>
-        </Modal>
+        <Modal
+            title={title} description={description} onClose={busy ? () => undefined : onClose}
+            footer={(
+                <>
+                    <button type="button" className="z-btn ghost" onClick={onClose} disabled={busy} data-initial-focus>Cancelar</button>
+                    <button type="button" className="z-btn danger" onClick={onConfirm} disabled={busy}>
+                        {busy && <span className="spin" aria-hidden="true" />}{busy ? 'Excluindo…' : confirmLabel}
+                    </button>
+                </>
+            )}
+        />
     );
 }
 /* ───────────── foto do jogador (iniciais enquanto carrega ou sem foto) ───────────── */
@@ -123,11 +129,12 @@ function playerPhotoUrl(playerId: number): string | undefined {
     return getProxiedLogoUrl(`https://media.api-sports.io/football/players/${playerId}.png`);
 }
 
-export function PlayerAvatar({ playerId, name, large }: { playerId: number; name: string; large?: boolean }) {
+/** Avatar do DS (forma-mãe). `size` em px; as iniciais acompanham. */
+export function PlayerAvatar({ playerId, name, size = 36 }: { playerId: number; name: string; size?: number }) {
     const src = playerPhotoUrl(playerId);
     const [failed, setFailed] = useState(false);
     return (
-        <span className={`lib-avatar${large ? ' lg' : ''}`} aria-hidden="true">
+        <span className="z-avatar lib-avatar" style={{ width: size, height: size, fontSize: Math.max(9, Math.round(size * 0.32)) }} aria-hidden="true">
             {initials(name)}
             {src && !failed && <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />}
         </span>

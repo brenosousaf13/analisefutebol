@@ -1,5 +1,6 @@
 import React from 'react';
-import { Info, Footprints } from 'lucide-react';
+import { Footprints } from 'lucide-react';
+import PlayerBadge, { CoachBadge } from './PlayerBadge';
 import type { Player } from '../../types/Player';
 import { sortRoster } from '../../utils/rosterOrder';
 import { nameKey, type PlayerTally } from '../../utils/playerTally';
@@ -36,14 +37,14 @@ const RosterList: React.FC<Props> = ({
         // shrink-0: sem isso, como filho de um flex column a lista encolhe
         // abaixo da propria altura e o conteudo transborda por cima da de baixo.
         <div className="shrink-0">
-            <h4 className="mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wider text-gray-500">
+            <h4 className="z-lbl mb-1 px-2.5">
                 {title}
             </h4>
 
             {ordered.length === 0 && !coach ? (
-                <p className="px-1 text-xs italic text-gray-600">{emptyLabel}</p>
+                <p className="z-caption px-2.5">{emptyLabel}</p>
             ) : (
-                <ul className="flex flex-col gap-0.5">
+                <ul className="flex flex-col">
                     {ordered.map(player => {
                         const tally = tallies.get(nameKey(player.name));
                         const goals = tally?.goals ?? 0;
@@ -56,30 +57,17 @@ const RosterList: React.FC<Props> = ({
                                     onClick={() => onPlayerClick?.(player)}
                                     onDoubleClick={() => onPlayerDoubleClick?.(player)}
                                     title="Duplo clique para abrir as anotações"
-                                    className="flex cursor-pointer select-none items-center gap-2 rounded px-1 py-1 transition-colors hover:bg-white/5"
+                                    className="z-row hoverable cursor-pointer select-none"
                                 >
-                                    {/* Mesmas cores do marcador em campo: fundo do
-                                        time, numero e borda na cor do time. */}
-                                    <span
-                                        className="grid h-6 w-6 shrink-0 place-items-center rounded-[7px] text-[10px] font-bold"
-                                        style={{
-                                            backgroundColor: teamBgColor || '#090909',
-                                            color: teamColor,
-                                            border: `2px solid ${teamColor}`,
-                                        }}
-                                    >
-                                        {player.number}
-                                    </span>
-
-                                    <span className="min-w-0 flex-1 truncate text-xs text-gray-200">
-                                        {player.name}
-                                    </span>
+                                    {/* Mesmas cores do marcador em campo. */}
+                                    <PlayerBadge number={player.number} color={teamColor} bgColor={teamBgColor} />
+                                    <span className="nm">{player.name}</span>
 
                                     <span className="flex shrink-0 items-center gap-1">
                                         {goals > 0 && (
                                             <span
                                                 title={`${goals} gol${goals > 1 ? 's' : ''}`}
-                                                className="inline-flex items-center gap-0.5 text-[10px] text-gray-300"
+                                                className="z-caption inline-flex items-center gap-0.5"
                                             >
                                                 <span aria-hidden>⚽</span>
                                                 {goals > 1 && <span className="tabular-nums">{goals}</span>}
@@ -88,17 +76,13 @@ const RosterList: React.FC<Props> = ({
                                         {assists > 0 && (
                                             <span
                                                 title={`${assists} assistência${assists > 1 ? 's' : ''}`}
-                                                className="inline-flex items-center gap-0.5 text-[10px] text-gray-300"
+                                                className="z-caption inline-flex items-center gap-0.5"
                                             >
                                                 <Footprints size={12} />
                                                 {assists > 1 && <span className="tabular-nums">{assists}</span>}
                                             </span>
                                         )}
-                                        {hasNote && (
-                                            <span title="Tem anotação" className="text-accent-green">
-                                                <Info size={12} />
-                                            </span>
-                                        )}
+                                        {hasNote && <span role="img" title="Tem anotação" aria-label="Tem anotação" className="dot" />}
                                     </span>
                                 </div>
                             </li>
@@ -110,10 +94,11 @@ const RosterList: React.FC<Props> = ({
                                 type="button"
                                 onClick={coach.onClick}
                                 title="Anotações do técnico"
-                                className="flex w-full items-center gap-2 rounded px-1 py-1.5 text-left text-xs text-gray-200 transition-colors hover:bg-white/5"
+                                className="z-row"
                             >
-                                <span className="min-w-0 flex-1 truncate">T: {coach.name || 'Não informado'}</span>
-                                {coach.note?.trim() && <Info size={12} className="shrink-0 text-accent-green" aria-label="Tem anotação" />}
+                                <CoachBadge name={coach.name} />
+                                <span className="nm">{coach.name || 'Não informado'}</span>
+                                {coach.note?.trim() && <span role="img" aria-label="Tem anotação" className="dot" />}
                             </button>
                         </li>
                     )}

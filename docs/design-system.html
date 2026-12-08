@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zona 14 · Design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   1. TOKENS — a fonte única. Tudo abaixo usa só estas variáveis.
+   ===================================================================== */
+:root{
+  /* Forma */
+  --r-xs:6px; --r-sm:10px; --r-md:12px; --r-lg:16px; --r-xl:22px; --r-shape:30%; --r-full:999px;
+  /* Espaço (base 4) */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px; --s-8:32px; --s-12:48px;
+  /* Tipografia */
+  --font-ui:Manrope,system-ui,sans-serif; --font-field:Inter,system-ui,sans-serif;
+  --fs-label:11px; --fs-caption:12px; --fs-ui:13.5px; --fs-body:15px; --fs-title-s:18px; --fs-title:24px; --fs-display:34px;
+  /* Movimento */
+  --t-fast:120ms; --t-base:200ms; --t-slow:320ms; --ease:cubic-bezier(.2,.8,.2,1);
+  /* Camadas */
+  --z-sticky:10; --z-top:20; --z-rail:30; --z-pop:40; --z-modal:50; --z-toast:60; --z-tip:70;
+  /* Vidro */
+  --glass-blur:blur(26px) saturate(160%);
+  /* Acento (igual nos dois temas) */
+  --lime:#b8f03c; --on-lime:#0b1402;
+  /* Véu de janelas (igual nos dois temas) */
+  --scrim:rgba(6,14,10,.45);
+  /* Campo (igual nos dois temas, também no "Baixar imagem") */
+  --pitch:#1c3226; --pitch-line:#5f8b72; --pitch-tag:rgba(6,12,8,.6);
+  --draw-lime:#b8f03c; --draw-white:#f2f2f2; --draw-yellow:#ffd23f; --draw-red:#ff5a50; --draw-blue:#4aa8ff;
+}
+[data-theme="light"]{
+  --bg:#e6ede8;
+  --glass:rgba(255,255,255,.56); --glass-strong:rgba(255,255,255,.74); --pop:rgba(250,252,250,.94);
+  --fill:rgba(255,255,255,.52); --fill-subtle:rgba(255,255,255,.34); --fill-hover:rgba(255,255,255,.8);
+  --edge:rgba(255,255,255,.78); --sep:rgba(16,42,30,.09); --sep-strong:rgba(16,42,30,.16);
+  --text:#0f1d17; --text-2:#45574f; --text-3:#5f6f68;
+  --lime-fill:linear-gradient(180deg,#cff86e,#a8e524); --lime-soft:rgba(184,240,60,.32); --lime-text:#376600; --lime-ring:#8fcf1a;
+  --danger:#b02815; --danger-soft:rgba(196,50,31,.12); --warning:#8a5a00; --warning-soft:rgba(255,184,0,.2);
+  --sh-1:0 1px 0 rgba(255,255,255,.9) inset,0 4px 12px -8px rgba(0,0,0,.18);
+  --sh-2:0 1px 0 rgba(255,255,255,.95) inset,0 14px 34px -18px rgba(0,0,0,.16);
+  --sh-3:0 1px 0 rgba(255,255,255,.95) inset,0 24px 48px -20px rgba(0,0,0,.22);
+}
+[data-theme="dark"]{
+  --bg:#09110e;
+  --glass:rgba(30,46,39,.44); --glass-strong:rgba(44,62,54,.62); --pop:rgba(20,31,26,.94);
+  --fill:rgba(255,255,255,.05); --fill-subtle:rgba(255,255,255,.03); --fill-hover:rgba(255,255,255,.09);
+  --edge:rgba(255,255,255,.09); --sep:rgba(255,255,255,.07); --sep-strong:rgba(255,255,255,.14);
+  --text:#eef4f0; --text-2:#a3b5ad; --text-3:#7d8f87;
+  --lime-fill:linear-gradient(180deg,#cdf66a,#a7e322); --lime-soft:rgba(184,240,60,.15); --lime-text:#c8f56a; --lime-ring:#b8f03c;
+  --danger:#ff7a66; --danger-soft:rgba(255,122,102,.14); --warning:#ffc44d; --warning-soft:rgba(255,196,77,.14);
+  --sh-1:0 1px 0 rgba(255,255,255,.06) inset,0 6px 14px -8px rgba(0,0,0,.7);
+  --sh-2:0 1px 0 rgba(255,255,255,.07) inset,0 22px 44px -22px rgba(0,0,0,.85);
+  --sh-3:0 1px 0 rgba(255,255,255,.08) inset,0 30px 60px -24px rgba(0,0,0,.9);
+}
+
+/* =====================================================================
+   2. DOCUMENTO
+   ===================================================================== */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--text);font:500 var(--fs-ui)/1.5 var(--font-ui);-webkit-font-smoothing:antialiased;transition:background var(--t-base) var(--ease)}
+svg{display:block;flex:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.blobs{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.blobs i{position:absolute;border-radius:50%;filter:blur(110px)}
+[data-theme="light"] .blobs .a{width:640px;height:520px;left:-160px;top:-200px;background:#cdf57a;opacity:.8}
+[data-theme="light"] .blobs .b{width:820px;height:620px;right:-260px;bottom:-300px;background:#5fa57d;opacity:.5}
+[data-theme="light"] .blobs .c{width:560px;height:460px;left:40%;top:28%;background:#d9efe2;opacity:.9}
+[data-theme="dark"] .blobs .a{width:600px;height:500px;left:-180px;top:-220px;background:#b8f03c;opacity:.16}
+[data-theme="dark"] .blobs .b{width:900px;height:660px;right:-280px;bottom:-320px;background:#1e6a44;opacity:.7}
+[data-theme="dark"] .blobs .c{width:560px;height:460px;left:38%;top:26%;background:#123528;opacity:.8}
+
+.doc{display:grid;grid-template-columns:248px minmax(0,1fr);gap:28px;max-width:1360px;margin:0 auto;padding:20px 28px 96px}
+.toc{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto;padding:18px 12px;display:flex;flex-direction:column;gap:2px}
+.toc .brand{display:flex;align-items:center;gap:10px;padding:0 8px 14px;margin-bottom:6px;border-bottom:1px solid var(--sep)}
+.toc .brand b{font-size:15px;font-weight:800;letter-spacing:-.01em;display:block;line-height:1.2}
+.toc .brand small{color:var(--text-3);font-weight:600;font-size:var(--fs-caption)}
+.toc .grp{font-size:var(--fs-label);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3);padding:14px 10px 4px}
+.toc a{display:block;padding:6px 10px;border-radius:var(--r-sm);color:var(--text-2);text-decoration:none;font-weight:600;font-size:13px}
+.toc a:hover{background:var(--fill-hover);color:var(--text)}
+.toc a.on{background:var(--lime-soft);color:var(--lime-text)}
+.toc .theme{margin:14px 6px 0}
+
+main{min-width:0}
+.hero{padding:34px 36px 30px;margin-bottom:28px}
+.hero h1{font-size:44px;font-weight:800;letter-spacing:-.035em;line-height:1.05;margin:0 0 10px}
+.hero .meta{color:var(--text-3);font-weight:600;font-size:13px;margin:0 0 18px}
+.hero p.lead{font-size:var(--fs-body);line-height:1.6;color:var(--text-2);max-width:760px;margin:0}
+.principles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:26px}
+.principles div{padding:16px;border-radius:var(--r-lg);background:var(--fill);border:1px solid var(--edge)}
+.principles b{display:block;font-size:14px;font-weight:800;margin-bottom:4px}
+.principles span{color:var(--text-2);font-size:13px;line-height:1.5}
+
+.sec{margin:0 0 56px}
+.sec > h2{font-size:28px;font-weight:800;letter-spacing:-.025em;margin:0 0 6px;line-height:1.15}
+.sec > p.lead{color:var(--text-2);font-size:var(--fs-body);line-height:1.6;max-width:780px;margin:0 0 20px}
+.spec{padding:22px;margin-bottom:16px}
+.spec > h3{font-size:var(--fs-title-s);font-weight:800;letter-spacing:-.015em;margin:0 0 4px}
+.spec > p{color:var(--text-2);margin:0 0 16px;max-width:760px;line-height:1.55}
+.stage{border-radius:var(--r-lg);background:var(--fill-subtle);border:1px solid var(--edge);padding:22px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.stage.col{flex-direction:column;align-items:stretch}
+.stage.dark-only{background:#0d1712}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.cap{font-size:var(--fs-caption);color:var(--text-3);font-weight:600}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 24px;margin:16px 0 0;padding:0;list-style:none}
+.rules li{padding-left:14px;position:relative;color:var(--text-2);line-height:1.5}
+.rules li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:2px;background:var(--lime-ring)}
+.rules b{color:var(--text)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{text-align:left;font-size:var(--fs-label);letter-spacing:.07em;text-transform:uppercase;color:var(--text-3);font-weight:700;padding:8px 12px;border-bottom:1px solid var(--sep-strong)}
+table.t td{padding:10px 12px;border-bottom:1px solid var(--sep);vertical-align:top;color:var(--text-2);line-height:1.5}
+table.t td:first-child{color:var(--text);font-weight:700}
+table.t tr:last-child td{border-bottom:0}
+code,.mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12px}
+code{white-space:nowrap;background:var(--fill);border:1px solid var(--sep);border-radius:var(--r-xs);padding:1px 5px;color:var(--text)}
+pre.tokens{margin:0;padding:18px 20px;border-radius:var(--r-lg);background:#0d1712;color:#cfe3d6;overflow:auto;font-size:12px;line-height:1.6;max-height:520px}
+.lbl{font-size:var(--fs-label);font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3)}
+
+/* Amostras de cor */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sw{border-radius:var(--r-lg);overflow:hidden;background:var(--fill);border:1px solid var(--edge)}
+.sw i{display:block;height:64px;border-bottom:1px solid var(--sep)}
+.sw div{padding:9px 11px}
+.sw b{display:block;font-size:12.5px}
+.sw span{font-size:11.5px;color:var(--text-3);font-family:ui-monospace,Consolas,monospace}
+[data-theme="dark"] .chk{--ck:#1c2a24}
+.chk{--ck:#cfd6d2;background-color:var(--bg);background-image:linear-gradient(45deg,var(--ck) 25%,transparent 25%),linear-gradient(-45deg,var(--ck) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--ck) 75%),linear-gradient(-45deg,transparent 75%,var(--ck) 75%);background-size:12px 12px;background-position:0 0,0 6px,6px -6px,-6px 0}
+
+/* Escala tipográfica */
+.ts{display:grid;grid-template-columns:150px 1fr;gap:6px 20px;align-items:baseline}
+.ts .k{font-size:12px;color:var(--text-3);font-weight:600;line-height:1.35}
+.ts .k code{font-size:11px}
+
+/* =====================================================================
+   3. COMPONENTES (nomes propostos para o app: prefixo z-)
+   ===================================================================== */
+.z-glass{background:var(--glass);border:1px solid var(--edge);box-shadow:var(--sh-2);border-radius:var(--r-xl);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur)}
+.z-pop{background:var(--pop);border:1px solid var(--edge);box-shadow:var(--sh-3);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur)}
+
+/* Foco: um anel só, em todo elemento interativo */
+.z-focus,.is-focus{outline:2px solid var(--lime-ring);outline-offset:2px}
+
+/* Botão */
+.z-btn{--h:40px;height:var(--h);padding:0 16px;border-radius:var(--r-md);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:var(--fs-ui);white-space:nowrap;transition:background var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),opacity var(--t-fast)}
+.z-btn.sm{--h:32px;padding:0 12px;font-size:12.5px;border-radius:var(--r-sm);gap:6px}
+.z-btn.lg{--h:48px;padding:0 20px;font-size:var(--fs-body)}
+.z-btn.primary{background:var(--lime-fill);color:var(--on-lime);box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 8px 16px -10px rgba(0,0,0,.32)}
+.z-btn.primary.is-hover{filter:brightness(1.04);box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 10px 18px -10px rgba(0,0,0,.36)}
+.z-btn.secondary{background:var(--glass);border:1px solid var(--edge);box-shadow:var(--sh-1);color:var(--text);backdrop-filter:var(--glass-blur)}
+.z-btn.secondary.is-hover{background:var(--fill-hover)}
+.z-btn.ghost{color:var(--text-2)}
+.z-btn.ghost.is-hover{background:var(--fill-hover);color:var(--text)}
+.z-btn.danger{background:var(--danger);color:#fff}
+[data-theme="dark"] .z-btn.danger{color:#2a0904}
+.z-btn.danger-soft{background:var(--danger-soft);color:var(--danger)}
+.z-btn.is-press{transform:scale(.97)}
+.z-btn[disabled],.z-btn.is-disabled{opacity:.45;pointer-events:none;box-shadow:none}
+.z-btn .spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}
+.z-ibtn{width:40px;height:40px;border-radius:var(--r-md);display:inline-grid;place-items:center;color:var(--text-2);transition:background var(--t-fast)}
+.z-ibtn.sm{width:32px;height:32px;border-radius:var(--r-sm)}
+.z-ibtn.glass{background:var(--glass);border:1px solid var(--edge);box-shadow:var(--sh-1);backdrop-filter:var(--glass-blur)}
+.z-ibtn.is-hover{background:var(--fill-hover);color:var(--text)}
+.z-ibtn.on{background:var(--lime-fill);color:var(--on-lime)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Campo de texto e busca */
+.z-field{display:flex;flex-direction:column;gap:6px;min-width:240px}
+.z-field > span{font-size:12.5px;font-weight:700;color:var(--text-2)}
+.z-field > small{font-size:12px;color:var(--text-3);font-weight:500}
+.z-field.err > small{color:var(--danger);font-weight:600}
+.z-input{height:44px;padding:0 14px;border-radius:var(--r-md);background:var(--fill);border:1px solid var(--edge);box-shadow:inset 0 1px 2px rgba(0,0,0,.04);display:flex;align-items:center;gap:10px;color:var(--text);font-weight:600;transition:border-color var(--t-fast),box-shadow var(--t-fast)}
+[data-theme="dark"] .z-input{border-color:rgba(255,255,255,.08)}
+.z-input .ph{color:var(--text-3);font-weight:500;flex:1}
+.z-input.is-focus{border-color:var(--lime-ring);outline:2px solid var(--lime-ring);outline-offset:2px}
+.z-field.err .z-input{border-color:var(--danger);border-width:1.5px}
+.z-input.sm{height:36px;border-radius:var(--r-sm);padding:0 12px;font-size:13px}
+.z-input .kbd{margin-left:auto}
+.z-input.area{height:96px;align-items:flex-start;padding-top:12px}
+.z-search{background:var(--glass);box-shadow:var(--sh-1);backdrop-filter:var(--glass-blur)}
+
+/* Liga/desliga, caixa de marcar, opção */
+.z-switch{width:40px;height:24px;border-radius:var(--r-full);background:var(--sep-strong);position:relative;flex:none;transition:background var(--t-base)}
+.z-switch::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform var(--t-base) var(--ease)}
+.z-switch.on{background:var(--lime)}
+.z-switch.on::after{transform:translateX(16px)}
+.z-check{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--sep-strong);background:var(--fill);display:grid;place-items:center;flex:none;color:var(--on-lime)}
+.z-check.on{background:var(--lime);border-color:transparent}
+.z-radio{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--sep-strong);background:var(--fill);flex:none;position:relative}
+.z-radio.on{border-color:var(--lime-ring)}
+.z-radio.on::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--lime-ring)}
+.opt{display:flex;align-items:center;gap:10px;font-weight:600}
+
+/* Segmentado (o único controle de abas) */
+.z-seg{display:inline-flex;gap:2px;padding:4px;border-radius:14px;background:var(--fill);border:1px solid var(--edge)}
+.z-seg span{height:32px;padding:0 14px;border-radius:var(--r-sm);font-weight:700;font-size:13px;color:var(--text-2);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.z-seg span.on{background:var(--glass-strong);color:var(--text);box-shadow:var(--sh-1)}
+[data-theme="dark"] .z-seg span.on{background:rgba(255,255,255,.12)}
+.z-seg span small{font-size:11px;font-weight:700;color:var(--text-3)}
+.z-seg.stretch{display:flex}
+.z-seg.stretch span{flex:1;justify-content:center}
+
+/* Chip de filtro */
+.z-chip{height:34px;padding:0 13px;border-radius:var(--r-sm);display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:13px;color:var(--text-2);background:var(--fill);border:1px solid var(--edge);white-space:nowrap}
+.z-chip.on{background:var(--lime-fill);color:var(--on-lime);border-color:transparent;box-shadow:0 1px 0 rgba(255,255,255,.5) inset}
+.z-chip .live{width:7px;height:7px;border-radius:50%;background:var(--lime-ring)}
+.z-chip.on .live{background:var(--on-lime)}
+.z-chip .x{opacity:.6;margin-right:-3px}
+.z-chip .cr{margin-left:-5px}
+
+/* Abas de cena */
+.z-scenes{display:flex;align-items:center;gap:2px}
+.z-scenes span{height:36px;padding:0 14px;border-radius:var(--r-md);display:flex;align-items:center;font-weight:700;font-size:13.5px;color:var(--text-2)}
+.z-scenes span.on{background:var(--glass-strong);color:var(--text);box-shadow:var(--sh-1);border:1px solid var(--edge)}
+.z-scenes .add{width:36px;padding:0;justify-content:center;color:var(--text-3)}
+
+/* Selo */
+.z-badge{display:inline-flex;align-items:center;gap:5px;height:22px;font-size:11px;font-weight:800;padding:0 8px;border-radius:var(--r-xs);white-space:nowrap}
+.z-badge.live{background:var(--lime-soft);color:var(--lime-text)}
+.z-badge.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime-ring);animation:pulse 1.6s var(--ease) infinite}
+.z-badge.accent{background:var(--lime-soft);color:var(--lime-text)}
+.z-badge.neutral{background:var(--fill);color:var(--text-2);border:1px solid var(--sep)}
+.z-badge.danger{background:var(--danger-soft);color:var(--danger)}
+.z-badge.warning{background:var(--warning-soft);color:var(--warning)}
+.z-badge.onmedia{background:rgba(10,14,12,.62);color:#fff;backdrop-filter:blur(8px)}
+@keyframes pulse{50%{opacity:.35}}
+
+/* Forma-mãe: escudo, avatar, logo, número, peça — todos com raio de 30% */
+.cr{display:inline-grid;place-items:center;border-radius:var(--r-shape);font-weight:800;letter-spacing:-.02em;flex:none;color:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1),inset 0 0 0 1.5px rgba(255,255,255,.14)}
+.cr.fallback{background:var(--fill);color:var(--text-2);box-shadow:inset 0 0 0 1px var(--sep-strong)}
+.z-avatar{display:inline-grid;place-items:center;border-radius:var(--r-shape);background:linear-gradient(135deg,#8a6f52,#5e4631);color:#fff;font-weight:800;flex:none}
+.z-logo{width:42px;height:42px;border-radius:var(--r-shape);display:grid;place-items:center;font-weight:800;font-size:13.5px;letter-spacing:-.03em;background:var(--lime-fill);color:var(--on-lime);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 8px 16px -10px rgba(0,0,0,.36)}
+.z-num{width:22px;height:22px;border-radius:var(--r-shape);display:inline-grid;place-items:center;font:800 11px/1 var(--font-field);font-variant-numeric:tabular-nums;border:1.5px solid;flex:none}
+.z-num.bench{background:transparent!important;border-style:dashed;color:var(--text-2)!important;border-color:var(--text-3)!important}
+.z-kbd{font:700 11px/1 var(--font-ui);color:var(--text-3);background:var(--fill-subtle);border:1px solid var(--sep-strong);border-radius:var(--r-xs);padding:3px 6px}
+
+/* Listas */
+.z-row{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:var(--r-sm);font-weight:600;color:var(--text)}
+.z-row.is-hover{background:var(--fill-hover)}
+.z-row.on{background:var(--lime-soft)}
+.z-row .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.z-row .dot{width:6px;height:6px;border-radius:50%;background:var(--lime-ring)}
+.z-row .tail{color:var(--text-3);font-size:12px}
+
+/* Cartão de partida */
+.z-match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:16px 12px;border-radius:var(--r-lg);background:var(--fill);border:1px solid var(--edge);position:relative;min-height:108px;width:368px;transition:background var(--t-fast)}
+[data-theme="dark"] .z-match{border-color:rgba(255,255,255,.05)}
+.z-match .tm{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;min-width:0}
+.z-match .tm span{font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.z-match .sc{display:flex;flex-direction:column;align-items:center;gap:7px}
+.z-match .sc b{font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.z-match .sc b i{font-style:normal;color:var(--text-3);font-weight:600;margin:0 5px}
+.z-match .sc b.time{font-size:22px}
+.z-match.is-hover{background:var(--glass-strong);outline:2px solid var(--lime-ring);outline-offset:-2px}
+.z-league{display:flex;align-items:center;gap:12px}
+.z-league b{font-size:15.5px;font-weight:800;letter-spacing:-.01em}
+.z-league span{color:var(--text-3);font-weight:600;font-size:13px}
+.z-league .chev{margin-left:auto;color:var(--text-3)}
+
+/* Cartão da Biblioteca (uma anatomia para partida, mídia e anotação) */
+.z-card{width:280px;border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column;position:relative;background:var(--fill);border:1px solid var(--edge);padding:6px}
+[data-theme="dark"] .z-card{border-color:rgba(255,255,255,.05)}
+.z-card .cv{border-radius:var(--r-sm);overflow:hidden;aspect-ratio:105/62;position:relative;background:var(--pitch)}
+.z-card .cv > svg{width:100%;height:100%}
+.z-card .bd{padding:10px 8px 6px}
+.z-card .tt{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
+.z-card .mt{font-size:12.5px;color:var(--text-3);font-weight:600;margin-top:3px}
+.z-card .kind{position:absolute;left:10px;top:10px;z-index:2}
+.z-card .more{position:absolute;right:10px;top:10px;z-index:2;width:28px;height:28px;border-radius:var(--r-sm);background:rgba(10,14,12,.5);color:#fff;display:grid;place-items:center}
+.z-card.on{outline:2px solid var(--lime-ring);outline-offset:-2px}
+.z-card .nt{border-radius:var(--r-sm);background:var(--fill-subtle);padding:12px 14px;font-size:13px;line-height:1.55;color:var(--text-2);aspect-ratio:105/62;overflow:hidden}
+.z-card .vid{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#2b4a3a,#0f2219)}
+.z-card .vid .pl{width:48px;height:48px;border-radius:var(--r-shape);background:rgba(255,255,255,.92);display:grid;place-items:center;color:#111}
+.z-card .vid .du{position:absolute;right:10px;bottom:10px;font-size:11px;font-weight:800;color:#fff;background:rgba(0,0,0,.6);border-radius:var(--r-xs);padding:2px 6px}
+
+/* Menu (um só: suspenso, contexto e "⋯") */
+.z-menu{width:248px;padding:6px;border-radius:var(--r-lg)}
+.z-menu .it{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:var(--r-sm);font-weight:600;color:var(--text)}
+.z-menu .it svg{color:var(--text-2)}
+.z-menu .it.is-hover{background:var(--fill-hover)}
+.z-menu .it.danger,.z-menu .it.danger svg{color:var(--danger)}
+.z-menu .it .z-kbd{margin-left:auto}
+.z-menu .it .sub{margin-left:auto;color:var(--text-3)}
+.z-menu hr{border:0;border-top:1px solid var(--sep);margin:6px 4px}
+.z-menu .hd{padding:8px 10px 6px;display:flex;align-items:center;gap:10px;font-weight:800}
+.z-menu .hd small{display:block;color:var(--text-3);font-weight:600;font-size:12px}
+
+/* Dica e balão */
+.z-tip{background:#0f1d17;color:#eef4f0;font-weight:700;font-size:12px;padding:6px 10px;border-radius:var(--r-sm);display:inline-flex;gap:8px;align-items:center;position:relative}
+.z-tip .z-kbd{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#a3b5ad}
+.z-tip::after{content:"";position:absolute;left:50%;bottom:-4px;width:8px;height:8px;background:#0f1d17;transform:translateX(-50%) rotate(45deg)}
+.z-tour{width:300px;padding:18px;border-radius:var(--r-lg);position:relative}
+.z-tour b{font-size:15px;font-weight:800;display:block;margin-bottom:4px}
+.z-tour p{margin:0 0 14px;color:var(--text-2);line-height:1.5}
+.z-tour .ft{display:flex;align-items:center;gap:8px}
+.z-tour .ft .cap{flex:1}
+
+/* Janelas */
+.scrim{position:relative;border-radius:var(--r-lg);padding:28px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#9cb8a8,#5f7e6d)}
+[data-theme="dark"] .scrim{background:linear-gradient(135deg,#1d2f27,#0a1510)}
+.scrim::before{content:"";position:absolute;inset:0;background:var(--scrim);backdrop-filter:blur(2px)}
+.z-modal{position:relative;border-radius:var(--r-xl);overflow:hidden;width:100%}
+.z-modal.sm{max-width:420px}
+.z-modal.md{max-width:640px}
+.z-modal .mh{display:flex;align-items:center;gap:14px;padding:20px 20px 16px;position:relative}
+.z-modal .mh h4{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.z-modal .mh small{display:block;color:var(--text-3);font-weight:600;font-size:13px}
+.z-modal .mh .close{margin-left:auto;align-self:flex-start}
+.z-modal .mb{padding:4px 20px 20px;color:var(--text-2);line-height:1.6}
+.z-modal .mf{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px 18px;border-top:1px solid var(--sep)}
+.z-modal.team .mh{background:linear-gradient(180deg,rgba(10,107,59,.34),rgba(10,107,59,0))}
+.z-modal .note{background:var(--fill-subtle);border:1px solid var(--sep);border-radius:var(--r-md);padding:16px 18px;color:var(--text);min-height:140px}
+.z-modal .note h5{margin:0 0 6px;font-size:16px;font-weight:800}
+.z-modal .note ul{margin:6px 0 0;padding-left:18px;color:var(--text-2)}
+.z-modal .note .ment{background:var(--lime-soft);color:var(--lime-text);border-radius:var(--r-xs);padding:0 4px;font-weight:700}
+.z-sheet{width:320px;border-radius:var(--r-xl) var(--r-xl) 0 0;overflow:hidden;align-self:end;position:relative}
+.z-sheet .handle{width:40px;height:5px;border-radius:var(--r-full);background:var(--sep-strong);margin:10px auto 6px}
+.phone{width:360px;height:520px;border-radius:34px;padding:10px;background:#0b120f;box-shadow:var(--sh-3)}
+.phone .scr{height:100%;border-radius:26px;overflow:hidden;position:relative;background:var(--bg);display:flex;flex-direction:column;justify-content:flex-end}
+.phone .scr::before{content:"";position:absolute;inset:0;background:var(--scrim)}
+
+/* Avisos */
+.z-toast{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 14px;border-radius:var(--r-md);min-width:340px;font-weight:600}
+.z-toast .ic{width:26px;height:26px;border-radius:var(--r-shape);display:grid;place-items:center;flex:none}
+.z-toast .ic.ok{background:var(--lime-soft);color:var(--lime-text)}
+.z-toast .ic.err{background:var(--danger-soft);color:var(--danger)}
+.z-toast .msg{flex:1}
+.z-alert{display:flex;gap:12px;padding:14px 16px;border-radius:var(--r-md);border:1px solid;align-items:flex-start;max-width:560px;width:100%}
+.z-alert b{display:block;font-weight:800;margin-bottom:2px}
+.z-alert span{color:var(--text-2);line-height:1.5}
+.z-alert.info{background:var(--fill);border-color:var(--edge)}
+.z-alert.warning{background:var(--warning-soft);border-color:transparent}
+.z-alert.warning > svg{color:var(--warning)}
+.z-alert.danger{background:var(--danger-soft);border-color:transparent}
+.z-alert.danger > svg{color:var(--danger)}
+.z-alert .act{margin-top:10px}
+.z-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:36px 24px;border-radius:var(--r-lg);border:1.5px dashed var(--sep-strong);max-width:420px;width:100%}
+.z-empty .ic{width:52px;height:52px;border-radius:var(--r-shape);display:grid;place-items:center;background:var(--glass-strong);color:var(--text-2);box-shadow:var(--sh-1);margin-bottom:6px}
+.z-empty b{font-size:var(--fs-title-s);font-weight:800;letter-spacing:-.01em}
+.z-empty p{margin:0 0 10px;color:var(--text-2);max-width:300px;line-height:1.5}
+.z-skel{border-radius:var(--r-sm);background:linear-gradient(90deg,var(--sep) 0%,var(--sep-strong) 50%,var(--sep) 100%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.z-spin{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--sep-strong);border-top-color:var(--lime-ring);animation:spin .8s linear infinite}
+
+/* Casca */
+.shell{display:grid;grid-template-columns:68px 1fr;gap:14px;height:400px;border-radius:var(--r-lg);padding:12px;overflow:hidden;position:relative;background:var(--fill-subtle);border:1px solid var(--edge)}
+.rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;border-radius:24px}
+.rail .ri{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:var(--text-3)}
+.rail .ri.on{background:var(--lime-soft);color:var(--lime-text)}
+.rail .sp{flex:1}
+.topbar{display:grid;grid-template-columns:1fr minmax(0,420px) 1fr;gap:14px;align-items:center;margin-bottom:14px}
+.topbar .r{justify-self:end;display:flex;gap:8px}
+
+/* Editor */
+.z-tools{display:inline-flex;align-items:center;gap:2px;padding:6px;border-radius:var(--r-lg)}
+.z-tools b{width:36px;height:36px;border-radius:var(--r-sm);display:grid;place-items:center;color:var(--text-2);font-weight:400}
+.z-tools b.on{background:var(--lime-fill);color:var(--on-lime);box-shadow:0 1px 0 rgba(255,255,255,.5) inset}
+.z-tools .sep{width:1px;height:22px;background:var(--sep);margin:0 4px}
+.z-colors{display:inline-flex;align-items:center;gap:8px;padding:6px 10px 6px 12px;border-radius:var(--r-md);font-weight:700;font-size:12.5px;color:var(--text-2)}
+.z-colors i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.z-colors i.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--text)}
+.z-palette{display:inline-flex;align-items:center;gap:2px;padding:6px;border-radius:20px}
+.z-palette b{width:40px;height:40px;border-radius:var(--r-md);display:grid;place-items:center;color:var(--text-2);position:relative;font-weight:400}
+.z-palette b.on{background:var(--glass-strong);color:var(--text);box-shadow:var(--sh-1)}
+.z-palette b.on::after{content:"";position:absolute;bottom:4px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--lime)}
+.z-palette .sep{width:1px;height:24px;background:var(--sep);margin:0 4px}
+.z-palette .cl{display:flex;gap:8px;padding:0 6px}
+.z-palette .cl i{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.z-palette .cl i.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--text)}
+.z-pbar{display:inline-flex;align-items:center;gap:2px;padding:6px;border-radius:var(--r-lg);background:rgba(14,22,18,.86);border:1px solid rgba(255,255,255,.12);color:#e9f1ec;backdrop-filter:blur(14px);box-shadow:0 18px 30px -14px rgba(0,0,0,.8)}
+.z-pbar span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;border-radius:var(--r-sm);font-size:11px;font-weight:700}
+
+/* Campo: gramado do Estádio, cantos arredondados do Vidro; peças, etiquetas e barra de vidro */
+.fld{position:relative;width:100%;aspect-ratio:105/68;border-radius:30px;filter:drop-shadow(0 30px 36px rgba(10,30,20,.32));container-type:inline-size}
+[data-theme="dark"] .fld{filter:drop-shadow(0 30px 36px rgba(0,0,0,.6))}
+.fld > svg.pitch{position:absolute;inset:0;width:100%;height:100%}
+.pc{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:3}
+.pc .sq{position:relative;width:36px;height:36px;border-radius:var(--r-shape);display:grid;place-items:center;font:800 14.5px/1 var(--font-field);letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--num);background:var(--bg2);border:2px solid var(--bd);
+  background-image:radial-gradient(120% 90% at 30% 0%,rgba(255,255,255,.42) 0%,rgba(255,255,255,0) 46%),linear-gradient(180deg,rgba(255,255,255,0) 55%,rgba(0,0,0,.25) 100%);
+  filter:drop-shadow(0 8px 6px rgba(0,0,0,.45))}
+.pc .sq::before{content:"";position:absolute;inset:2px;border-radius:24%;border:1px solid rgba(255,255,255,.28)}
+.pc .nm{font:700 10px/1 var(--font-field);letter-spacing:0;color:#fff;white-space:nowrap;text-transform:uppercase;padding:4px 8px;border-radius:var(--r-full);background:var(--pitch-tag);border:1px solid rgba(255,255,255,.14)}
+.pc.sel .sq{outline:2.5px solid var(--lime);outline-offset:4px}
+.pc.sel .nm{background:var(--lime);color:var(--on-lime);border-color:transparent}
+.float{position:absolute;z-index:10;transform:translate(-50%,0);display:flex;align-items:center;gap:2px;padding:4px;border-radius:14px;background:rgba(14,22,18,.82);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 30px -14px rgba(0,0,0,.8);backdrop-filter:blur(14px);color:#e9f1ec;font-size:12px;font-weight:700;white-space:nowrap}
+.float span{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--r-sm)}
+.float span:first-child{background:rgba(255,255,255,.08)}
+.float i{width:1px;height:18px;background:rgba(255,255,255,.14);margin:0 2px}
+.float::after{content:"";position:absolute;left:var(--tip,50%);top:-6px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:rgba(14,22,18,.82);border-left:1px solid rgba(255,255,255,.12);border-top:1px solid rgba(255,255,255,.12)}
+.ball{position:absolute;transform:translate(-50%,-50%);z-index:4;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.anat{position:relative;display:grid;place-items:center;width:100%;height:240px;border-radius:var(--r-lg);background:var(--pitch);overflow:hidden}
+.anat .pc{transform:translate(-50%,-50%) scale(2)}
+.anat .call{position:absolute;font-size:11.5px;font-weight:700;color:#cfe3d6;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.anat .call::before{content:"";width:18px;height:1px;background:#cfe3d6;opacity:.6}
+.anat .call.l{flex-direction:row-reverse}
+.drawkit{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.drawkit div{border-radius:var(--r-md);background:var(--pitch);overflow:hidden}
+.drawkit svg{width:100%;height:96px}
+.drawkit span{display:block;padding:8px 12px;font-size:12px;font-weight:700;color:#cfe3d6;background:rgba(0,0,0,.18)}
+
+/* Antes e depois */
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:0;border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--sep)}
+.diff > div{padding:14px 16px}
+.diff > div:first-child{background:var(--danger-soft)}
+.diff > div:last-child{background:var(--lime-soft)}
+
+@media (max-width:1100px){.doc{grid-template-columns:1fr}.toc{position:relative;top:0;max-height:none;flex-direction:row;flex-wrap:wrap}.toc .grp{width:100%}.principles,.grid3{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="blobs"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+<div class="doc">
+
+<nav class="toc z-glass" aria-label="Sumário">
+  <div class="brand"><span class="z-logo">Z14</span><span><b>Design system</b><small>v1.0 · Vidro · 12/2026</small></span></div>
+  <div class="grp">Fundamentos</div>
+  <a href="#cor">Cor</a><a href="#tipo">Tipografia</a><a href="#forma">Forma, espaço e sombra</a><a href="#movimento">Movimento e camadas</a><a href="#icones">Ícones e toque</a>
+  <div class="grp">Componentes</div>
+  <a href="#botoes">Botões</a><a href="#campos">Campos</a><a href="#selecao">Seleção</a><a href="#identidade">Escudos e peças</a><a href="#cartoes">Cartões e listas</a><a href="#menus">Menus e dicas</a><a href="#janelas">Janelas e folhas</a><a href="#feedback">Avisos e estados</a>
+  <div class="grp">Campo e telas</div>
+  <a href="#campo">Campo</a><a href="#editor">Editor</a><a href="#casca">Casca e breakpoints</a><a href="#texto">Texto da interface</a>
+  <div class="grp">Referência</div>
+  <a href="#enxuto">O que foi enxugado</a><a href="#tokens">Tokens (CSS)</a>
+  <div class="theme"><div class="z-seg stretch" role="group" aria-label="Tema"><span data-set="light" role="button" tabindex="0">Claro</span><span data-set="dark" role="button" tabindex="0">Escuro</span></div></div>
+</nav>
+
+<main>
+<header class="hero z-glass">
+  <h1>Zona 14 · Design system</h1>
+  <p class="meta">Versão 1.0 · estilo Vidro, gramado do Estádio · claro e escuro com o mesmo peso</p>
+  <p class="lead">A base visual do app a partir de agora. Este documento substitui o anterior: cada componente tem uma versão só, todo valor vem de um token e o que existia em duplicata foi cortado. O que mudou está em <a href="#enxuto" style="color:var(--lime-text);font-weight:700">O que foi enxugado</a>.</p>
+  <div class="principles">
+    <div><b>Vidro sobre luz</b><span>Painéis translúcidos sobre um fundo com manchas de luz verde. Menus e janelas ficam quase opacos para a leitura.</span></div>
+    <div><b>Uma forma-mãe</b><span>O quadrado de cantos a 30% da peça do jogador. Escudo, avatar, logo e número repetem essa forma.</span></div>
+    <div><b>Lima é ação</b><span>O lima marca o que se clica e o que está ativo. Nunca aparece como enfeite.</span></div>
+    <div><b>O campo é fixo</b><span>Gramado, peças e desenhos são iguais nos dois temas e saem idênticos no "Baixar imagem".</span></div>
+  </div>
+</header>
+
+<!-- ============================== COR ============================== -->
+<section class="sec" id="cor">
+  <h2>Cor</h2>
+  <p class="lead">Quatro famílias: superfícies, texto, acento e estados. Os valores mudam por tema, mas os nomes não; o campo tem cores próprias que não mudam.</p>
+
+  <div class="spec z-glass">
+    <h3>Superfícies</h3>
+    <p>Do fundo para cima. Um painel de vidro só funciona sobre o fundo com manchas: nunca ponha vidro sobre vidro, use <code>--fill</code> dentro do painel.</p>
+    <div class="swatches" data-swatches="bg glass glass-strong pop fill fill-subtle fill-hover edge sep sep-strong"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Texto</h3>
+      <p>Três níveis. <code>--text-3</code> é o mínimo legível (4,5:1 sobre o fundo) e serve para metadados e rótulos, não para frases longas.</p>
+      <div class="stage col" style="gap:6px">
+        <div style="font-size:20px;font-weight:800;color:var(--text)">Palmeiras × Flamengo <span class="cap mono" style="margin-left:8px">--text</span></div>
+        <div style="font-size:15px;font-weight:600;color:var(--text-2)">Saída de bola com três zagueiros <span class="cap mono" style="margin-left:8px">--text-2</span></div>
+        <div style="font-size:13px;font-weight:600;color:var(--text-3)">Brasileirão · Rodada 36 · 6 dez <span class="cap mono" style="margin-left:8px">--text-3</span></div>
+      </div>
+    </div>
+    <div class="spec z-glass">
+      <h3>Acento e estados</h3>
+      <p>O lima tem quatro usos. Perigo e aviso são os únicos outros estados; "ao vivo" usa o lima, não o vermelho.</p>
+      <div class="swatches" style="grid-template-columns:repeat(3,1fr)" data-swatches="lime lime-fill lime-soft lime-text on-lime danger danger-soft warning warning-soft"></div>
+    </div>
+  </div>
+
+  <div class="spec z-glass">
+    <h3>Campo e desenhos</h3>
+    <p>Iguais nos dois temas. As cinco cores de desenho são as únicas oferecidas nas ferramentas; a cor de cada time vem do editor de cores do time, não daqui.</p>
+    <div class="swatches" data-swatches="pitch pitch-line pitch-tag draw-lime draw-white draw-yellow draw-red draw-blue"></div>
+  </div>
+</section>
+
+<!-- ============================== TIPOGRAFIA ============================== -->
+<section class="sec" id="tipo">
+  <h2>Tipografia</h2>
+  <p class="lead">Duas famílias com funções separadas. <b>Manrope</b> em toda a interface. <b>Inter</b> só no campo (número e nome da peça), porque tem algarismos de largura fixa e sai certa no html2canvas. New Amsterdam sai do app.</p>
+  <div class="spec z-glass">
+    <h3>Escala</h3>
+    <p>Sete tamanhos, sem valores soltos. A interface usa 13,5 px como corpo; 15 px é para texto corrido (anotações, descrições).</p>
+    <div class="ts">
+      <div class="k">Display · 34 / 800<br><code>--fs-display</code></div><div style="font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1">Jogos de hoje</div>
+      <div class="k">Título · 24 / 800<br><code>--fs-title</code></div><div style="font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.2">Palmeiras × Flamengo</div>
+      <div class="k">Título pequeno · 18 / 800<br><code>--fs-title-s</code></div><div style="font-size:18px;font-weight:800;letter-spacing:-.015em">Jogadores com anotação</div>
+      <div class="k">Corpo · 15 / 500<br><code>--fs-body</code></div><div style="font-size:15px;line-height:1.6;color:var(--text-2)">Veiga recua entre os zagueiros e libera Murilo para conduzir pelo meio.</div>
+      <div class="k">Interface · 13,5 / 600<br><code>--fs-ui</code></div><div style="font-size:13.5px;font-weight:600">Buscar um time · Criar análise livre · Recolher tudo</div>
+      <div class="k">Legenda · 12 / 600<br><code>--fs-caption</code></div><div style="font-size:12px;font-weight:600;color:var(--text-3)">Atualizado há 2 min · 3 cenas</div>
+      <div class="k">Rótulo · 11 / 700, caixa alta<br><code>--fs-label</code></div><div class="lbl">Em campo · Técnico · Banco</div>
+      <div class="k">Campo · Inter 800 / 700</div><div><span style="display:inline-flex;gap:14px;align-items:center;background:var(--pitch);padding:10px 14px;border-radius:var(--r-md)"><span style="font:800 15px Inter;color:#fff;font-variant-numeric:tabular-nums">10 21 7</span><span style="font:700 10px Inter;color:#fff;background:var(--pitch-tag);border:1px solid rgba(255,255,255,.14);padding:4px 8px;border-radius:999px">R. VEIGA</span></span></div>
+    </div>
+    <ul class="rules">
+      <li><b>Pesos:</b> 500 texto, 600 interface, 700 botões e nomes, 800 títulos e números. Nada abaixo de 500.</li>
+      <li><b>Espaçamento:</b> −0,03 em no display, −0,02 em em títulos, 0 no resto. Caixa alta só nos rótulos (+0,07 em).</li>
+      <li><b>Números:</b> placar, hora e camisa sempre com algarismos tabulares.</li>
+      <li><b>No campo:</b> sem letter-spacing e sem cortar nomes. Todos saem do mesmo tamanho.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================== FORMA ============================== -->
+<section class="sec" id="forma">
+  <h2>Forma, espaço e sombra</h2>
+  <p class="lead">Seis raios e oito espaços. Quanto maior a peça, maior o raio. A forma-mãe de 30% é proporcional e vale para tudo que representa um time ou uma pessoa.</p>
+  <div class="spec z-glass">
+    <h3>Raios</h3>
+    <div class="stage" style="gap:18px;align-items:flex-end" id="radii"></div>
+    <ul class="rules">
+      <li><b>6</b> selos, teclas, tarja do nome</li>
+      <li><b>10</b> chips, botão pequeno, item de menu, linhas</li>
+      <li><b>12</b> botões, campos, busca, avisos</li>
+      <li><b>16</b> cartões, menus, folhas internas</li>
+      <li><b>22</b> painéis de vidro e janelas</li>
+      <li><b>30%</b> peça, escudo, avatar, logo, número</li>
+    </ul>
+  </div>
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Espaço</h3>
+      <p>Base de 4 px. Dentro de um componente: 4 a 12. Entre componentes: 16 a 24. Entre seções: 32 a 48.</p>
+      <div class="stage col" style="gap:8px" id="spaces"></div>
+    </div>
+    <div class="spec z-glass">
+      <h3>Elevação</h3>
+      <p>Três níveis. Toda sombra é neutra e tem um fio de luz em cima (o "vidro"). Sombra colorida não existe.</p>
+      <div class="stage" style="gap:22px;justify-content:center;padding:30px">
+        <div style="width:132px;padding:14px 12px;text-align:center;border-radius:var(--r-lg);background:var(--glass-strong);box-shadow:var(--sh-1);display:grid;place-items:center;font-weight:700">--sh-1<br><span class="cap">botões, campos</span></div>
+        <div style="width:132px;padding:14px 12px;text-align:center;border-radius:var(--r-lg);background:var(--glass-strong);box-shadow:var(--sh-2);display:grid;place-items:center;font-weight:700">--sh-2<br><span class="cap">painéis</span></div>
+        <div style="width:132px;padding:14px 12px;text-align:center;border-radius:var(--r-lg);background:var(--glass-strong);box-shadow:var(--sh-3);display:grid;place-items:center;font-weight:700">--sh-3<br><span class="cap">menus, janelas</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== MOVIMENTO ============================== -->
+<section class="sec" id="movimento">
+  <h2>Movimento e camadas</h2>
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Movimento</h3>
+      <p>Três durações e uma curva. Entradas sobem 8 px e vão de 98% a 100%; saídas são só fade e mais curtas.</p>
+      <table class="t">
+        <tr><th>Token</th><th>Valor</th><th>Uso</th></tr>
+        <tr><td><code>--t-fast</code></td><td>120 ms</td><td>hover, pressionar, saída de menus e janelas</td></tr>
+        <tr><td><code>--t-base</code></td><td>200 ms</td><td>entrada de menus e janelas, troca de aba, liga/desliga</td></tr>
+        <tr><td><code>--t-slow</code></td><td>320 ms</td><td>folha do celular, gaveta, aba ativa deslizando</td></tr>
+        <tr><td><code>--ease</code></td><td>cubic-bezier(.2,.8,.2,1)</td><td>todas</td></tr>
+      </table>
+      <ul class="rules"><li><b>Movimento reduzido:</b> só fade, sem deslocamento.</li><li><b>Carregando:</b> um brilho só (skeleton) e um giro só (lima).</li></ul>
+    </div>
+    <div class="spec z-glass">
+      <h3>Camadas</h3>
+      <p>Sete degraus. Nada fora desta escala; o <code>9999</code> do modal antigo sai.</p>
+      <table class="t">
+        <tr><th>Token</th><th>Valor</th><th>Quem</th></tr>
+        <tr><td><code>--z-sticky</code></td><td>10</td><td>cabeçalhos grudados de lista</td></tr>
+        <tr><td><code>--z-top</code></td><td>20</td><td>barra do topo</td></tr>
+        <tr><td><code>--z-rail</code></td><td>30</td><td>coluna de ícones, gaveta do celular</td></tr>
+        <tr><td><code>--z-pop</code></td><td>40</td><td>menus, balões, seletor de cor</td></tr>
+        <tr><td><code>--z-modal</code></td><td>50</td><td>janelas e folhas (e o véu)</td></tr>
+        <tr><td><code>--z-toast</code></td><td>60</td><td>avisos</td></tr>
+        <tr><td><code>--z-tip</code></td><td>70</td><td>dicas, tutorial</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== ÍCONES ============================== -->
+<section class="sec" id="icones">
+  <h2>Ícones e toque</h2>
+  <div class="spec z-glass">
+    <h3>Ícones</h3>
+    <p>Traço de 2 px, pontas arredondadas, grade de 24 (o estilo do Lucide, que o app já usa). Três tamanhos: <b>16</b> dentro de botões e menus, <b>18</b> em barras de ferramentas, <b>20</b> na coluna de navegação. Um ícone por ideia: "Filtros" e "Visualização" deixam de dividir o mesmo desenho.</p>
+    <div class="stage" id="iconset" style="gap:6px"></div>
+  </div>
+  <div class="spec z-glass">
+    <h3>Área de toque</h3>
+    <p>A regra global que forçava 44 px em todo botão abaixo de 1024 px sai. Cada controle mantém o tamanho do desenho e ganha uma área invisível de 44 px quando precisa (<code>::after</code> com margem negativa). Assim chips, abas e o calendário não deformam no tablet.</p>
+    <div class="stage" style="gap:30px">
+      <div style="position:relative;display:inline-grid;place-items:center"><span class="z-ibtn sm glass" data-i="x"></span><span style="position:absolute;width:44px;height:44px;border:1.5px dashed var(--lime-ring);border-radius:var(--r-md)"></span></div>
+      <span class="cap">32 px visíveis, 44 px de toque</span>
+      <div style="position:relative;display:inline-grid;place-items:center"><span class="z-chip">Próximos</span><span style="position:absolute;inset:-5px 0;border:1.5px dashed var(--lime-ring);border-radius:var(--r-md)"></span></div>
+      <span class="cap">chip de 34 px, toque de 44 px</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== BOTÕES ============================== -->
+<section class="sec" id="botoes">
+  <h2>Botões</h2>
+  <p class="lead">Quatro variantes e três tamanhos substituem os sete primários e os cinco botões de ícone que existiam. Um primário por área.</p>
+  <div class="spec z-glass">
+    <h3>Variantes</h3>
+    <div class="stage">
+      <span class="z-btn primary" data-il="plus">Análise livre</span>
+      <span class="z-btn secondary" data-il="share">Compartilhar</span>
+      <span class="z-btn ghost">Cancelar</span>
+      <span class="z-btn danger">Excluir</span>
+      <span class="z-btn danger-soft" data-il="trash">Excluir cena</span>
+    </div>
+    <ul class="rules">
+      <li><b>Primário</b> (lima): a ação principal da tela. Salvar, Criar, Abrir análise.</li>
+      <li><b>Secundário</b> (vidro): ações de apoio ao lado do primário.</li>
+      <li><b>Fantasma</b>: Cancelar, Pular, links de ação dentro de painéis.</li>
+      <li><b>Perigo</b>: só na confirmação. Antes dela, use o perigo suave ou um item vermelho no menu.</li>
+    </ul>
+  </div>
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Tamanhos</h3>
+      <div class="stage">
+        <span class="z-btn primary sm">Pequeno · 32</span>
+        <span class="z-btn primary">Médio · 40</span>
+        <span class="z-btn primary lg">Grande · 48</span>
+      </div>
+      <ul class="rules"><li><b>32</b> barras densas, linhas de lista</li><li><b>40</b> padrão</li><li><b>48</b> rodapé de folha no celular e Login</li></ul>
+    </div>
+    <div class="spec z-glass">
+      <h3>Estados</h3>
+      <div class="stage">
+        <span class="z-btn primary">Normal</span>
+        <span class="z-btn primary is-hover">Passar</span>
+        <span class="z-btn primary is-press">Pressionar</span>
+        <span class="z-btn primary is-focus">Foco</span>
+        <span class="z-btn primary is-disabled">Desativado</span>
+        <span class="z-btn primary"><span class="spin"></span>Salvando…</span>
+      </div>
+      <ul class="rules"><li><b>Desativado</b> é sempre 45% de opacidade.</li><li><b>Foco</b> é sempre o anel lima de 2 px, afastado 2 px.</li></ul>
+    </div>
+  </div>
+  <div class="spec z-glass">
+    <h3>Botão de ícone</h3>
+    <p>Mesmos tamanhos e raios do botão. Sempre com <code>aria-label</code> e dica com o atalho, quando houver.</p>
+    <div class="stage">
+      <span class="z-ibtn" data-i="back"></span><span class="z-ibtn is-hover" data-i="dots"></span><span class="z-ibtn glass" data-i="dl"></span><span class="z-ibtn on" data-i="arrow"></span><span class="z-ibtn sm" data-i="x"></span><span class="z-ibtn sm glass" data-i="eye"></span>
+      <span class="cap" style="margin-left:8px">fantasma · passar · vidro · ativo · pequeno · pequeno vidro</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== CAMPOS ============================== -->
+<section class="sec" id="campos">
+  <h2>Campos</h2>
+  <p class="lead">Um campo de texto e uma busca, em dois tamanhos. As cinco buscas e os cinco campos antigos viram estes.</p>
+  <div class="spec z-glass">
+    <h3>Campo de texto</h3>
+    <div class="stage" style="align-items:flex-start;gap:20px">
+      <label class="z-field"><span>Nome da análise</span><span class="z-input"><span class="ph">Ex.: Palmeiras × Flamengo</span></span><small>Aparece na Biblioteca.</small></label>
+      <label class="z-field"><span>Temporada</span><span class="z-input is-focus">2026<span style="width:1.5px;height:18px;background:var(--text);margin-left:-8px"></span></span><small>Em foco: o mesmo anel lima de todo o app.</small></label>
+      <label class="z-field err"><span>Nova senha</span><span class="z-input">••••</span><small>Use pelo menos 8 caracteres.</small></label>
+      <label class="z-field"><span>Campeonato</span><span class="z-input">Brasileirão<span data-i="chev" style="margin-left:auto;color:var(--text-3)"></span></span><small>Seleção: mesmo campo com seta.</small></label>
+    </div>
+    <ul class="rules"><li><b>Rótulo</b> sempre visível em cima; o placeholder só dá exemplo.</li><li><b>Erro</b> diz como resolver, não só o que deu errado.</li><li>44 px no padrão, 36 px dentro de barras e janelas pequenas.</li></ul>
+  </div>
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Busca</h3>
+      <div class="stage col" style="gap:12px">
+        <span class="z-input z-search" data-il="search"><span class="ph">Buscar um time</span><span class="z-kbd">Ctrl K</span></span>
+        <span class="z-input z-search sm" data-il="search"><span class="ph">Filtrar jogadores</span></span>
+      </div>
+      <ul class="rules"><li><b>44</b> no topo da tela, com o atalho</li><li><b>36</b> dentro de painéis, menus e listas</li></ul>
+    </div>
+    <div class="spec z-glass">
+      <h3>Escolha</h3>
+      <div class="stage col" style="gap:14px">
+        <div class="row"><span class="z-switch on"></span><span class="opt">Mostrar o time no campo</span></div>
+        <div class="row"><span class="z-switch"></span><span class="opt" style="color:var(--text-2)">Desligado</span></div>
+        <div class="row"><span class="z-check on" data-i="check" data-s="14"></span><span class="opt">Brasileirão</span><span class="z-check" style="margin-left:18px"></span><span class="opt">Copa do Brasil</span></div>
+        <div class="row"><span class="z-radio on"></span><span class="opt">Um time</span><span class="z-radio" style="margin-left:18px"></span><span class="opt">Confronto</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== SELEÇÃO ============================== -->
+<section class="sec" id="selecao">
+  <h2>Seleção</h2>
+  <p class="lead">Três controles e uma regra: selecionado é sempre lima (chip) ou vidro claro em relevo (segmentado e cena). Os quatro jeitos antigos de mostrar "selecionado" saem.</p>
+  <div class="spec z-glass">
+    <h3>Segmentado</h3>
+    <p>O único controle de abas da interface: Biblioteca, janelas, Minha conta, filtros de modo. Substitui <code>lib-tabs</code>, <code>lib-modal-tabs</code>, <code>Segmented</code>, <code>PillTabs</code> e <code>z14-tabs</code>. O fundo da aba ativa desliza (320 ms).</p>
+    <div class="stage">
+      <span class="z-seg"><span class="on">Tudo <small>48</small></span><span>Partidas <small>31</small></span><span>Mídias <small>9</small></span><span>Jogadores <small>8</small></span></span>
+      <span class="z-seg"><span class="on" data-il="grid">Grade</span><span data-il="list">Lista</span></span>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Chip de filtro</h3>
+      <p>Filtros que se combinam ou se alternam. Com escudo, vira o chip de time.</p>
+      <div class="stage">
+        <span class="z-chip on">Todos</span><span class="z-chip"><i class="live"></i>Ao vivo</span><span class="z-chip">Próximos</span><span class="z-chip">Encerrados</span>
+        <span class="z-chip" data-crest="PAL:20">Palmeiras<span class="x" data-i="x" data-s="14"></span></span>
+      </div>
+    </div>
+    <div class="spec z-glass">
+      <h3>Abas de cena</h3>
+      <p>Só no editor. O mesmo relevo do segmentado, sem trilho, e o <b>+</b> fora da área que rola.</p>
+      <div class="stage"><span class="z-scenes"><span class="on">Saída de bola</span><span>Pressão alta</span><span>Transição</span><span class="add" data-i="plus"></span></span></div>
+    </div>
+  </div>
+  <div class="spec z-glass">
+    <h3>Selos</h3>
+    <p>Situação de um item. Um só formato (22 px, raio 6). "Ao vivo" é lima com ponto pulsante em todo lugar.</p>
+    <div class="stage">
+      <span class="z-badge live">Ao vivo · 67'</span><span class="z-badge accent">Escalações confirmadas</span><span class="z-badge neutral">Encerrado</span><span class="z-badge warning">Rascunho</span><span class="z-badge danger">Falha ao salvar</span><span style="background:#2b4a3a;padding:8px;border-radius:var(--r-sm)"><span class="z-badge onmedia" data-il="play">Vídeo</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== IDENTIDADE ============================== -->
+<section class="sec" id="identidade">
+  <h2>Escudos e peças</h2>
+  <p class="lead">Tudo que representa um time ou uma pessoa usa a forma-mãe de 30%. Um só fallback de escudo e um só avatar.</p>
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Escudo</h3>
+      <div class="stage" style="gap:16px;align-items:flex-end">
+        <span data-crest="PAL:20"></span><span data-crest="PAL:30"></span><span data-crest="FLA:36"></span><span data-crest="FLA:48"></span><span data-crest="PAL:60"></span>
+        <span class="cr fallback" style="width:48px;height:48px;font-size:15px">AT</span>
+      </div>
+      <ul class="rules"><li><b>20</b> chips e cartões, <b>30</b> cabeçalhos, <b>36</b> cartão de partida, <b>48</b> coluna do time, <b>60</b> janela do time</li><li><b>Sem imagem:</b> iniciais em <code>--fill</code> com borda; uma função <code>initials()</code> só.</li></ul>
+    </div>
+    <div class="spec z-glass">
+      <h3>Avatar, logo e tecla</h3>
+      <div class="stage" style="gap:16px">
+        <span class="z-avatar" style="width:38px;height:38px">BS</span><span class="z-avatar" style="width:56px;height:56px;font-size:18px">BS</span><span class="z-logo">Z14</span><span class="z-kbd">Ctrl Z</span><span class="z-kbd">V</span><span class="z-kbd">Esc</span>
+      </div>
+    </div>
+  </div>
+  <div class="spec z-glass">
+    <h3>Número do jogador</h3>
+    <p>A miniatura da peça, para listas e menus. Repete as cores do time: fundo, borda e número. Reserva é tracejado sem cor.</p>
+    <div class="stage" style="gap:10px" id="nums"></div>
+  </div>
+</section>
+
+<!-- ============================== CARTÕES ============================== -->
+<section class="sec" id="cartoes">
+  <h2>Cartões e listas</h2>
+  <p class="lead">Cartões são <code>--fill</code> dentro de um painel de vidro, com raio 16. Passar o mouse ou selecionar acende um contorno lima por dentro.</p>
+  <div class="spec z-glass">
+    <h3>Cartão de partida</h3>
+    <p>Mandante, placar e visitante. Antes do jogo, a hora no lugar do placar. Agrupado por campeonato, com um cabeçalho que recolhe o grupo.</p>
+    <div class="stage col">
+      <div class="z-league"><span data-crest="BRA:30"></span><b>Brasileirão</b><span>Brasil · Rodada 36</span><span class="chev" data-i="chev"></span></div>
+      <div class="row" id="matches"></div>
+    </div>
+  </div>
+  <div class="spec z-glass">
+    <h3>Cartão da Biblioteca</h3>
+    <p>Uma anatomia para os três tipos: capa 105×62, título, metadado. O tipo vai num selo sobre a capa; o menu "⋯" fica no canto.</p>
+    <div class="stage" id="libcards" style="align-items:flex-start"></div>
+  </div>
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Linha de lista</h3>
+      <p>36 px, raio 10. Ponto lima = tem anotação.</p>
+      <div class="stage col" style="gap:2px;padding:14px" id="rows"></div>
+    </div>
+    <div class="spec z-glass">
+      <h3>Rótulo de grupo</h3>
+      <p>Separa blocos dentro de um painel. Nunca acima de um título.</p>
+      <div class="stage col" style="gap:8px;padding:14px">
+        <div class="lbl">Em campo</div><div class="z-row"><span class="z-num" style="background:#0a6b3b;border-color:#f2f2f2;color:#fff">21</span><span class="nm">Weverton</span></div>
+        <div class="lbl" style="margin-top:6px">Técnico</div><div class="z-row"><span class="z-avatar" style="width:24px;height:24px;font-size:11px">AF</span><span class="nm">Abel Ferreira</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== MENUS ============================== -->
+<section class="sec" id="menus">
+  <h2>Menus e dicas</h2>
+  <p class="lead">Um menu para tudo: suspenso, botão direito e "⋯". Superfície quase opaca, raio 16, itens de 36 px.</p>
+  <div class="spec z-glass">
+    <div class="stage" style="align-items:flex-start;gap:22px">
+      <div class="z-menu z-pop" id="ctxmenu"></div>
+      <div class="z-menu z-pop" style="width:288px">
+        <div class="it is-hover" data-il="sort">Mais recentes<span class="sub" data-i="check" data-s="16" style="color:var(--lime-text)"></span></div>
+        <div class="it" data-il="sort">Mais antigos</div>
+        <div class="it" data-il="sort">Nome (A–Z)</div>
+        <hr><div class="it" data-il="layers">Agrupar por campeonato<span class="z-switch on" style="margin-left:auto"></span></div>
+      </div>
+      <div class="col" style="display:flex;flex-direction:column;gap:30px;align-items:flex-start">
+        <span class="z-tip">Seta<span class="z-kbd">A</span></span>
+        <div class="z-tour z-pop"><span class="cap">1 de 2</span><b>Comece por um jogo</b><p>Clique numa partida para criar a análise com a escalação real.</p><div class="ft"><span class="z-btn ghost sm">Pular</span><span class="cap"></span><span class="z-btn primary sm">Próximo</span></div></div>
+      </div>
+    </div>
+    <ul class="rules">
+      <li><b>Item perigoso</b> em vermelho, separado por um divisor, sempre por último.</li>
+      <li><b>Atalho</b> à direita como tecla; <b>submenu</b> com seta.</li>
+      <li><b>Dica</b> escura nos dois temas, com o atalho. Aparece depois de 500 ms.</li>
+      <li><b>Teclado:</b> setas navegam, Enter escolhe, Esc fecha e devolve o foco.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================== JANELAS ============================== -->
+<section class="sec" id="janelas">
+  <h2>Janelas e folhas</h2>
+  <p class="lead">Uma família só no lugar das quatro antigas: mesmo véu, mesmo raio, mesma animação. Três larguras. Abaixo de 640 px toda janela vira folha de baixo com alça.</p>
+  <div class="spec z-glass">
+    <h3>Janela de entidade (time, jogador, técnico)</h3>
+    <p>Topo com um degradê suave da cor do time, escudo ou foto, nome e abas segmentadas. Tamanho grande (960) para o time, médio (700) para jogador e técnico.</p>
+    <div class="scrim" style="padding:36px">
+      <div class="z-modal md team z-pop">
+        <div class="mh"><span data-crest="PAL:60"></span><div><h4>Palmeiras</h4><small>Brasileirão · 2026</small></div><span class="z-ibtn sm close" data-i="x"></span></div>
+        <div style="padding:0 20px 14px"><span class="z-seg stretch"><span class="on">Notas</span><span>Biblioteca</span><span>Editar</span></span></div>
+        <div class="mb"><div class="note"><h5>Saída de bola</h5>Linha de três com <span class="ment">@Murilo</span> abrindo pela esquerda. <ul><li>Veiga recua para receber de costas.</li><li>Laterais altos, por dentro.</li></ul></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Confirmação</h3>
+      <p>Pequena (420). Diz o que se perde. O botão de perigo repete o verbo.</p>
+      <div class="scrim">
+        <div class="z-modal sm z-pop">
+          <div class="mh"><div><h4>Excluir “Pressão alta”?</h4></div></div>
+          <div class="mb">A cena e os desenhos dela somem. Os jogadores continuam na análise.</div>
+          <div class="mf"><span class="z-btn ghost">Cancelar</span><span class="z-btn danger">Excluir cena</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="spec z-glass">
+      <h3>Folha no celular</h3>
+      <p>Sobe de baixo até o topo do campo. Arrastar a alça para baixo fecha.</p>
+      <div style="display:grid;place-items:center">
+        <div class="phone"><div class="scr"><div class="z-sheet z-pop" style="width:100%"><div class="handle"></div>
+          <div style="padding:6px 16px 16px;display:flex;flex-direction:column;gap:12px">
+            <div class="row" style="gap:12px"><span data-crest="FLA:40"></span><div><b style="font-size:16px">Flamengo</b><div class="cap">11 em campo · 4 no banco</div></div></div>
+            <span class="z-seg stretch"><span class="on">Notas</span><span>Elenco</span><span>Editar</span></span>
+            <div style="background:var(--fill-subtle);border:1px solid var(--sep);border-radius:var(--r-md);padding:14px;color:var(--text-2);height:120px">Pulgar fecha o meio quando Arrascaeta pressiona…</div>
+            <span class="z-btn primary lg">Salvar nota</span>
+          </div></div></div></div>
+      </div>
+    </div>
+  </div>
+  <ul class="rules z-glass" style="padding:18px 22px;border-radius:var(--r-xl)">
+    <li><b>Véu:</b> <code>--scrim</code> com desfoque de 2 px; janela empilhada usa 35%.</li>
+    <li><b>Entrada</b> 200 ms (sobe 8 px), <b>saída</b> 120 ms. Folha: 320 / 220 ms.</li>
+    <li><b>Fechar:</b> ✕, Esc e clique no véu que <em>começou</em> no véu.</li>
+    <li><b>Larguras:</b> 420 confirmação · 700 conteúdo · 960 time.</li>
+  </ul>
+</section>
+
+<!-- ============================== FEEDBACK ============================== -->
+<section class="sec" id="feedback">
+  <h2>Avisos e estados</h2>
+  <p class="lead">Aviso flutuante com a cara do app (o cartão branco padrão do react-hot-toast sai), um padrão de vazio e um de carregamento.</p>
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Aviso flutuante</h3>
+      <p>Embaixo, no centro, acima da paleta no celular. 4 s; com ação, 6 s.</p>
+      <div class="stage col" style="gap:10px;align-items:flex-start">
+        <div class="z-toast z-pop"><span class="ic ok" data-i="check" data-s="15"></span><span class="msg">Análise salva</span></div>
+        <div class="z-toast z-pop"><span class="ic ok" data-i="bench" data-s="15"></span><span class="msg">R. Veiga foi para o banco</span><span class="z-btn ghost sm" style="color:var(--lime-text)">Desfazer</span></div>
+        <div class="z-toast z-pop"><span class="ic err" data-i="alert" data-s="15"></span><span class="msg">Não deu para salvar. Tente de novo.</span></div>
+      </div>
+    </div>
+    <div class="spec z-glass">
+      <h3>Aviso na página</h3>
+      <p>Para o que continua valendo enquanto a pessoa está na tela.</p>
+      <div class="stage col" style="gap:10px">
+        <div class="z-alert info" data-il="info"><div><b>Escalação ainda não saiu</b><span>A análise abre com o time padrão. Atualizamos quando a API publicar.</span></div></div>
+        <div class="z-alert warning" data-il="alert"><div><b>Cota da API esgotada</b><span>Mostrando a última lista salva. Volta às 21h.</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Vazio</h3>
+      <p>Um padrão só: ícone na forma-mãe, título, uma frase e no máximo um botão.</p>
+      <div class="stage" style="justify-content:center">
+        <div class="z-empty"><span class="ic" data-i="calendar" data-s="22"></span><b>Nenhum jogo hoje</b><p>As competições que você acompanha não têm partidas hoje.</p><span class="z-btn primary" data-il="plus">Criar análise livre</span></div>
+      </div>
+    </div>
+    <div class="spec z-glass">
+      <h3>Carregando</h3>
+      <p>Skeleton com o formato do conteúdo; o giro só dentro de botões e de áreas pequenas.</p>
+      <div class="stage col" style="gap:10px">
+        <div class="row" style="gap:10px;flex-wrap:nowrap"><div class="z-skel" style="width:36px;height:36px;border-radius:30%"></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="z-skel" style="height:12px;width:60%"></div><div class="z-skel" style="height:10px;width:35%"></div></div></div>
+        <div class="z-skel" style="height:90px;border-radius:var(--r-lg)"></div>
+        <div class="row"><span class="z-spin"></span><span class="cap">Buscando elenco…</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== CAMPO ============================== -->
+<section class="sec" id="campo">
+  <h2>Campo</h2>
+  <p class="lead">Mistura das duas propostas: o gramado do Estádio (grama cortada em xadrez, faixa fora das linhas mais escura, luz de refletor e cantos escuros) com os cantos arredondados, as peças, as etiquetas e a barra flutuante do Vidro. O campo fica solto na tela, sem caixa em volta. Tudo em SVG e gradientes compatíveis com o html2canvas.</p>
+  <div class="spec z-glass">
+    <div id="field"></div>
+    <ul class="rules">
+      <li><b>Gramado:</b> base <code>#1e3528 → #1a2f23</code>, faixas de 7,5 m claras a 3,5% e transversais escuras a 4,5%.</li>
+      <li><b>Linhas:</b> <code>--pitch-line</code>, 0,4 m de espessura; marca do pênalti, arcos de canto e gols com rede.</li>
+      <li><b>Cantos:</b> 30 px, recortados no próprio SVG (<code>clipPath</code>) para sair igual no "Baixar imagem".</li><li><b>Proporção:</b> 105×68, a altura manda; sobra nas laterais em janela larga.</li>
+      <li><b>Proibido no campo:</b> repeating-gradient, blend modes, box-shadow (só <code>filter: drop-shadow</code>).</li>
+    </ul>
+  </div>
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Peça</h3>
+      <p>Peça de vidro: 36 px, raio de 30%, borda de 2 px, reflexo no canto de cima e aro interno claro. Fundo = "Cor principal" do time; número e borda = "Borda + número". Nome numa etiqueta arredondada; a da peça selecionada fica lima.</p>
+      <div class="anat" id="anat"></div>
+      <ul class="rules"><li><b>Selecionada:</b> contorno lima de 2,5 px, afastado 4 px, e etiqueta lima.</li><li><b>Nome:</b> Inter 700 / 10 px, caixa alta, primeiro nome abreviado, etiqueta escura a 60% com borda clara.</li><li><b>Barra flutuante:</b> abre sobre a peça selecionada com Substituir, Anotar, Editar e Banco; escura nos dois temas.</li><li><b>Na peça:</b> nada além do número. Nenhum indicativo de anotação ou evento.</li></ul>
+    </div>
+    <div class="spec z-glass">
+      <h3>Desenhos</h3>
+      <p>Os do Estádio, todos sem borda: área e círculo são só preenchimento a 20%. Ficam por baixo das peças; traço de 0,55 m e ponta cheia. A seta ou linha com uma ponta sobre um jogador anda com ele.</p>
+      <div class="drawkit" id="drawkit"></div>
+      <div class="row" style="margin-top:14px"><span class="cap">Cores:</span><span class="z-colors z-glass" style="border-radius:var(--r-md)"><i class="on" style="background:#b8f03c"></i><i style="background:#f2f2f2"></i><i style="background:#ffd23f"></i><i style="background:#ff5a50"></i><i style="background:#4aa8ff"></i></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== EDITOR ============================== -->
+<section class="sec" id="editor">
+  <h2>Editor</h2>
+  <p class="lead">As peças próprias da tela da partida, montadas com os componentes acima.</p>
+  <div class="spec z-glass">
+    <h3>Desktop: barra de ferramentas e cores</h3>
+    <p>Abas de cena à esquerda, ferramentas à direita. As cores da ferramenta ativa abrem logo abaixo; a amostra é sempre um círculo (22 px no desktop, 28 no celular).</p>
+    <div class="stage" style="justify-content:space-between">
+      <span class="z-scenes"><span class="on">Saída de bola</span><span>Pressão alta</span><span class="add" data-i="plus"></span></span>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+        <span class="z-tools z-glass" id="tools"></span>
+        <span class="z-colors z-glass">Cor <i class="on" style="background:#b8f03c"></i><i style="background:#f2f2f2"></i><i style="background:#ffd23f"></i><i style="background:#ff5a50"></i><i style="background:#4aa8ff"></i></span>
+      </div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Celular: paleta</h3>
+      <p>Embaixo do campo. Tocar numa ferramenta de desenho recolhe as outras e mostra as cores dentro da paleta.</p>
+      <div class="stage col" style="align-items:center;gap:12px">
+        <span class="z-palette z-glass" id="palette"></span>
+        <span class="z-palette z-glass"><b class="on" data-i="arrow"></b><span class="sep"></span><span class="cl"><i class="on" style="background:#b8f03c"></i><i style="background:#f2f2f2"></i><i style="background:#ffd23f"></i><i style="background:#ff5a50"></i><i style="background:#4aa8ff"></i></span><span class="sep"></span><b data-i="back"></b></span>
+      </div>
+    </div>
+    <div class="spec z-glass">
+      <h3>Celular: barra do jogador</h3>
+      <p>Abre com um toque na peça. Escura nos dois temas, porque fica sobre o campo.</p>
+      <div class="stage dark-only" style="justify-content:center"><span class="z-pbar" id="pbar"></span></div>
+    </div>
+  </div>
+  <div class="spec z-glass">
+    <h3>Coluna do time</h3>
+    <p>Painel de vidro de 224 px: escudo e nome no centro, olho e notas nos cantos, e as listas Em campo, Técnico e Banco.</p>
+    <div class="stage" style="justify-content:center">
+      <div class="z-glass" style="width:236px;padding:14px 10px" id="roster"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== CASCA ============================== -->
+<section class="sec" id="casca">
+  <h2>Casca e breakpoints</h2>
+  <div class="spec z-glass">
+    <h3>Casca</h3>
+    <p>Coluna de ícones de vidro à esquerda (68 px), topo com título e busca centralizada, conteúdo em painéis. Abaixo de 1024 px a coluna vira gaveta, aberta pela logo.</p>
+    <div class="shell" id="shell"></div>
+  </div>
+  <div class="spec z-glass">
+    <h3>Breakpoints</h3>
+    <p>Dois cortes. Os cortes de 719/720 px da Biblioteca e do perfil passam a usar estes.</p>
+    <table class="t">
+      <tr><th>Faixa</th><th>Largura</th><th>O que muda</th></tr>
+      <tr><td>Celular</td><td>&lt; 640</td><td>Janelas viram folha; Biblioteca em uma coluna; prévia em tela cheia</td></tr>
+      <tr><td>Tablet</td><td>640 – 1023</td><td>Coluna de ícones vira gaveta; editor no layout do celular (campo em pé, paleta)</td></tr>
+      <tr><td>Desktop</td><td>≥ 1024</td><td>Coluna de ícones fixa; editor com colunas dos times e barra de ferramentas</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================== TEXTO ============================== -->
+<section class="sec" id="texto">
+  <h2>Texto da interface</h2>
+  <p class="lead">Regras de escrita para a interface falar sempre do mesmo jeito.</p>
+  <div class="spec z-glass">
+    <table class="t">
+      <tr><th>Assunto</th><th>Regra</th><th>Exemplo</th></tr>
+      <tr><td>Placar</td><td>Meia-risca entre espaços, algarismos tabulares. Antes do jogo, a hora.</td><td>2 – 1 · 0 – 0 · 16:00</td></tr>
+      <tr><td>Confronto</td><td>"×" entre os nomes.</td><td>Palmeiras × Flamengo</td></tr>
+      <tr><td>Situação</td><td>Singular, no masculino do "jogo".</td><td>Ao vivo · Próximo · Encerrado</td></tr>
+      <tr><td>Botões</td><td>Verbo no infinitivo, sem ponto.</td><td>Criar análise · Salvar · Excluir cena</td></tr>
+      <tr><td>Em andamento</td><td>Gerúndio com reticências (…), uma vez só.</td><td>Salvando… · Buscando elenco…</td></tr>
+      <tr><td>Maiúsculas</td><td>Só a primeira letra. Caixa alta apenas em rótulos de grupo e nomes no campo.</td><td>Recolher tudo · EM CAMPO</td></tr>
+      <tr><td>Datas</td><td>Dia da semana abreviado, dia e mês.</td><td>sáb, 14/11 · 6 dez · 16:00</td></tr>
+      <tr><td>Nomes</td><td>"Elenco" para o conjunto do time, "Jogadores" para resultados e filtros.</td><td>Aba Elenco · Biblioteca › Jogadores</td></tr>
+      <tr><td>Erros</td><td>O que houve e o que fazer, sem culpar.</td><td>Não deu para salvar. Tente de novo.</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================== ENXUTO ============================== -->
+<section class="sec" id="enxuto">
+  <h2>O que foi enxugado</h2>
+  <p class="lead">O que o documento anterior registrava como variação e o que fica agora. Esta é a lista de trabalho da migração.</p>
+  <div class="spec z-glass">
+    <h3>Componentes consolidados</h3>
+    <table class="t">
+      <tr><th>Família</th><th>Antes</th><th>Agora</th></tr>
+      <tr><td>Botão primário</td><td>7 versões (z14, lib, Salvar, Login, confirmação, ShareModal, NoteImageDialog)</td><td><code>z-btn primary</code> em 3 tamanhos</td></tr>
+      <tr><td>Botão de ícone</td><td>5 (lib-icon-btn, z14-icon-btn, dialog-close, IconButton, EntityCloseButton)</td><td><code>z-ibtn</code> em 2 tamanhos, com ou sem vidro</td></tr>
+      <tr><td>Campos</td><td>5 alturas e raios (42, 44, 40, 48…)</td><td><code>z-input</code> 44 / 36</td></tr>
+      <tr><td>Buscas</td><td>5 (z14-search, lib-search, agenda-search, prof-search, lib-pop-search)</td><td><code>z-search</code> 44 / 36</td></tr>
+      <tr><td>Abas</td><td>6 implementações</td><td><code>z-seg</code> + abas de cena</td></tr>
+      <tr><td>Chips</td><td>8 classes e 4 jeitos de mostrar selecionado</td><td><code>z-chip</code>, selecionado = lima</td></tr>
+      <tr><td>Selos</td><td>z14-badge, lib-pill (cópia), "●" solto</td><td><code>z-badge</code> com 6 variantes</td></tr>
+      <tr><td>Janelas</td><td>4 famílias, 5 véus, 3 cortes para virar folha</td><td><code>z-modal</code> 420/700/960, um véu, folha &lt; 640</td></tr>
+      <tr><td>Menus</td><td>4 (popover, lib-pop, contexto, menus do editor)</td><td><code>z-menu</code></td></tr>
+      <tr><td>Vazio e carregando</td><td>4 vazios, 2 skeletons, 2 giros</td><td><code>z-empty</code>, <code>z-skel</code>, <code>z-spin</code></td></tr>
+      <tr><td>Marcador do jogador</td><td>4 (peça, PlayerBadge, prévia de cor, RosterList)</td><td>peça do campo + <code>z-num</code></td></tr>
+      <tr><td>Amostra de cor</td><td>quadrado 18, círculo 28, círculo 32 com ✓</td><td>círculo 22 / 28</td></tr>
+      <tr><td>Placar</td><td>"2 – 1", "2 × 1", "2 : 1"</td><td>"2 – 1"</td></tr>
+    </table>
+  </div>
+  <div class="grid2">
+    <div class="spec z-glass">
+      <h3>Sai do sistema</h3>
+      <ul class="rules" style="grid-template-columns:1fr">
+        <li>Tokens <code>--c-*</code> e a tabela "Sistema novo" do Tailwind (<code>surface-*</code>, <code>content-*</code>): fica só um conjunto de tokens.</li>
+        <li>Fonte New Amsterdam nos títulos e Plus Jakarta Sans citada no CLAUDE.md.</li>
+        <li>A regra global de 44 px abaixo de 1024 px.</li>
+        <li><code>white</code>/<code>black</code> soltos e os 7 vermelhos avulsos (viram <code>--danger</code>).</li>
+        <li>Raios 3, 5, 7, 9, 14, 18 e as 7 opacidades de desativado.</li>
+        <li>O ThemeContext antigo e o <code>.z14-theme-switch</code> sem uso.</li>
+        <li>Filete de cor, espessura e sombra no gramado da peça; borda tracejada nas áreas (decisões de 12/2026).</li>
+      </ul>
+    </div>
+    <div class="spec z-glass">
+      <h3>Telas a migrar</h3>
+      <ul class="rules" style="grid-template-columns:1fr">
+        <li><b>Login e cadastro</b>: ainda em Tailwind com botões próprios.</li>
+        <li><b>ShareModal</b> e <b>NoteImageDialog</b>: verde-esmeralda e véus que clareiam no tema claro.</li>
+        <li><b>Admin</b>: só conteúdo, sem casca.</li>
+        <li><b>Analysis.tsx</b> antigo e sua barra de ferramentas.</li>
+        <li><b>Toasts</b>: um <code>&lt;Toaster&gt;</code> global com os tokens.</li>
+      </ul>
+      <h3 style="margin-top:16px">Ordem sugerida</h3>
+      <ul class="rules" style="grid-template-columns:1fr">
+        <li>1 · Tokens novos no lugar de <code>tokens.css</code> e <code>z14.css</code>.</li>
+        <li>2 · Componentes React únicos: Button, IconButton, Input, Search, Segmented, Chip, Badge, Menu, Modal.</li>
+        <li>3 · Casca e Home; 4 · Biblioteca e perfis; 5 · editor e campo; 6 · telas legadas e código morto.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== TOKENS ============================== -->
+<section class="sec" id="tokens">
+  <h2>Tokens (CSS)</h2>
+  <p class="lead">Copiado do topo deste arquivo. É o ponto de partida do novo <code>tokens.css</code>.</p>
+  <div class="spec z-glass"><pre class="tokens" id="tokendump"></pre></div>
+</section>
+</main>
+</div>
+
+<script>
+/* ---------- Ícones ---------- */
+const sv = (p, s = 18, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const P = {
+  plus: ['<path d="M12 5v14M5 12h14"/>', 2.4], x: ['<path d="M6 6l12 12M18 6 6 18"/>', 2.2], back: ['<path d="M15 5 8 12l7 7"/>', 2.2],
+  chev: ['<path d="m6 9 6 6 6-6"/>'], check: ['<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.6], dots: ['<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>', 2.2],
+  search: ['<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'], home: ['<path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/>'], library: ['<rect x="4" y="4" width="6" height="16" rx="1.5"/><rect x="12" y="4" width="8" height="7" rx="1.5"/><rect x="12" y="13" width="8" height="7" rx="1.5"/>'],
+  help: ['<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7M12 17h.01"/>'], sun: ['<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>'],
+  eye: ['<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'], note: ['<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M9 12.5h7M9 16h5"/>'],
+  dl: ['<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>'], share: ['<circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.7 10.8 6.6-4M8.7 13.2l6.6 4"/>'],
+  move: ['<path d="M5.5 3.5l12.5 6-5.4 1.9-1.9 5.6z"/>'], arrow: ['<path d="M5 19 18 6M10 6h8v8"/>', 2.2], line: ['<path d="M5 19 19 5"/>', 2.2], rect: ['<rect x="4" y="6" width="16" height="12" rx="2.5"/>'],
+  circle: ['<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>'], text: ['<path d="M6 6h12M12 6v13"/>', 2.2], eraser: ['<path d="M4 15.5 13 6.5l6 6-7 7H8z M9.5 20H20"/>'],
+  ball: ['<circle cx="12" cy="12" r="8.5"/><path d="M12 8.2l3.2 2.3-1.2 3.8h-4l-1.2-3.8z"/><path d="M12 3.5v4.7M15.2 10.5l4.4-1.6M14 14.3l2.8 3.8M10 14.3l-2.8 3.8M8.8 10.5 4.4 8.9"/>', 1.6],
+  undo: ['<path d="M9 7 4.5 11.5 9 16"/><path d="M4.5 11.5H15a4.5 4.5 0 0 1 0 9h-2"/>'], user: ['<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.3-5.5 7.5-5.5s6.1 1.9 7.5 5.5"/>'],
+  swap: ['<path d="M7 4 3.5 7.5 7 11M3.5 7.5h13M17 13l3.5 3.5L17 20M20.5 16.5h-13"/>'], bench: ['<path d="M4 10h16M6 10v8M18 10v8M4 14h16"/>'], pen: ['<path d="M4 20h4L19 9l-4-4L4 16z"/>'],
+  trash: ['<path d="M4.5 7h15M10 11v6M14 11v6M6.5 7l1 13h9l1-13M9.5 7V4.5h5V7"/>'], grid: ['<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'],
+  list: ['<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>', 2.2], play: ['<path d="M8 5.5v13l10-6.5z" fill="currentColor"/>'], sort: ['<path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/>'],
+  layers: ['<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/>'], info: ['<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>'], alert: ['<path d="M12 4 21 19.5H3z"/><path d="M12 10v4M12 17h.01"/>'],
+  calendar: ['<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'], filter: ['<path d="M4 6h16M7 12h10M10 18h4"/>', 2.2], settings: ['<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/>'],
+  image: ['<rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 3 3 2.5-2.5L20 17.5"/>'], logout: ['<path d="M14 4.5H6.5v15H14M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/>'],
+};
+const ic = (n, s = 18) => sv(P[n][0], s, P[n][1] || 2);
+document.querySelectorAll('[data-i]').forEach(e => e.insertAdjacentHTML('afterbegin', ic(e.dataset.i, +e.dataset.s || (e.classList.contains('sm') ? 16 : 18))));
+document.querySelectorAll('[data-il]').forEach(e => e.insertAdjacentHTML('afterbegin', ic(e.dataset.il, 16)));
+
+/* ---------- Escudos ---------- */
+const TEAMS = { PAL: ['#0a6b3b', 'PAL'], FLA: ['#c8102e', 'FLA'], BRA: ['#009c3b', 'BR'], COR: ['#141414', 'COR'], SAO: ['#d0021b', 'SAO'], GRE: ['#0d80bf', 'GRE'], INT: ['#e30613', 'INT'] };
+const crest = (k, s) => `<span class="cr" style="width:${s}px;height:${s}px;background:${TEAMS[k][0]};font-size:${Math.max(7, Math.round(s * .3))}px">${TEAMS[k][1]}</span>`;
+document.querySelectorAll('[data-crest]').forEach(e => { const [k, s] = e.dataset.crest.split(':'); if (e.classList.contains('z-chip')) e.insertAdjacentHTML('afterbegin', crest(k, +s)); else e.outerHTML = crest(k, +s); });
+
+/* ---------- Cor ---------- */
+const NAMES = { bg: 'Fundo', glass: 'Vidro', 'glass-strong': 'Vidro forte', pop: 'Menu e janela', fill: 'Preenchimento', 'fill-subtle': 'Preenchimento leve', 'fill-hover': 'Passar o mouse', edge: 'Borda de vidro', sep: 'Divisor', 'sep-strong': 'Divisor forte',
+  lime: 'Lima', 'lime-fill': 'Lima (botão)', 'lime-soft': 'Lima suave', 'lime-text': 'Lima em texto', 'on-lime': 'Sobre o lima', danger: 'Perigo', 'danger-soft': 'Perigo suave', warning: 'Aviso', 'warning-soft': 'Aviso suave',
+  pitch: 'Gramado', 'pitch-line': 'Linhas', 'pitch-tag': 'Etiqueta do nome', 'draw-lime': 'Desenho lima', 'draw-white': 'Desenho branco', 'draw-yellow': 'Desenho amarelo', 'draw-red': 'Desenho vermelho', 'draw-blue': 'Desenho azul' };
+function swatches() {
+  const cs = getComputedStyle(document.documentElement);
+  document.querySelectorAll('[data-swatches]').forEach(box => {
+    box.innerHTML = box.dataset.swatches.split(' ').map(k => {
+      const v = cs.getPropertyValue('--' + k).trim();
+      const translucent = /rgba|gradient/.test(v) && !k.startsWith('pitch-tag');
+      const short = v.startsWith('linear') ? 'degradê' : v.replace(/\s+/g, '');
+      return `<div class="sw"><i class="${translucent && !k.startsWith('lime-fill') ? 'chk' : ''}" style="position:relative"><span style="position:absolute;inset:0;background:var(--${k})${k === 'glass' || k === 'glass-strong' || k === 'pop' ? ';backdrop-filter:var(--glass-blur)' : ''}"></span></i><div><b>${NAMES[k]}</b><span>--${k}</span><br><span>${short}</span></div></div>`;
+    }).join('');
+  });
+}
+
+/* ---------- Raios e espaço ---------- */
+document.getElementById('radii').innerHTML = [['xs', '6'], ['sm', '10'], ['md', '12'], ['lg', '16'], ['xl', '22'], ['shape', '30%']].map(([k, v]) =>
+  `<div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:76px;height:76px;border-radius:var(--r-${k});background:var(--glass-strong);border:1.5px solid var(--lime-ring);box-shadow:var(--sh-1)"></div><b>${v}</b><span class="cap mono">--r-${k}</span></div>`).join('');
+document.getElementById('spaces').innerHTML = [1, 2, 3, 4, 5, 6, 8, 12].map(n =>
+  `<div class="row" style="gap:12px;flex-wrap:nowrap"><span class="cap mono" style="width:44px">--s-${n}</span><span style="height:12px;width:${n * 4}px;border-radius:3px;background:var(--lime-ring)"></span><span class="cap">${n * 4} px</span></div>`).join('');
+
+/* ---------- Conjunto de ícones ---------- */
+document.getElementById('iconset').innerHTML = ['home', 'library', 'search', 'plus', 'filter', 'settings', 'share', 'dl', 'eye', 'note', 'image', 'calendar', 'help', 'logout', 'move', 'arrow', 'line', 'rect', 'circle', 'text', 'eraser', 'ball', 'undo', 'swap', 'bench', 'pen', 'trash', 'info', 'alert'].map(n =>
+  `<span title="${n}" style="width:44px;height:44px;display:grid;place-items:center;border-radius:var(--r-sm);color:var(--text-2)">${ic(n, 20)}</span>`).join('');
+
+/* ---------- Times ---------- */
+const PAL = { bg: '#0a6b3b', bd: '#f2f2f2', num: '#ffffff' }, FLA = { bg: '#c8102e', bd: '#161616', num: '#ffffff' };
+const num = (n, c, bench) => `<span class="z-num${bench ? ' bench' : ''}" style="background:${c.bg};border-color:${c.bd};color:${c.num}">${n}</span>`;
+document.getElementById('nums').innerHTML = [10, 21, 7].map(n => num(n, PAL)).join('') + [9, 5].map(n => num(n, FLA)).join('') + num(14, PAL, 1) + num(22, FLA, 1)
+  + `<span class="cap" style="margin-left:8px">titulares · reservas (tracejado)</span>`;
+
+/* ---------- Cartões ---------- */
+const match = (h, a, sc, badge, hov) => `<div class="z-match${hov ? ' is-hover' : ''}"><div class="tm">${crest(h[0], 36)}<span>${h[1]}</span></div><div class="sc">${sc}${badge}</div><div class="tm">${crest(a[0], 36)}<span>${a[1]}</span></div></div>`;
+document.getElementById('matches').innerHTML =
+  match(['PAL', 'Palmeiras'], ['FLA', 'Flamengo'], '<b>2<i>–</i>1</b>', '<span class="z-badge live">Ao vivo · 67\'</span>', 1) +
+  match(['COR', 'Corinthians'], ['SAO', 'São Paulo'], '<b class="time">16:00</b>', '<span class="z-badge accent">Escalações confirmadas</span>') +
+  match(['GRE', 'Grêmio'], ['INT', 'Internacional'], '<b>0<i>–</i>0</b>', '<span class="z-badge neutral">Encerrado</span>');
+
+/* ---------- Campo ---------- */
+const HOME = [[21,'Weverton',5,50],[12,'Mayke',22,85],[15,'G. Gómez',17,64],[26,'Murilo',17,36],[6,'Vanderlan',22,15],[5,'A. Moreno',31,50],[23,'R. Ríos',41,67],[10,'R. Veiga',41,33],[7,'F. Anderson',61,84],[9,'V. Roque',63,52],[11,'Estêvão',60,17]];
+const AWAY = [[1,'Rossi',95,50],[2,'Varela',85,17],[3,'L. Ortiz',87,39],[4,'L. Pereira',87,61],[6,'Ayrton Lucas',85,83],[5,'Pulgar',75,50],[21,'Jorginho',73,30],[10,'Arrascaeta',72,70],[7,'L. Araújo',53,24],[9,'Pedro',51,51],[27,'B. Henrique',54,77]];
+const X = v => v * 105 / 100, Y = v => v * 68 / 100;
+let uid = 0;
+function pitch(id, opts = {}) {
+  const L = '#5f8b72';
+  let stripes = '';
+  for (let i = 0; i < 14; i += 2) stripes += `<rect x="${i * 7.5}" y="0" width="7.5" height="68" fill="#fff" fill-opacity=".035"/>`;
+  for (let j = 0; j < 8; j += 2) stripes += `<rect x="0" y="${j * 8.5}" width="105" height="8.5" fill="#000" fill-opacity=".045"/>`;
+  stripes += `<path d="M0 0h105v68H0z M2 2v64h101V2z" fill-rule="evenodd" fill="#000" fill-opacity=".12"/>`;
+  const lines = `<rect x="2" y="2" width="101" height="64"/><line x1="52.5" y1="2" x2="52.5" y2="66"/><circle cx="52.5" cy="34" r="9.15"/>
+    <rect x="2" y="13.84" width="16.5" height="40.32"/><rect x="86.5" y="13.84" width="16.5" height="40.32"/><rect x="2" y="24.84" width="5.5" height="18.32"/><rect x="97.5" y="24.84" width="5.5" height="18.32"/>
+    <path d="M18.5 26.7a9.15 9.15 0 0 1 0 14.6M86.5 26.7a9.15 9.15 0 0 0 0 14.6M2 3a1 1 0 0 0 1-1M102 2a1 1 0 0 0 1 1M103 65a1 1 0 0 0-1 1M3 66a1 1 0 0 0-1-1"/>`;
+  return `<defs>
+    <pattern id="net${id}" width=".55" height=".55" patternUnits="userSpaceOnUse"><path d="M0 0L.55 .55M.55 0L0 .55" stroke="rgba(255,255,255,.4)" stroke-width=".07"/></pattern>
+    <radialGradient id="lt${id}" cx="50%" cy="42%" r="65%"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="vg${id}" cx="50%" cy="50%" r="72%"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>
+    <linearGradient id="bs${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e3528"/><stop offset="1" stop-color="#1a2f23"/></linearGradient>
+    <clipPath id="cp${id}"><rect width="105" height="68" rx="${opts.rx ?? 3.2}"/></clipPath>
+    ${['l:#b8f03c', 'w:#f2f2f2', 'y:#ffd23f'].map(s => { const [k, c] = s.split(':'); return `<marker id="ah${k}${id}" viewBox="0 0 10 10" refX="5.5" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M1 1 9 5 1 9 2.6 5z" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/></marker>`; }).join('')}
+  </defs>
+  <g clip-path="url(#cp${id})"><rect width="105" height="68" fill="url(#bs${id})"/>${stripes}<rect width="105" height="68" fill="url(#lt${id})"/><rect width="105" height="68" fill="url(#vg${id})"/></g>
+  <g fill="none" stroke="${L}" stroke-width="${opts.thin ? .55 : .4}" stroke-linecap="round">${lines}</g>
+  <g fill="${L}"><circle cx="52.5" cy="34" r=".45"/><circle cx="13" cy="34" r=".38"/><circle cx="92" cy="34" r=".38"/></g>
+  <g stroke="#e8efe9" stroke-width=".38" fill="url(#net${id})"><path d="M2 30.34H.3v7.32H2"/><path d="M103 30.34h1.7v7.32H103"/></g>`;
+}
+function drawings(id) {
+  const w = .55;
+  return `<rect x="${X(57)}" y="${Y(8)}" width="${X(22)}" height="${Y(30)}" rx="1.6" fill="rgba(184,240,60,.2)"/>
+    <ellipse cx="${X(75)}" cy="${Y(50)}" rx="${X(7)}" ry="${Y(14)}" fill="rgba(255,90,80,.22)"/>
+    <path d="M${X(18.5)} ${Y(33.5)} Q${X(28)} ${Y(22)} ${X(38.6)} ${Y(30.4)}" fill="none" stroke="#b8f03c" stroke-width="${w}" stroke-linecap="round" marker-end="url(#ahl${id})"/>
+    <path d="M${X(43.5)} ${Y(30)} L${X(57.5)} ${Y(19.5)}" fill="none" stroke="#b8f03c" stroke-width="${w}" stroke-linecap="round" marker-end="url(#ahl${id})"/>
+    <path d="M${X(62)} ${Y(13)} Q${X(70)} ${Y(4.5)} ${X(80)} ${Y(9)}" fill="none" stroke="#f2f2f2" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="1.2 .9" marker-end="url(#ahw${id})"/>
+    <path d="M${X(65)} ${Y(56)} L${X(78)} ${Y(66)}" fill="none" stroke="#ffd23f" stroke-width="${w}" stroke-linecap="round" marker-end="url(#ahy${id})"/>`;
+}
+const ballSvg = s => `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#fff"/><polygon points="50,28 71,43 63,68 37,68 29,43" fill="#161616"/><path d="M50 28V6M71 43l20-8M63 68l13 19M37 68 24 87M29 43 9 35" stroke="#161616" stroke-width="6"/><circle cx="50" cy="50" r="47" fill="none" stroke="#161616" stroke-width="5"/></svg>`;
+const piece = ([n, nm, x, y], c, sel) => `<div class="pc${sel ? ' sel' : ''}" style="left:${x}%;top:${y}%;--bg2:${c.bg};--bd:${c.bd};--num:${c.num}"><span class="sq">${n}</span><span class="nm">${nm}</span></div>`;
+document.getElementById('field').innerHTML = `<div class="fld"><svg class="pitch" viewBox="0 0 105 68" preserveAspectRatio="none">${pitch('F')}${drawings('F')}</svg>
+  ${HOME.map(p => piece(p, PAL, p[1] === 'R. Veiga')).join('')}${AWAY.map(p => piece(p, FLA)).join('')}<span class="ball" style="left:44%;top:29%">${ballSvg(16)}</span>
+  <div class="float" style="left:calc(41% + 60px);top:calc(33% + 34px);--tip:calc(50% - 60px)"><span>${ic("swap", 14)}Substituir</span><span>${ic("note", 14)}Anotar</span><span>${ic("pen", 14)}Editar</span><i></i><span>${ic("bench", 14)}Banco</span></div></div>`;
+document.getElementById('anat').innerHTML = `<svg viewBox="0 0 105 68" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%">${pitch('N')}</svg>
+  ${piece([10, 'R. Veiga', 50, 46], PAL, 1)}
+  <span class="call l" style="right:67%;top:22%">Contorno lima</span>
+  <span class="call l" style="right:67%;top:42%">Reflexo e aro</span>
+  <span class="call" style="left:67%;top:22%">Borda 2 px · 30%</span>
+  <span class="call" style="left:67%;top:42%">Inter 800</span>
+  <span class="call l" style="right:67%;top:72%">Etiqueta lima</span>
+  <span class="call" style="left:67%;top:72%">Caixa alta</span>`;
+
+/* Miniaturas: capa de partida na Biblioteca */
+const mini = id => `<svg viewBox="0 4 105 60" preserveAspectRatio="xMidYMid slice">${pitch(id, { thin: 1, rx: 0 })}${drawings(id)}
+  ${HOME.map(([, , x, y]) => `<rect x="${X(x) - 1.6}" y="${Y(y) - 1.6}" width="3.2" height="3.2" rx=".96" fill="#0a6b3b" stroke="#f2f2f2" stroke-width=".45"/>`).join('')}
+  ${AWAY.map(([, , x, y]) => `<rect x="${X(x) - 1.6}" y="${Y(y) - 1.6}" width="3.2" height="3.2" rx=".96" fill="#c8102e" stroke="#161616" stroke-width=".45"/>`).join('')}</svg>`;
+document.getElementById('libcards').innerHTML = `
+  <div class="z-card on"><div class="cv">${mini('M1')}<span class="kind"><span class="z-badge onmedia">Partida</span></span><span class="more">${ic('dots', 16)}</span></div><div class="bd"><div class="tt">${crest('PAL', 20)}Palmeiras × Flamengo${crest('FLA', 20)}</div><div class="mt">Brasileirão · 2026 · 3 cenas</div></div></div>
+  <div class="z-card"><div class="cv"><div class="vid"><span class="pl">${ic('play', 20)}</span><span class="du">2:41</span></div><span class="kind"><span class="z-badge onmedia">${ic('play', 12)}Vídeo</span></span></div><div class="bd"><div class="tt">Gol de Estêvão</div><div class="mt">YouTube · Palmeiras</div></div></div>
+  <div class="z-card"><div class="nt"><b style="color:var(--text);display:flex;align-items:center;gap:8px;margin-bottom:6px">${num(10, PAL)}R. Veiga</b>Recua entre os zagueiros na saída e acelera o jogo com passes verticais para Estêvão.</div><div class="bd"><div class="tt">Anotação · R. Veiga</div><div class="mt">Palmeiras × Flamengo · 6 dez</div></div></div>`;
+
+/* Linhas */
+document.getElementById('rows').innerHTML = [[10, 'Raphael Veiga', 1, 'on'], [7, 'Felipe Anderson', 0, 'is-hover'], [9, 'Vitor Roque', 1, ''], [11, 'Estêvão', 1, '']].map(([n, nm, d, st]) =>
+  `<div class="z-row ${st}">${num(n, PAL)}<span class="nm">${nm}</span>${d ? '<span class="dot"></span>' : ''}</div>`).join('')
+  + `<div class="z-row"><span class="z-num bench">14</span><span class="nm" style="color:var(--text-2)">Marcos Rocha</span><span class="tail">banco</span></div>`;
+
+/* Menu de contexto */
+document.getElementById('ctxmenu').innerHTML = `<div class="hd">${num(10, PAL)}<div>R. Veiga<small>Palmeiras · em campo</small></div></div><hr>
+  <div class="it is-hover">${ic('swap', 16)}Substituir<span class="sub">${ic('chev', 14).replace('m6 9 6 6 6-6', 'm9 6 6 6-6 6')}</span></div>
+  <div class="it">${ic('note', 16)}Anotar<span class="z-kbd">N</span></div>
+  <div class="it">${ic('pen', 16)}Editar<span class="z-kbd">F2</span></div><hr>
+  <div class="it danger">${ic('bench', 16)}Retirar do campo<span class="z-kbd">Del</span></div>`;
+
+/* Desenhos */
+const dk = (lbl, body) => `<div><svg viewBox="0 0 60 30">${body}</svg><span>${lbl}</span></div>`;
+const mk = (id, c) => `<defs><marker id="${id}" viewBox="0 0 10 10" refX="5.5" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M1 1 9 5 1 9 2.6 5z" fill="${c}"/></marker></defs>`;
+document.getElementById('drawkit').innerHTML =
+  dk('Seta · passe', `${mk('k1', '#b8f03c')}<path d="M8 22 Q26 4 50 14" fill="none" stroke="#b8f03c" stroke-width="1.6" stroke-linecap="round" marker-end="url(#k1)"/>`) +
+  dk('Seta tracejada · ruptura', `${mk('k2', '#f2f2f2')}<path d="M8 22 L50 9" fill="none" stroke="#f2f2f2" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3.4 2.6" marker-end="url(#k2)"/>`) +
+  dk('Área · só fundo', `<rect x="10" y="6" width="40" height="18" rx="2.5" fill="rgba(184,240,60,.2)"/>`) +
+  dk('Círculo · só fundo', `<ellipse cx="30" cy="15" rx="18" ry="10" fill="rgba(255,90,80,.24)"/>`) +
+  dk('Linha', `<path d="M8 22 L52 8" stroke="#4aa8ff" stroke-width="1.6" stroke-linecap="round"/>`) +
+  dk('Texto', `<rect x="12" y="9" width="36" height="12" rx="2" fill="rgba(6,12,8,.74)"/><text x="30" y="17.4" text-anchor="middle" font-family="Inter" font-weight="800" font-size="6" fill="#fff">Linha de 3</text>`) +
+  dk('Borracha', `<path d="M8 22 L52 8" stroke="#ffd23f" stroke-width="1.6" stroke-linecap="round"/><circle cx="30" cy="15" r="7" fill="rgba(255,90,90,.25)" stroke="#ff5a5a" stroke-width="1"/>`) +
+  dk('Bola', `<g transform="translate(24 9)">${ballSvg(12).replace('<svg width="12" height="12"', '<svg width="12" height="12" x="0" y="0"')}</g>`);
+
+/* Editor */
+const tools = ['move', 'arrow', 'line', 'rect', 'circle', 'text', 'eraser', 'ball'];
+document.getElementById('tools').innerHTML = tools.map(t => `<b class="${t === 'arrow' ? 'on' : ''}">${ic(t, 18)}</b>`).join('') + '<span class="sep"></span><b>' + ic('undo', 18) + '</b>';
+document.getElementById('palette').innerHTML = tools.map(t => `<b class="${t === 'move' ? 'on' : ''}">${ic(t, 18)}</b>`).join('') + '<span class="sep"></span><b>' + ic('undo', 18) + '</b>';
+document.getElementById('pbar').innerHTML = [['bench', 'Ao banco'], ['swap', 'Substituir'], ['note', 'Anotar'], ['library', 'Biblioteca'], ['pen', 'Editar']].map(([i, l]) => `<span>${ic(i, 18)}${l}</span>`).join('');
+document.getElementById('roster').innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 4px 12px;position:relative">
+  <span class="z-ibtn sm" style="position:absolute;left:0;top:0">${ic('eye', 16)}</span><span class="z-ibtn sm" style="position:absolute;right:0;top:0">${ic('note', 16)}</span>${crest('PAL', 48)}<b style="font-size:15.5px;font-weight:800">Palmeiras</b></div>
+  <div class="lbl" style="padding:0 10px 4px">Em campo</div>
+  ${[[21, 'Weverton'], [12, 'Mayke'], [10, 'Raphael Veiga', 1, 1], [9, 'Vitor Roque', 1], [11, 'Estêvão', 1]].map(([n, nm, d, on]) => `<div class="z-row${on ? ' on' : ''}">${num(n, PAL)}<span class="nm">${nm}</span>${d ? '<span class="dot"></span>' : ''}</div>`).join('')}
+  <div class="lbl" style="padding:12px 10px 4px">Técnico</div><div class="z-row"><span class="z-avatar" style="width:24px;height:24px;font-size:11px">AF</span><span class="nm">Abel Ferreira</span></div>
+  <div class="lbl" style="padding:12px 10px 4px">Banco</div>${[[14, 'Marcos Rocha'], [8, 'Zé Rafael']].map(([n, nm]) => `<div class="z-row"><span class="z-num bench">${n}</span><span class="nm" style="color:var(--text-2)">${nm}</span></div>`).join('')}`;
+
+/* Casca */
+document.getElementById('shell').innerHTML = `
+  <div class="rail z-glass"><span class="z-logo" style="margin-bottom:12px">Z14</span><span class="ri on">${ic('home', 20)}</span><span class="ri">${ic('library', 20)}</span><span class="sp"></span><span class="ri">${ic('help', 20)}</span><span class="ri">${ic('sun', 20)}</span><span class="z-avatar" style="width:36px;height:36px;font-size:12px">BS</span></div>
+  <div style="min-width:0">
+    <div class="topbar"><b style="font-size:26px;font-weight:800;letter-spacing:-.03em">Jogos de hoje</b><span class="z-input z-search">${ic('search', 16)}<span class="ph">Buscar equipe nos jogos de hoje</span><span class="z-kbd">Ctrl K</span></span><span class="r"><span class="z-btn primary">${ic('plus', 16)}Análise livre</span></span></div>
+    <div class="row" style="margin-bottom:14px;justify-content:space-between"><span class="row" style="gap:8px"><span class="z-chip on">Todos</span><span class="z-chip"><i class="live"></i>Ao vivo</span><span class="z-chip">Próximos</span><span class="z-chip">Encerrados</span></span><span class="z-btn ghost sm">Recolher tudo</span></div>
+    <div class="z-glass" style="padding:14px;border-radius:var(--r-xl)"><div class="z-league" style="padding:0 4px 12px">${crest('BRA', 30)}<b>Brasileirão</b><span>Rodada 36</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${[0, 1, 2].map(i => `<div class="z-skel" style="height:104px;border-radius:var(--r-lg)"></div>`).join('')}</div></div>
+  </div>`;
+
+/* Tokens */
+document.getElementById('tokendump').textContent = document.querySelector('style').textContent.split('/* =====================================================================\n   2. DOCUMENTO')[0].replace(/^\/\*[\s\S]*?\*\/\n/, '').trim();
+
+/* Tema e sumário */
+const root = document.documentElement, KEY = 'zona14_ds_doc_theme';
+function setTheme(t) {
+  root.dataset.theme = t;
+  document.querySelectorAll('[data-set]').forEach(b => b.classList.toggle('on', b.dataset.set === t));
+  try { localStorage.setItem(KEY, t); } catch (e) {}
+  requestAnimationFrame(swatches);
+}
+const hashTheme = /dark|light/.exec(location.hash);
+let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
+setTheme(hashTheme ? hashTheme[0] : saved === 'dark' ? 'dark' : 'light');
+document.querySelectorAll('[data-set]').forEach(b => { b.addEventListener('click', () => setTheme(b.dataset.set)); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTheme(b.dataset.set); } }); });
+const links = [...document.querySelectorAll('.toc a')];
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('.sec').forEach(s => io.observe(s));
+if (location.hash.includes('@')) { const id = location.hash.split('@')[1]; document.querySelectorAll('.sec, .hero').forEach(s => { if (s.id !== id) s.style.display = 'none'; }); }
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@ export const ShieldIcon: React.FC<{ size?: number }> = ({ size = 24 }) => (
 
 /** Dois escudos com um "×" entre eles: a análise de uma PARTIDA (confronto). */
 export const VersusShieldsIcon: React.FC<{ size?: number }> = ({ size = 24 }) => (
-    <span className="z14-vs-shields" aria-hidden="true">
+    <span className="home-vs-shields" aria-hidden="true">
         <ShieldIcon size={size} />
         <X size={Math.round(size * 0.5)} strokeWidth={2.6} />
         <ShieldIcon size={size} />

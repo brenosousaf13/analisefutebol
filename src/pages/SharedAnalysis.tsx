@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import TacticalField from '../components/TacticalField';
 import { analysisService, type AnalysisData } from '../services/analysisService';
 import { CoachNameDisplay } from '../components/CoachNameDisplay';
@@ -124,21 +124,22 @@ export default function SharedAnalysis() {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-panel-dark flex items-center justify-center">
-                <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
+            <div className="flex min-h-screen items-center justify-center" role="status" aria-label="Carregando a análise">
+                <span className="z-spin" />
             </div>
         );
     }
 
     if (error || !data || !activeData) {
         return (
-            <div className="min-h-screen bg-panel-dark flex items-center justify-center p-4">
-                <div className="text-center max-w-md">
-                    <h1 className="text-2xl font-bold text-white mb-2">Ops! Algo deu errado.</h1>
-                    <p className="text-gray-400 mb-6">{error || "Não foi possível carregar esta análise."}</p>
-                    <Link to="/" className="text-emerald-500 hover:text-emerald-400 font-medium">
-                        Ir para a página inicial
-                    </Link>
+            <div className="flex min-h-screen items-center justify-center p-4">
+                <div className="z-empty">
+                    <span className="ic"><AlertCircle size={22} /></span>
+                    <b>Não deu para abrir esta análise</b>
+                    <p>{error || 'O link pode ter sido desativado. Peça um novo link a quem compartilhou.'}</p>
+                    <div className="acts">
+                        <Link to="/" className="z-btn secondary">Ir para o início</Link>
+                    </div>
                 </div>
             </div>
         );
@@ -173,35 +174,35 @@ export default function SharedAnalysis() {
     const coachNotes = readCoachNotes(readAnalysisMetadata(data.events));
 
     return (
-        <div className="bg-surface-sunken text-white flex flex-col" style={{ height: '100dvh', overflow: 'hidden' }}>
+        <div className="flex flex-col text-z-text" style={{ height: '100dvh', overflow: 'hidden' }}>
             {/* Header */}
-            <header className="bg-surface-sunken px-2 py-2 lg:px-4 lg:py-3 shrink-0 z-40 relative">
+            <header className="relative z-layer-sticky shrink-0 border-b border-z-sep px-2 py-2 lg:px-4 lg:py-3">
                 {/* Nomes e placar no centro (como na tela de análise); campeonato, data e horário abaixo. */}
                 <div className="mx-auto flex max-w-7xl flex-col items-center gap-0.5">
                     <div className="grid w-full max-w-3xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 lg:gap-3">
                         <div className="flex min-w-0 items-center justify-end gap-1.5 lg:gap-2">
-                            <span className="truncate text-xs font-bold text-content-primary lg:text-[15px]">{data.homeTeam}</span>
+                            <span className="truncate text-ui font-bold text-z-text lg:text-body">{data.homeTeam}</span>
                             <TeamLogoImage logoUrl={data.homeTeamLogo} teamName={data.homeTeam} className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
                         </div>
-                        <span className="shrink-0 rounded-md bg-surface-hover px-2 py-0.5 text-[11px] font-bold tabular-nums tracking-wide text-content-primary lg:px-3 lg:py-1 lg:text-base">
-                            {computedHomeScore} : {computedAwayScore}
+                        <span className="z-tnum shrink-0 rounded-md bg-z-fill px-2 py-0.5 text-ui font-extrabold text-z-text lg:px-3 lg:py-1 lg:text-title-s">
+                            {computedHomeScore} – {computedAwayScore}
                         </span>
                         <div className="flex min-w-0 items-center justify-start gap-1.5 lg:gap-2">
                             <TeamLogoImage logoUrl={data.awayTeamLogo} teamName={data.awayTeam} className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
-                            <span className="truncate text-xs font-bold text-content-primary lg:text-[15px]">{data.awayTeam}</span>
+                            <span className="truncate text-ui font-bold text-z-text lg:text-body">{data.awayTeam}</span>
                         </div>
                     </div>
-                    <div className="flex flex-wrap items-center justify-center gap-x-2 text-[11px] text-content-muted lg:text-xs">
+                    <div className="z-caption flex flex-wrap items-center justify-center gap-x-2">
                         {data.competition && (
                             <>
                                 <span>{data.competition}</span>
-                                <span className="h-1 w-1 rounded-full bg-content-muted/60" />
+                                <span aria-hidden="true">·</span>
                             </>
                         )}
                         <span>{formatMatchDate(data.matchDate)}</span>
                         {data.matchTime && (
                             <>
-                                <span className="h-1 w-1 rounded-full bg-content-muted/60" />
+                                <span aria-hidden="true">·</span>
                                 <span>{data.matchTime}</span>
                             </>
                         )}
@@ -339,46 +340,38 @@ export default function SharedAnalysis() {
                         {/* Left Panel: Field */}
                         <div className="lg:col-span-2 flex flex-col gap-4 h-full">
                             {/* Controls */}
-                            <div className="flex items-center justify-between bg-card-bg p-2 rounded-lg border border-gray-700">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                                 {/* Team Toggle */}
-                                <div className="flex rounded-md bg-gray-800 p-1">
-                                    <button
-                                        onClick={() => setViewTeam('home')}
-                                        className={`px-4 py-1.5 text-sm font-medium rounded transition-all ${viewTeam === 'home' ? 'bg-gray-600 text-white shadow' : 'text-gray-400 hover:text-white'
-                                            }`}
-                                    >
+                                <div className="z-seg" role="group" aria-label="Time">
+                                    <button type="button" aria-pressed={viewTeam === 'home'} onClick={() => setViewTeam('home')}>
                                         {data.homeTeam}
                                     </button>
-                                    <button
-                                        onClick={() => setViewTeam('away')}
-                                        className={`px-4 py-1.5 text-sm font-medium rounded transition-all ${viewTeam === 'away' ? 'bg-gray-600 text-white shadow' : 'text-gray-400 hover:text-white'
-                                            }`}
-                                    >
+                                    <button type="button" aria-pressed={viewTeam === 'away'} onClick={() => setViewTeam('away')}>
                                         {data.awayTeam}
                                     </button>
                                 </div>
 
                                 {/* Phase Toggle */}
-                                <div className="flex rounded-md bg-gray-800 p-1">
-                                    <button
-                                        onClick={() => setActivePhase('defensive')}
-                                        className={`px-4 py-1.5 text-sm font-medium rounded transition-all ${activePhase === 'defensive' ? 'bg-emerald-600 text-white shadow' : 'text-gray-400 hover:text-white'
-                                            }`}
-                                    >
-                                        Sem Posse
+                                <div className="z-seg" role="group" aria-label="Fase">
+                                    <button type="button" aria-pressed={activePhase === 'defensive'} onClick={() => setActivePhase('defensive')}>
+                                        Sem posse
                                     </button>
-                                    <button
-                                        onClick={() => setActivePhase('offensive')}
-                                        className={`px-4 py-1.5 text-sm font-medium rounded transition-all ${activePhase === 'offensive' ? 'bg-blue-600 text-white shadow' : 'text-gray-400 hover:text-white'
-                                            }`}
-                                    >
-                                        Com Posse
+                                    <button type="button" aria-pressed={activePhase === 'offensive'} onClick={() => setActivePhase('offensive')}>
+                                        Com posse
                                     </button>
                                 </div>
                             </div>
 
                             {/* Field Wrapper */}
-                            <div className="flex-1 bg-card-bg rounded-xl border border-gray-700 shadow-xl p-4 flex items-center justify-center overflow-hidden relative">
+                            <div className="z-panel relative flex flex-1 flex-col items-center justify-center gap-2 overflow-hidden !p-4">
+                                {/* Coach */}
+                                <div className="self-start">
+                                    <CoachNameDisplay
+                                        coachName={viewTeam === 'home' ? (data.homeCoach || '') : (data.awayCoach || '')}
+                                        onSave={() => { }}
+                                        readOnly={true}
+                                    />
+                                </div>
                                 <div className="w-full max-w-[600px] aspect-[68/105]">
                                     <TacticalField
                                         players={currentTeamPlayers}
@@ -396,15 +389,6 @@ export default function SharedAnalysis() {
                                         onMoveRectangle={() => { }}
                                     />
                                 </div>
-
-                                {/* Coach Display Overlay */}
-                                <div className="absolute top-4 left-4">
-                                    <CoachNameDisplay
-                                        coachName={viewTeam === 'home' ? (data.homeCoach || '') : (data.awayCoach || '')}
-                                        onSave={() => { }}
-                                        readOnly={true}
-                                    />
-                                </div>
                             </div>
                         </div>
 
@@ -413,25 +397,20 @@ export default function SharedAnalysis() {
 
                             {/* Notes Section - scrollable */}
                             <div className="flex-1 overflow-y-auto space-y-4 pr-1">
-                                <div className="bg-card-bg rounded-xl border border-gray-700 p-5 shadow-lg">
-                                    <h3 className="text-white text-sm font-bold uppercase tracking-wider mb-2 flex items-center gap-2">
-                                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: teamColor }} />
-                                        Organização - {activePhase === 'defensive' ? 'Sem Posse' : 'Com Posse'}
+                                <div className="z-panel">
+                                    <h3 className="z-lbl m-0 mb-2 flex items-center gap-2">
+                                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: teamColor }} />
+                                        Organização · {activePhase === 'defensive' ? 'Sem posse' : 'Com posse'}
                                     </h3>
-                                    <div className="space-y-4">
-                                        <p className="text-gray-300 text-sm leading-relaxed whitespace-pre-wrap">
-                                            {activePhase === 'defensive' ? defensiveNotes : offensiveNotes || "Sem anotações para esta fase."}
-                                        </p>
-                                    </div>
+                                    <p className="m-0 whitespace-pre-wrap text-body text-z-text-2">
+                                        {activePhase === 'defensive' ? defensiveNotes : offensiveNotes || "Sem anotações para esta fase."}
+                                    </p>
                                 </div>
 
                                 {/* Timeline Section */}
                                 {data.events && data.events.length > 0 && (
-                                    <div className="bg-card-bg rounded-xl border border-gray-700 shadow-lg flex flex-col max-h-[400px]">
-                                        <div className="p-4 border-b border-gray-700 bg-gray-800/50 rounded-t-xl">
-                                            <h3 className="text-white font-bold text-sm uppercase tracking-wide">Linha do Tempo</h3>
-                                        </div>
-                                        <div className="overflow-y-auto p-2">
+                                    <div className="flex h-[400px] flex-col">
+                                        <div className="min-h-0 flex-1">
                                             <MatchTimeline
                                                 events={data.events}
                                                 onAddClick={() => { }}
@@ -444,11 +423,7 @@ export default function SharedAnalysis() {
                                 )}
 
                                 {/* Footer Badge */}
-                                <div className="text-center pt-4 opacity-50">
-                                    <p className="text-xs text-gray-500 font-mono">
-                                        Powered by <span className="text-emerald-500 font-bold">Analise.Futebol</span>
-                                    </p>
-                                </div>
+                                <p className="z-caption m-0 pt-4 text-center">Análise feita no Zona 14</p>
 
                             </div>
                         </div>

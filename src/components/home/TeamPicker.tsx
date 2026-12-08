@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { Loader2, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import TeamBadge from './TeamBadge';
 import { MIN_TEAM_SEARCH_CHARS, useTeamSearch } from '../../hooks/useTeamSearch';
 import type { TeamOption } from '../../types/teamOption';
@@ -19,10 +19,10 @@ const MAX_VISIBLE = 30;
 
 const TeamLine: React.FC<{ team: TeamOption }> = ({ team }) => (
     <>
-        <TeamBadge name={team.name} logo={team.logo} size={28} />
-        <span className="z14-picker-text">
-            <span className="z14-picker-name">{team.name}</span>
-            <span className="z14-picker-sub">{team.national ? 'Seleção' : countryLabel(team.country)}</span>
+        <TeamBadge name={team.name} logo={team.logo} size={30} />
+        <span className="nm home-picker-text">
+            <b>{team.name}</b>
+            <span className="z-caption">{team.national ? 'Seleção' : countryLabel(team.country)}</span>
         </span>
     </>
 );
@@ -58,26 +58,26 @@ const TeamPicker: React.FC<Props> = ({ label, value, onChange, excludeId, disabl
     };
 
     return (
-        <div className="z14-picker">
-            <label htmlFor={inputId} className="z14-label">{label}<span className="z14-req" aria-hidden="true"> *</span></label>
+        <div className="z-field home-picker">
+            <label htmlFor={inputId}>{label}</label>
 
             {value ? (
-                <div className="z14-picker-selected">
+                <div className="z-input home-picker-selected">
                     <TeamLine team={value} />
                     <button
                         type="button"
                         onClick={() => onChange(null)}
                         disabled={disabled}
                         aria-label={`Trocar ${label.toLowerCase()}`}
-                        className="z14-picker-clear"
+                        className="z-search-clear"
                     >
-                        <X size={14} />
+                        <X size={15} />
                     </button>
                 </div>
             ) : (
                 <>
-                    <div className="z14-field-wrap">
-                        <Search size={16} className="z14-field-icon" />
+                    <div className="z-input">
+                        <Search size={17} />
                         <input
                             id={inputId}
                             type="text"
@@ -93,17 +93,16 @@ const TeamPicker: React.FC<Props> = ({ label, value, onChange, excludeId, disabl
                             role="combobox"
                             aria-expanded={hasQuery}
                             aria-controls={`${inputId}-list`}
-                            className="z14-field z14-field-with-icon"
                         />
-                        {loading && <Loader2 size={15} className="z14-field-spin z14-spin" />}
+                        {loading && <span className="z-spin sm" aria-hidden="true" />}
                     </div>
 
                     {hasQuery && (
-                        <ul id={`${inputId}-list`} role="listbox" aria-label={`Times para ${label.toLowerCase()}`} className="z14-picker-list">
-                            {tooShort && <li className="z14-picker-note">Digite pelo menos {MIN_TEAM_SEARCH_CHARS} letras.</li>}
-                            {!tooShort && error && <li className="z14-picker-note is-warning">Não foi possível buscar os times. Tente de novo.</li>}
-                            {!tooShort && !error && !loading && options.length === 0 && <li className="z14-picker-note">Nenhum time encontrado.</li>}
-                            {!tooShort && !error && options.length === 0 && loading && <li className="z14-picker-note">Buscando…</li>}
+                        <ul id={`${inputId}-list`} role="listbox" aria-label={`Times para ${label.toLowerCase()}`} className="z-pop home-picker-list">
+                            {tooShort && <li className="z-caption home-picker-note">Digite pelo menos {MIN_TEAM_SEARCH_CHARS} letras</li>}
+                            {!tooShort && error && <li className="z-caption home-picker-note is-warning">Não deu para buscar os times. Tente de novo.</li>}
+                            {!tooShort && !error && !loading && options.length === 0 && <li className="z-caption home-picker-note">Nenhum time encontrado</li>}
+                            {!tooShort && !error && options.length === 0 && loading && <li className="z-caption home-picker-note">Buscando…</li>}
                             {options.map((team, index) => {
                                 const blocked = team.id === excludeId;
                                 return (
@@ -113,10 +112,10 @@ const TeamPicker: React.FC<Props> = ({ label, value, onChange, excludeId, disabl
                                             disabled={blocked}
                                             onClick={() => pick(team)}
                                             onMouseEnter={() => setActive(index)}
-                                            className={`z14-picker-option${index === active ? ' is-active' : ''}`}
+                                            className={`z-row home-picker-option${index === active ? ' is-active' : ''}`}
                                         >
                                             <TeamLine team={team} />
-                                            {blocked && <span className="z14-picker-sub">já escolhido</span>}
+                                            {blocked && <span className="tail">Já escolhido</span>}
                                         </button>
                                     </li>
                                 );

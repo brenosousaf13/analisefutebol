@@ -60,8 +60,8 @@ const DayStrip: React.FC<Props> = ({ value, today, days, calendarMin, onChange }
     const label = (date: string) => (date === today ? 'Hoje' : date === addDays(today, -1) ? 'Ontem' : weekdayShort(date));
 
     return (
-        <div ref={rootRef} className="z14-daystrip">
-            <div className="z14-daystrip-days" role="group" aria-label="Dias">
+        <div ref={rootRef} className="home-daystrip">
+            <div className="home-chips home-daystrip-days" role="group" aria-label="Dias">
                 {strip.map(date => {
                     const selected = date === value;
                     return (
@@ -69,38 +69,38 @@ const DayStrip: React.FC<Props> = ({ value, today, days, calendarMin, onChange }
                             key={date}
                             ref={selected ? activeRef : undefined}
                             type="button"
-                            className={`z14-day${selected ? ' is-active' : ''}`}
+                            className="z-chip"
                             aria-pressed={selected}
                             aria-label={formatLongDate(date)}
                             onClick={() => onChange(date)}
                         >
-                            <span>{label(date)}</span>
-                            <small>{date.slice(8, 10)}/{date.slice(5, 7)}</small>
+                            {label(date)}
+                            <small className="z-tnum">{date.slice(8, 10)}/{date.slice(5, 7)}</small>
                         </button>
                     );
                 })}
             </div>
             <button
                 type="button"
-                className="z14-btn z14-btn-secondary z14-daystrip-cal"
+                className="z-btn secondary sm"
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 aria-controls={open ? popoverId : undefined}
                 onClick={() => { if (!open) setView(monthOf(value)); setOpen(v => !v); }}
             >
                 <CalendarDays size={15} />
-                <span className="z14-daystrip-cal-label">Calendário</span>
+                <span className="home-daystrip-cal-label">Calendário</span>
             </button>
 
             {open && (
-                <div id={popoverId} role="dialog" aria-label="Escolher data" className="z14-calendar">
-                    <div className="z14-calendar-head">
-                        <button type="button" className="z14-icon-btn" onClick={() => setView(v => shiftMonth(v.year, v.month, -1))} disabled={!canPrevMonth} aria-label="Mês anterior"><ChevronLeft size={16} /></button>
+                <div id={popoverId} role="dialog" aria-label="Escolher data" className="z-pop home-calendar">
+                    <div className="home-calendar-head">
+                        <button type="button" className="z-ibtn sm" onClick={() => setView(v => shiftMonth(v.year, v.month, -1))} disabled={!canPrevMonth} aria-label="Mês anterior"><ChevronLeft size={16} /></button>
                         <b>{capitalize(monthTitle(view.year, view.month))}</b>
-                        <button type="button" className="z14-icon-btn" onClick={() => setView(v => shiftMonth(v.year, v.month, 1))} disabled={!canNextMonth} aria-label="Próximo mês"><ChevronRight size={16} /></button>
+                        <button type="button" className="z-ibtn sm" onClick={() => setView(v => shiftMonth(v.year, v.month, 1))} disabled={!canNextMonth} aria-label="Próximo mês"><ChevronRight size={16} /></button>
                     </div>
-                    <div className="z14-calendar-grid">
-                        {WEEKDAY_INITIALS.map((letter, index) => <span key={index} aria-hidden="true" className="z14-calendar-wd">{letter}</span>)}
+                    <div className="home-calendar-grid">
+                        {WEEKDAY_INITIALS.map((letter, index) => <span key={index} aria-hidden="true" className="z-lbl home-calendar-wd">{letter}</span>)}
                         {monthCells(view.year, view.month).map((date, index) => {
                             if (!date) return <span key={`blank-${index}`} />;
                             const disabled = date < calendarMin || date > today;
@@ -113,15 +113,15 @@ const DayStrip: React.FC<Props> = ({ value, today, days, calendarMin, onChange }
                                     onClick={() => pick(date)}
                                     aria-label={formatLongDate(date)}
                                     aria-pressed={selected}
-                                    className={`z14-calendar-day${selected ? ' is-active' : ''}${date === today ? ' is-today' : ''}`}
+                                    className={`home-calendar-day z-tnum${date === today ? ' is-today' : ''}`}
                                 >
                                     {Number(date.slice(8, 10))}
                                 </button>
                             );
                         })}
                     </div>
-                    <div className="z14-calendar-foot">
-                        <button type="button" className="z14-btn z14-btn-secondary" onClick={() => pick(today)} disabled={value === today}>Voltar para hoje</button>
+                    <div className="home-calendar-foot">
+                        <button type="button" className="z-btn ghost sm" onClick={() => pick(today)} disabled={value === today}>Voltar para hoje</button>
                     </div>
                 </div>
             )}

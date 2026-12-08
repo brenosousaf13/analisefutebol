@@ -14,7 +14,7 @@ export const CoachNameDisplay: React.FC<CoachNameDisplayProps> = ({
     onSave,
     align = 'left',
     readOnly = false,
-    placeholder = 'Nome do Técnico'
+    placeholder = 'Nome do técnico'
 }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [editedName, setEditedName] = useState(coachName);
@@ -57,31 +57,33 @@ export const CoachNameDisplay: React.FC<CoachNameDisplayProps> = ({
 
     if (isEditing) {
         return (
-            <div className={`flex items-center gap-2 ${getAlignmentClass()} bg-surface-raised p-1 rounded border border-gray-700`}>
-                <span className="text-xs text-gray-500 font-medium uppercase tracking-wider whitespace-nowrap">
-                    Técnico:
-                </span>
+            <div className={`flex items-center gap-2 ${getAlignmentClass()} z-glass !rounded-md p-1`}>
+                <span className="z-lbl whitespace-nowrap pl-1">Técnico</span>
                 <input
                     ref={inputRef}
                     type="text"
                     value={editedName}
                     onChange={(e) => setEditedName(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    className="bg-surface-overlay text-white text-sm px-2 py-1 rounded border border-gray-600 focus:outline-none focus:border-blue-500 w-40"
+                    className="z-input sm !w-40"
                     placeholder={placeholder}
                 />
                 <div className="flex items-center gap-1">
                     <button
+                        type="button"
                         onClick={handleSave}
-                        className="p-1 hover:bg-green-500/20 text-green-500 rounded transition-colors"
+                        className="z-ibtn sm"
                         title="Salvar"
+                        aria-label="Salvar"
                     >
                         <Check size={14} />
                     </button>
                     <button
+                        type="button"
                         onClick={handleCancel}
-                        className="p-1 hover:bg-red-500/20 text-red-500 rounded transition-colors"
+                        className="z-ibtn sm"
                         title="Cancelar"
+                        aria-label="Cancelar"
                     >
                         <X size={14} />
                     </button>
@@ -93,21 +95,16 @@ export const CoachNameDisplay: React.FC<CoachNameDisplayProps> = ({
     return (
         <div
             onDoubleClick={() => !readOnly && setIsEditing(true)}
-            className={`group flex items-center gap-2 ${getAlignmentClass()} ${readOnly ? '' : 'cursor-pointer hover:bg-white/5'} py-1 px-2 rounded transition-colors`}
+            className={`group flex items-center gap-2 ${getAlignmentClass()} ${readOnly ? '' : 'cursor-pointer hover:bg-z-fill-hover'} rounded-sm px-2 py-1 transition-colors duration-fast`}
         >
-            <span className="text-xs text-gray-500 font-medium uppercase tracking-wider">
-                Técnico:
-            </span>
-            <span
-                className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors"
-                style={{ color: coachName ? undefined : 'rgb(var(--c-text-3))' }}
-            >
+            <span className="z-lbl">Técnico</span>
+            <span className={`text-ui font-bold transition-colors ${coachName ? 'text-z-text-2 group-hover:text-z-text' : 'text-z-text-3'}`}>
                 {coachName || placeholder}
             </span>
             {!readOnly && (
                 <Pencil
                     size={12}
-                    className="opacity-0 group-hover:opacity-100 text-gray-500 transition-opacity"
+                    className="text-z-text-3 opacity-0 transition-opacity group-hover:opacity-100"
                 />
             )}
         </div>

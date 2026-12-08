@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
 import { dialogKeyDown } from '../../utils/dialogFocus';
 
 export interface TourStep {
@@ -17,7 +16,7 @@ interface Props {
 
 interface Layout {
     spot: { top: number; left: number; width: number; height: number };
-    bubble: { left: number; width: number; top?: number; bottom?: number; arrow: number; above: boolean };
+    bubble: { left: number; width: number; top?: number; bottom?: number };
 }
 
 const PAD = 6;
@@ -31,23 +30,22 @@ function measure(target: string): Layout | null {
     if (r.width === 0 && r.height === 0) return null; // escondido (campeonato recolhido)
     const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
-    const width = Math.min(320, vw - EDGE * 2);
+    const width = Math.min(300, vw - EDGE * 2);
     const left = Math.min(Math.max(r.left - PAD, EDGE), vw - width - EDGE);
     const above = r.top + r.height / 2 > vh / 2;
     return {
         spot: { top: r.top - PAD, left: r.left - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2 },
         bubble: {
-            left, width, above,
+            left, width,
             top: above ? undefined : r.bottom + PAD + GAP,
             bottom: above ? vh - r.top + PAD + GAP : undefined,
-            arrow: Math.min(Math.max(r.left + r.width / 2 - left, 22), width - 22),
         },
     };
 }
 
 /**
  * Tutorial do primeiro acesso: a tela escurece, o elemento explicado fica iluminado e um balão
- * mostra "1 de 2" com "Pular" e "Próximo" (formato do monday.com). Esc e ✕ também fecham.
+ * (z-tour do design system) mostra "1 de 2" com "Pular" e "Próximo". Esc fecha.
  */
 const HomeTour: React.FC<Props> = ({ steps, onFinish }) => {
     const [index, setIndex] = useState(0);
@@ -85,7 +83,7 @@ const HomeTour: React.FC<Props> = ({ steps, onFinish }) => {
     return (
         <div
             ref={rootRef}
-            className="z14-tour"
+            className="home-tour"
             role="dialog"
             aria-modal="true"
             aria-label="Tutorial"
@@ -94,23 +92,23 @@ const HomeTour: React.FC<Props> = ({ steps, onFinish }) => {
         >
             {layout ? (
                 <>
-                    <div className="z14-tour-spot" style={layout.spot} aria-hidden="true" />
+                    <div className="home-tour-spot" style={layout.spot} aria-hidden="true" />
                     <div
-                        className={`z14-tour-bubble${layout.bubble.above ? ' is-above' : ''}`}
-                        style={{ left: layout.bubble.left, width: layout.bubble.width, top: layout.bubble.top, bottom: layout.bubble.bottom, '--arrow': `${layout.bubble.arrow}px` } as React.CSSProperties}
+                        className="z-tour z-pop home-tour-bubble"
+                        style={{ left: layout.bubble.left, width: layout.bubble.width, top: layout.bubble.top, bottom: layout.bubble.bottom }}
                     >
-                        <button type="button" className="z14-tour-x" onClick={onFinish} aria-label="Fechar tutorial"><X size={14} /></button>
-                        <b className="z14-tour-title">{step.title}</b>
-                        <p className="z14-tour-text">{step.text}</p>
-                        <div className="z14-tour-foot">
-                            <span className="z14-tour-step" aria-live="polite">{index + 1} de {steps.length}</span>
-                            {!last && <button type="button" className="z14-tour-skip" onClick={onFinish}>Pular</button>}
-                            <button ref={nextRef} type="button" className="z14-tour-next" onClick={next}>{last ? 'Entendi' : 'Próximo'}</button>
+                        <span className="z-caption home-tour-step" aria-live="polite">{index + 1} de {steps.length}</span>
+                        <b>{step.title}</b>
+                        <p>{step.text}</p>
+                        <div className="ft">
+                            {!last && <button type="button" className="z-btn ghost sm" onClick={onFinish}>Pular</button>}
+                            <span className="z-caption" />
+                            <button ref={nextRef} type="button" className="z-btn primary sm" onClick={next}>{last ? 'Entendi' : 'Próximo'}</button>
                         </div>
                     </div>
                 </>
             ) : (
-                <div className="z14-tour-dim" aria-hidden="true" />
+                <div className="home-tour-dim" aria-hidden="true" />
             )}
         </div>
     );

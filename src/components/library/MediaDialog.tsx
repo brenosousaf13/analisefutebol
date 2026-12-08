@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ImagePlus, Link2 } from 'lucide-react';
+import { AlertTriangle, ImagePlus, Link2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { SavedAnalysisSummary } from '../../services/analysisService';
 import { createMedia, updateMedia, uploadMediaImage } from '../../services/libraryService';
@@ -23,9 +23,9 @@ interface Props {
 
 function PartidaSelect({ value, onChange, partidas }: { value: string; onChange: (id: string) => void; partidas: SavedAnalysisSummary[] }) {
     return (
-        <label className="lib-field">
+        <label className="z-field">
             <span>Ligar a uma partida (opcional)</span>
-            <select className="lib-select" value={value} onChange={e => onChange(e.target.value)}>
+            <select className="z-input" value={value} onChange={e => onChange(e.target.value)}>
                 <option value="">Sem ligação</option>
                 {partidas.map(p => <option key={p.id} value={p.id}>{p.titulo} · {formatDay(p.created_at)}</option>)}
             </select>
@@ -88,51 +88,61 @@ export default function MediaDialog({ editing, partidas, initialFile, available,
     };
 
     return (
-        <Modal title={editing ? 'Editar mídia' : 'Adicionar mídia'} onClose={busy ? () => undefined : onClose} labelledBy="lib-media-title">
-            {!available && !editing && <div className="lib-error-inline" style={{ marginTop: 8 }}>As mídias ainda não foram ativadas no banco de dados. Por enquanto não é possível adicionar.</div>}
-
-            {!editing && (
-                <div className="lib-modal-tabs" role="tablist" aria-label="Tipo de mídia">
-                    <button type="button" role="tab" aria-selected={mode === 'video'} onClick={() => { setMode('video'); setError(null); }}><Link2 size={14} style={{ verticalAlign: -2 }} /> Link de vídeo</button>
-                    <button type="button" role="tab" aria-selected={mode === 'imagem'} onClick={() => { setMode('imagem'); setError(null); }}><ImagePlus size={14} style={{ verticalAlign: -2 }} /> Imagem</button>
-                </div>
+        <Modal
+            title={editing ? 'Editar mídia' : 'Adicionar mídia'} onClose={busy ? () => undefined : onClose} labelledBy="lib-media-title"
+            footer={(
+                <>
+                    <button type="button" className="z-btn ghost" onClick={onClose} disabled={busy}>Cancelar</button>
+                    <button type="button" className="z-btn primary" onClick={save} disabled={busy || !canSave || (!available && !editing)}>
+                        {busy && <span className="spin" aria-hidden="true" />}{busy ? 'Salvando…' : editing ? 'Salvar' : 'Adicionar'}
+                    </button>
+                </>
             )}
+        >
+            <div className="lib-form">
+                {!available && !editing && (
+                    <div className="z-alert warning" role="status">
+                        <AlertTriangle size={18} />
+                        <span>As mídias ainda não foram ativadas no banco de dados. Por enquanto não é possível adicionar.</span>
+                    </div>
+                )}
 
-            {!editing && mode === 'video' && (
-                <label className="lib-field">
-                    <span>Link do vídeo</span>
-                    <input className="lib-input" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" inputMode="url" autoComplete="off" spellCheck={false} data-initial-focus />
-                    {url.trim() === '' && <div className="lib-hint">Funciona com links do YouTube e do Vimeo. O vídeo toca dentro do Zona.</div>}
-                    {url.trim() !== '' && !video && <div className="lib-hint is-error">Esse link não parece ser do YouTube ou do Vimeo.</div>}
-                    {video && <div className="lib-hint is-ok">{video.provider === 'youtube' ? 'YouTube' : 'Vimeo'} reconhecido.</div>}
-                    {video?.thumbnailUrl && <img src={video.thumbnailUrl} alt="" style={{ marginTop: 10, width: '100%', maxHeight: 170, objectFit: 'cover', borderRadius: 8 }} referrerPolicy="no-referrer" />}
+                {!editing && (
+                    <div className="z-seg stretch" role="tablist" aria-label="Tipo de mídia">
+                        <button type="button" role="tab" aria-selected={mode === 'video'} onClick={() => { setMode('video'); setError(null); }}><Link2 size={15} /> Link de vídeo</button>
+                        <button type="button" role="tab" aria-selected={mode === 'imagem'} onClick={() => { setMode('imagem'); setError(null); }}><ImagePlus size={15} /> Imagem</button>
+                    </div>
+                )}
+
+                {!editing && mode === 'video' && (
+                    <div className={`z-field${url.trim() !== '' && !video ? ' err' : ''}`}>
+                        <label htmlFor="lib-media-url">Link do vídeo</label>
+                        <input id="lib-media-url" className="z-input" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" inputMode="url" autoComplete="off" spellCheck={false} data-initial-focus />
+                        {url.trim() === '' && <small>Funciona com links do YouTube e do Vimeo. O vídeo toca dentro do Zona.</small>}
+                        {url.trim() !== '' && !video && <small>Esse link não parece ser do YouTube ou do Vimeo.</small>}
+                        {video && <small className="lib-hint-ok">{video.provider === 'youtube' ? 'YouTube' : 'Vimeo'} reconhecido.</small>}
+                        {video?.thumbnailUrl && <img className="lib-media-thumb" src={video.thumbnailUrl} alt="" referrerPolicy="no-referrer" />}
+                    </div>
+                )}
+
+                {!editing && mode === 'imagem' && (
+                    <div className="z-field">
+                        <span>Imagem</span>
+                        <label className="lib-drop-zone">
+                            {preview ? <img src={preview} alt="Prévia da imagem escolhida" /> : <><ImagePlus size={22} /><b>Escolher uma imagem</b><small className="z-hint">PNG, JPG, WEBP, GIF ou AVIF, até 5 MB</small></>}
+                            <input type="file" accept={IMAGE_TYPES.join(',')} hidden onChange={e => pickFile(e.target.files?.[0] ?? null)} />
+                        </label>
+                    </div>
+                )}
+
+                <label className="z-field">
+                    <span>Título{editing ? '' : ' (opcional)'}</span>
+                    <input className="z-input" value={title} onChange={e => setTitle(e.target.value)} maxLength={200} placeholder={mode === 'video' ? 'Ex.: Pressão pós-perda no 1º tempo' : 'Ex.: Bloco baixo do adversário'} autoComplete="off" data-initial-focus={editing ? true : undefined} />
                 </label>
-            )}
 
-            {!editing && mode === 'imagem' && (
-                <div className="lib-field">
-                    <span style={{ display: 'block', marginBottom: 6, fontSize: 13, fontWeight: 500, color: 'var(--z-text-2)' }}>Imagem</span>
-                    <label className="lib-drop-zone">
-                        {preview ? <img src={preview} alt="Prévia da imagem escolhida" /> : <><ImagePlus size={22} /><b>Escolher uma imagem</b><small>PNG, JPG, WEBP, GIF ou AVIF, até 5 MB</small></>}
-                        <input type="file" accept={IMAGE_TYPES.join(',')} hidden onChange={e => pickFile(e.target.files?.[0] ?? null)} />
-                    </label>
-                </div>
-            )}
+                <PartidaSelect value={partidaId} onChange={setPartidaId} partidas={sorted} />
 
-            <label className="lib-field">
-                <span>Título{editing ? '' : ' (opcional)'}</span>
-                <input className="lib-input" value={title} onChange={e => setTitle(e.target.value)} maxLength={200} placeholder={mode === 'video' ? 'Ex.: Pressão pós-perda no 1º tempo' : 'Ex.: Bloco baixo do adversário'} autoComplete="off" data-initial-focus={editing ? true : undefined} />
-            </label>
-
-            <PartidaSelect value={partidaId} onChange={setPartidaId} partidas={sorted} />
-
-            {error && <div className="lib-hint is-error" role="alert">{error}</div>}
-
-            <div className="lib-modal-actions">
-                <button type="button" className="lib-btn" onClick={onClose} disabled={busy}>Cancelar</button>
-                <button type="button" className="lib-btn is-primary" onClick={save} disabled={busy || !canSave || (!available && !editing)}>
-                    {busy ? 'Salvando…' : editing ? 'Salvar' : 'Adicionar'}
-                </button>
+                {error && <p className="z-error" role="alert">{error}</p>}
             </div>
         </Modal>
     );

@@ -61,16 +61,16 @@ const AnalysisLayout: React.FC<AnalysisLayoutProps> = ({
     }, []);
 
     return (
-        <div className="flex w-screen overflow-hidden bg-surface-sunken text-gray-100 font-sans" style={{ height: '100dvh' }}>
+        <div className="flex w-screen overflow-hidden font-ui text-z-text" style={{ height: '100dvh' }}>
             {/* Sidebar Area */}
             {sidebar && (
-                <aside className="h-full shrink-0 bg-surface-base flex flex-col z-20 border-r border-gray-800">
+                <aside className="z-glass z-layer-top my-2 ml-2 flex shrink-0 flex-col overflow-hidden">
                     {sidebar}
                 </aside>
             )}
 
             {/* Main Content Area */}
-            <main className="flex-1 h-full flex flex-col bg-surface-sunken overflow-hidden">
+            <main className="flex h-full flex-1 flex-col overflow-hidden">
                 {/* Header */}
                 <Header
                     matchInfo={matchInfo}

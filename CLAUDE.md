@@ -164,7 +164,7 @@ O menu tem três itens ([AccountMenu](src/components/account/AccountMenu.tsx)): 
 
 - **Desktop**: balão que abre na foto do perfil (canto inferior da coluna de ícones); fecha com clique fora e Esc.
 - **Celular** (abaixo de `lg`): **gaveta que sai da esquerda** ao tocar na logo do topo (`.z14-drawer*` no
-  [z14.css](src/design-system/z14.css)). Fecha com Esc, no fundo escuro, no ✕ e ao navegar; trava a rolagem da página,
+  [shell.css](src/design-system/shell.css)). Fecha com Esc, no fundo escuro, no ✕ e ao navegar; trava a rolagem da página,
   leva o foco para dentro e devolve à logo. Fechada fica com `inert`. O tema e o avatar saíram do topo do celular.
 - **Minha conta** ([Account.tsx](src/pages/Account.tsx), abas em `?aba=aparencia|ligas|perfil`): *Aparência* (tema, o
   mesmo `AppTheme` da coluna de ícones); *Ligas* (marca/desmarca as 41 de `trackedLeagues.ts`, por grupo); *Perfil*
@@ -181,7 +181,7 @@ O menu tem três itens ([AccountMenu](src/components/account/AccountMenu.tsx)): 
 
 Redesenhada em 11/2026 a partir dos wireframes do Lucas (relatório e wireframe v2 em
 `Documents/ChatGPT/Zona 14/relatorio-home/`). Usa a casca `Z14Shell` ([src/design-system/](src/design-system/),
-design system v0.3, claro/escuro) e o CSS de [z14.css](src/design-system/z14.css). A Home é o ponto de
+design system v1.0, claro/escuro) e o CSS de [home.css](src/design-system/home.css). A Home é o ponto de
 partida e tem **dois caminhos** para criar uma análise:
 
 1. **Partida real** — clicar num jogo da agenda cria a análise com a escalação da API
@@ -394,29 +394,29 @@ This is the playback path for analyses created during the Copa; keep it working.
 
 The interactive field is implemented in [src/components/SoccerField.tsx](src/components/SoccerField.tsx) and [src/components/TacticalField.tsx](src/components/TacticalField.tsx). Player positions and drawing coordinates are stored as **percentages** (0–100) relative to field dimensions, calculated with the `useFieldDimensions` hook in [src/hooks/useFieldDimensions.ts](src/hooks/useFieldDimensions.ts).
 
-### Styling
+### Styling — design system v1.0 (Vidro, 12/2026)
 
-Tailwind is configured with a custom palette in [tailwind.config.js](tailwind.config.js).
+**Fonte da verdade: [docs/design-system.html](docs/design-system.html).** Abra no navegador antes de mexer em
+qualquer tela. Cada componente tem uma versão só, todo valor vem de um token. A implementação:
 
-**Sistema novo** (usar em telas novas) — estrutura da referência Fynix traduzida
-para dark. Escala de elevação, não cores soltas:
+| Arquivo | O que tem |
+|---|---|
+| [src/design-system/ds.css](src/design-system/ds.css) | tokens (cópia do documento) e os componentes `z-*`: `z-btn` (primary/secondary/ghost/danger/danger-soft; `sm` 32 · 40 · `lg` 48; largura total com `full`, não `block`), `z-ibtn`, `z-input`/`z-search` (44 · `sm` 36), `z-seg` (único controle de abas), `z-chip`, `z-badge`, `z-scene`, `cr`/`z-avatar`/`z-logo`/`z-num` (forma-mãe 30%), `z-row`, `z-match`/`z-league`, `z-card`, `z-menu`, `z-tip`/`z-tour`, `z-modal` (+ `z-modal-layer`, `z-scrim`; 420/700/960, folha < 640), `z-toast`, `z-alert`, `z-empty`, `z-skel`, `z-spin`, `z-tools`/`z-tool`, `z-colors`/`z-swatch`, `z-pbar`, `z-switch`/`z-check`/`z-radio`. Também a **ponte** `--z-*` (nomes antigos → tokens novos): não use em código novo. |
+| [src/design-system/shell.css](src/design-system/shell.css) | casca: coluna de ícones de vidro (68 px), topo com busca, gaveta e navegação de baixo no celular |
+| `home.css`, `account.css`, `editor.css` (mesma pasta), `library.css`, `profile.css`, `TacticalField.css` | só o layout específico de cada tela, sempre com tokens |
+| [tokens.css](src/design-system/tokens.css) | canais RGB para as escalas antigas do Tailwind (`gray-*`, `lime-*`...), com valores aproximados da paleta nova. Telas Tailwind devem usar as cores `z-*` (`bg-z-glass`, `text-z-text-2`, `border-z-edge`) |
 
-| Token | Valor | Uso |
-|---|---|---|
-| `surface-base` | `#0B1111` | fundo da página |
-| `surface-sunken` | `#080D0D` | sidebar |
-| `surface-raised` | `#141A1A` | cards |
-| `surface-overlay` | `#1B2222` | linhas dentro do card, hover |
-| `surface-hover` | `#222A2A` | item interativo em hover/ativo |
-| `line` / `line-subtle` / `line-strong` | brancos com alpha | bordas e divisores |
-| `content-primary` / `-secondary` / `-muted` | `#E8EFEC` / `#9AA8A4` / `#61706C` | hierarquia de texto |
-| `rounded-card` (20px) / `rounded-control` (12px) | | raios |
-| `shadow-card` / `shadow-pop` | | elevação |
-
-**Tokens legados** (telas antigas ainda usam): `app-bg`, `card-bg`, `nav-dark`,
-`brand-primary: #27D888`, `field-green`. Não remover antes de migrar as telas.
-
-Font: Plus Jakarta Sans (Google Fonts) — a mesma da referência Fynix.
+- **Superfícies**: fundo `--bg` com manchas de luz verde (no `<html>`); painéis de vidro `--glass` (`z-glass`);
+  menus e janelas `--pop` (`z-pop`). Nunca vidro sobre vidro: dentro do painel use `--fill`.
+- **Lima é ação**: o que se clica e o que está ativo. "Ao vivo" é lima, não vermelho. Perigo/aviso: `--danger`/`--warning`.
+- **Fontes**: Manrope na interface; **Inter só no campo** (número e nome da peça). Escala `--fs-*` (11/12/13,5/15/18/24/34).
+- **Raios**: 6 · 10 · 12 · 16 · 22 e 30% (forma-mãe). O Tailwind foi remapeado: `rounded-sm` 6, `md` 10, `lg` 12, `xl` 16, `2xl` 22, `rounded-shape` 30%.
+- **Camadas**: `--z-sticky 10`, `top 20`, `rail 30`, `pop 40`, `modal 50`, `toast 60`, `tip 70` (Tailwind `z-layer-pop`, `z-layer-modal`...: sem o prefixo colidiria com os componentes). Nada fora disso.
+- **Breakpoints**: < 640 celular (janelas viram folha), 640–1023 tablet (gaveta, editor no layout do celular), ≥ 1024 desktop.
+- **Área de toque**: não há mais regra global de 44 px. Use a classe `z-hit` (área invisível de 44 px) quando precisar.
+- **Avisos**: um `<Z14Toaster>` global em `App.tsx` (não ponha outro `<Toaster>` nas páginas). No celular, a tela da
+  partida sobe os avisos com `--z-toast-bottom`.
+- **Logo**: o favicon (`docs/favicon verde.png` → `public/zona14-logo.png`, `favicon.*`), via `<Z14Logo size={...} />`.
 
 ### Deployment
 
@@ -484,7 +484,6 @@ longo numa cena: Renomear/Excluir, confirmação dentro do app); campo vertical 
   Mover, Seta, Linha, Área, Círculo, Texto, Borracha, Bola | Desfazer. Tocar numa ferramenta de desenho
   recolhe as outras e abre as 5 cores **dentro da paleta**; escolher a cor fecha **na hora**; tocar no
   campo, em "‹" ou de novo na ferramenta também. A ferramenta ativa mostra um ponto na cor escolhida.
-  O `index.css` impõe 44 px a todo botão abaixo de `lg`: os botões da paleta zeram `min-width/min-height`.
 - **Barra do jogador** ([MobilePlayerBar](src/components/analysis/MobilePlayerBar.tsx)): toque simples
   numa peça no modo Mover (`onPlayerTap` do `TacticalField`: soltar a menos de 6 px de onde desceu). Ordem:
   Ao banco, Substituir, Anotar, Biblioteca, Editar. Toque duplo abre a folha do jogador; tocar no campo
@@ -545,7 +544,7 @@ Detalhes que já custaram retrabalho:
 **Modais de time, jogador e técnico** (redesenho de 11/2026, "versão A" escolhida pelo Lucas no relatório
 `Documents/ChatGPT/Zona 14/relatorio-modal-time/` e `relatorio-modal-jogador/`; comportamento de abertura testado em
 `prototipo-abertura-modal-time/`). Os três usam a mesma casca, [EntityModalFrame](src/components/analysis/EntityModal.tsx),
-com estilo em `.z14-entity-*` no [z14.css](src/design-system/z14.css) e cores só dos tokens (valem nos dois temas):
+com estilo no [editor.css](src/design-system/editor.css) e cores só dos tokens (valem nos dois temas):
 
 - **Casca**: tamanho do time 960 x 780 (até 24 px de folga); jogador e técnico 700 x 720. Entrada de 200 ms (sobe 8 px,
   98% a 100%), saída de 120 ms (o modal fica no DOM durante a saída; testes usam `waitFor`). Fundo 55% + blur 2 px; o jogador

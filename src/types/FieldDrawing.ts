@@ -15,14 +15,16 @@ export type FieldDrawing =
 
 export type NewFieldDrawing = FieldDrawing extends infer D ? D extends FieldDrawing ? Omit<D, 'id'> : never : never;
 
+// As cinco cores de desenho do design system (--draw-*). Fixas: o campo é igual nos dois temas.
+// Desenhos antigos guardam a cor que tinham (branco, preto, verde...) e continuam assim.
 export const DRAWING_COLORS = [
-    { name: 'Branco', value: '#FFFFFF' },
-    { name: 'Preto', value: '#000000' },
-    { name: 'Vermelho', value: '#EF4444' },
-    { name: 'Amarelo', value: '#FACC15' },
-    { name: 'Verde', value: '#22C55E' },
+    { name: 'Lima', value: '#b8f03c' },
+    { name: 'Branco', value: '#f2f2f2' },
+    { name: 'Amarelo', value: '#ffd23f' },
+    { name: 'Vermelho', value: '#ff5a50' },
+    { name: 'Azul', value: '#4aa8ff' },
 ] as const;
 
 export const DEFAULT_DRAWING_COLORS: DrawingColors = {
-    arrow: '#FFFFFF', line: '#FFFFFF', rectangle: '#FFFFFF', circle: '#FFFFFF', text: '#FFFFFF',
+    arrow: '#b8f03c', line: '#b8f03c', rectangle: '#b8f03c', circle: '#b8f03c', text: '#b8f03c',
 };

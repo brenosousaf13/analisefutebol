@@ -1,7 +1,9 @@
 /** @type {import('tailwindcss').Config} */
 
-// Design system Zona 14 (v0.3): as cores vêm de variáveis CSS definidas em
-// src/design-system/tokens.css. O tema (claro/escuro) troca os valores no <html>.
+// Design system Zona 14 v1.0 (Vidro, docs/design-system.html). Tokens em src/design-system/ds.css.
+// Em telas Tailwind use as cores "z-*" (bg-z-glass, text-z-text-2, border-z-edge...), os raios da
+// escala do sistema e as fontes ui/field. As escalas gray/lime/red... continuam por compatibilidade,
+// com valores aproximados da paleta nova (tokens.css).
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 const v = name => `rgb(var(--c-${name}) / <alpha-value>)`;
 const scale = palette => Object.fromEntries(SHADES.map(s => [s, v(`${palette}-${s}`)]));
@@ -21,6 +23,9 @@ export default {
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
+    borderRadius: {
+      none: '0', sm: '6px', DEFAULT: '6px', md: '10px', lg: '12px', xl: '16px', '2xl': '22px', '3xl': '22px', full: '9999px',
+    },
     extend: {
       colors: {
         white: v('white'),
@@ -48,6 +53,16 @@ export default {
         'dashboard-page': v('bg-panel'),
         'dashboard-card': v('bg-raised'),
 
+        // Tokens do design system (valores por tema em ds.css). Sem opacidade: o token já traz a sua.
+        z: {
+          bg: 'var(--bg)', glass: 'var(--glass)', 'glass-strong': 'var(--glass-strong)', pop: 'var(--pop)',
+          fill: 'var(--fill)', 'fill-subtle': 'var(--fill-subtle)', 'fill-hover': 'var(--fill-hover)',
+          edge: 'var(--edge)', sep: 'var(--sep)', 'sep-strong': 'var(--sep-strong)',
+          text: 'var(--text)', 'text-2': 'var(--text-2)', 'text-3': 'var(--text-3)',
+          lime: 'var(--lime)', 'lime-soft': 'var(--lime-soft)', 'lime-text': 'var(--lime-text)', 'lime-ring': 'var(--lime-ring)', 'on-lime': 'var(--on-lime)',
+          danger: 'var(--danger)', 'danger-soft': 'var(--danger-soft)', warning: 'var(--warning)', 'warning-soft': 'var(--warning-soft)',
+          pitch: 'var(--pitch)', 'pitch-line': 'var(--pitch-line)', ink: 'var(--ink)',
+        },
         surface: {
           base: v('bg-panel'),
           sunken: v('bg-app'),
@@ -70,21 +85,41 @@ export default {
         'card-gradient': 'linear-gradient(to bottom right, rgb(var(--c-bg-raised)), rgb(var(--c-bg-subtle)))',
       },
       fontFamily: {
-        sans: ['InterVariable', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['Manrope', 'system-ui', 'sans-serif'],
+        ui: ['Manrope', 'system-ui', 'sans-serif'],
+        field: ['Inter', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
-        card: '12px',
-        control: '8px',
+        card: 'var(--r-lg)',
+        control: 'var(--r-md)',
+        shape: '30%',
       },
       boxShadow: {
-        card: 'none',
-        pop: 'var(--z-shadow-pop)',
+        card: 'var(--sh-1)',
+        pop: 'var(--sh-3)',
+        'z-1': 'var(--sh-1)',
+        'z-2': 'var(--sh-2)',
+        'z-3': 'var(--sh-3)',
       },
       fontSize: {
-        eyebrow: ['11px', { lineHeight: '16px', letterSpacing: '0.04em', fontWeight: '500' }],
+        eyebrow: ['11px', { lineHeight: '16px', letterSpacing: '0.07em', fontWeight: '700' }],
+        label: ['11px', { lineHeight: '16px', letterSpacing: '0.07em', fontWeight: '700' }],
+        caption: ['12px', { lineHeight: '1.45' }],
+        ui: ['13.5px', { lineHeight: '1.5' }],
+        body: ['15px', { lineHeight: '1.6' }],
+        'title-s': ['18px', { lineHeight: '1.3', letterSpacing: '-0.015em' }],
+        title: ['24px', { lineHeight: '1.2', letterSpacing: '-0.02em' }],
+        display: ['34px', { lineHeight: '1.1', letterSpacing: '-0.03em' }],
       },
       transitionDuration: {
         sidebar: '200ms',
+        fast: '120ms',
+        base: '200ms',
+        slow: '320ms',
+      },
+      zIndex: {
+        // Prefixo layer-: z-pop, z-modal, z-tip e z-toast já são componentes de ds.css.
+        'layer-sticky': '10', 'layer-top': '20', 'layer-rail': '30', 'layer-pop': '40', 'layer-modal': '50', 'layer-toast': '60', 'layer-tip': '70',
       },
     },
   },

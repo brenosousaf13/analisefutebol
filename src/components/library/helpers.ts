@@ -22,7 +22,17 @@ export function linkedText(item: LibraryItem, partidaTitle?: (id: string) => str
 }
 
 export function detailText(item: LibraryItem): string {
-    if (item.kind === 'partida') return item.analysis.home_score + item.analysis.away_score > 0 ? `Placar ${item.analysis.home_score} × ${item.analysis.away_score}` : '';
+    if (item.kind === 'partida') return item.analysis.home_score + item.analysis.away_score > 0 ? `Placar ${item.analysis.home_score} – ${item.analysis.away_score}` : '';
     if (item.kind === 'midia') return providerLabel(item.media);
     return `${item.number ? `#${item.number} · ` : ''}${item.teamName}`;
+}
+
+/** Placar com meia-risca ("2 – 1"); sem placar, só os escudos. */
+export function scoreText(a: { home_score: number; away_score: number }): string | null {
+    return a.home_score + a.away_score > 0 ? `${a.home_score} – ${a.away_score}` : null;
+}
+
+/** "Palmeiras × Flamengo" quando os dois times existem; senão, o título salvo. */
+export function matchTitle(a: { titulo: string; home_team_name: string; away_team_name: string }): string {
+    return a.home_team_name && a.away_team_name ? `${a.home_team_name} × ${a.away_team_name}` : a.titulo;
 }

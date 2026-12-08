@@ -282,6 +282,14 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
         return () => document.removeEventListener('keydown', onKey);
     }, [isMobile, readOnly, onToolChange, canUndo, onUndo]);
 
+    // Celular: os avisos (Z14Toaster) sobem para cima da paleta.
+    useEffect(() => {
+        if (!isMobile || readOnly) return;
+        const root = document.documentElement;
+        root.style.setProperty('--z-toast-bottom', 'calc(84px + env(safe-area-inset-bottom, 0px))');
+        return () => { root.style.removeProperty('--z-toast-bottom'); };
+    }, [isMobile, readOnly]);
+
     const playersToRender = useMemo(() => {
         const list: Player[] = [];
         if (possession === 'home') {
@@ -378,12 +386,12 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
         );
 
         return (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-sunken">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 {coachNotesModal}
                 {teamNotesModal}
 
                 {(tabsSlot || inlineActions) && (
-                    <div className="flex shrink-0 items-center gap-2 px-1.5 pb-1.5 pt-1">
+                    <div className="flex shrink-0 items-center gap-2 px-2 pb-2 pt-1">
                         <div className="min-w-0 flex-1">{tabsSlot}</div>
                         {inlineActions}
                     </div>
@@ -392,7 +400,7 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
                 {/* Campo: a folha do time/jogador sobe até a borda de cima dele (data-sheet-anchor). */}
                 <div
                     data-sheet-anchor=""
-                    className="relative min-h-0 w-full flex-1 overflow-hidden px-1.5"
+                    className="relative min-h-0 w-full flex-1 overflow-hidden px-2"
                     onPointerDownCapture={event => {
                         setPaletteOpen(false);
                         if (!(event.target as Element).closest('[data-field-player]')) setSelectedFieldId(null);
@@ -409,7 +417,7 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
                 </div>
 
                 {!readOnly && (
-                    <div className="relative z-[70] flex shrink-0 justify-center px-1.5 pt-2" style={{ paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
+                    <div className="relative z-layer-pop flex shrink-0 justify-center px-2 pt-2" style={{ paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
                         <div className={selectedVisible ? 'invisible' : ''}>
                             <MobileToolPalette
                                 activeTool={activeTool}
@@ -463,7 +471,7 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
         onToggleCollapsed: toggleRostersCollapsed,
     };
     return (
-        <div className="relative flex h-full flex-1 gap-2 overflow-hidden bg-surface-sunken px-2 pb-2">
+        <div className="relative flex h-full flex-1 gap-3 overflow-hidden px-3 pb-3">
             {coachNotesModal}
             {teamNotesModal}
 
@@ -486,10 +494,10 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
                 />
             )}
 
-            <div ref={centerRef} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col rounded-xl bg-surface-base">
+            <div ref={centerRef} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col">
                 {(tabsSlot || !readOnly) && (
                     <div
-                        className="relative z-[60] flex shrink-0 items-center justify-between gap-3 pb-1 pt-2.5"
+                        className="relative z-layer-pop flex shrink-0 items-center justify-between gap-3 pb-2 pt-1"
                         style={{ paddingLeft: barInset, paddingRight: barInset }}
                     >
                         <div className="min-w-0 flex-1">{tabsSlot}</div>
@@ -505,7 +513,7 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
                                 />
                                 {/* Cores da ferramenta ativa: abrem logo abaixo da barra, sobre o campo. */}
                                 {isDrawingTool(activeTool, drawingColors) && (
-                                    <div className="absolute right-0 top-[calc(100%+6px)]">
+                                    <div className="absolute right-0 top-[calc(100%+8px)]">
                                         <DrawingColorPill tool={activeTool} value={drawingColors[activeTool]} onChange={changeDrawingColor} />
                                     </div>
                                 )}
@@ -513,7 +521,7 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
                         )}
                     </div>
                 )}
-                <div className={`min-h-0 flex-1 overflow-hidden px-2 ${tabsSlot || !readOnly ? '' : 'pt-2'}`}>
+                <div className={`min-h-0 flex-1 overflow-hidden px-2 pb-4 ${tabsSlot || !readOnly ? '' : 'pt-2'}`}>
                     <TacticalField
                         {...tacticalFieldProps}
                         tabsSlot={undefined}

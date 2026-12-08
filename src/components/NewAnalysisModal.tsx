@@ -37,22 +37,22 @@ export default function NewAnalysisModal({ isOpen, onClose }: NewAnalysisModalPr
     const options: OptionCard[] = [
         {
             type: 'partida_api',
-            icon: <Settings className="w-10 h-10" />,
-            title: 'Montar Partida',
+            icon: <Settings size={22} />,
+            title: 'Montar partida',
             description: 'Selecione a liga e os times para analisar',
             available: true
         },
         {
             type: 'analise_completa',
-            icon: <Maximize className="w-10 h-10" />,
-            title: 'Análise Completa',
-            description: 'Modo Tela Cheia com escalações e reservas',
+            icon: <Maximize size={22} />,
+            title: 'Análise completa',
+            description: 'Tela cheia com escalações e reservas',
             available: true
         },
         {
             type: 'importar',
-            icon: <Upload className="w-10 h-10" />,
-            title: 'Importar Análise',
+            icon: <Upload size={22} />,
+            title: 'Importar análise',
             description: 'Importe de arquivo ou link compartilhado',
             available: false,
             fullWidth: true
@@ -187,94 +187,56 @@ export default function NewAnalysisModal({ isOpen, onClose }: NewAnalysisModalPr
         setView('selection');
     };
 
+    const optionButton = (option: OptionCard) => (
+        <button
+            key={option.type}
+            type="button"
+            onClick={() => handleSelect(option.type)}
+            disabled={!option.available || isCreating}
+            className={`z-card items-center !p-6 text-center ${option.fullWidth ? 'w-full' : ''} disabled:pointer-events-none disabled:opacity-45`}
+        >
+            <span className="mb-3 grid h-[52px] w-[52px] place-items-center rounded-shape bg-z-glass-strong text-z-text-2 shadow-z-1">
+                {option.icon}
+            </span>
+            <span className="block text-body font-extrabold text-z-text">{option.title}</span>
+            <span className="z-caption mt-1 block">{option.description}</span>
+            {!option.available && <span className="z-badge neutral mt-3">Em breve</span>}
+        </button>
+    );
+
     return (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-            <div className="bg-card-bg rounded-xl w-full max-w-5xl border border-gray-700 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] min-h-[600px]">
+        <div className="z-modal-layer" role="presentation">
+            <div className="z-scrim" onClick={onClose} />
+            <div className="z-modal lg max-h-[90vh] min-h-[600px] !max-w-5xl" role="dialog" aria-modal="true" aria-labelledby="new-analysis-title">
                 {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-gray-700 shrink-0">
-                    <div className="flex items-center gap-3">
-                        {(view === 'custom_form' || view === 'match_builder') && (
-                            <button onClick={handleBack} className="p-1 hover:bg-gray-700 rounded-full transition">
-                                <ArrowLeft className="w-5 h-5 text-gray-400" />
-                            </button>
-                        )}
-                        <h2 className="text-xl font-bold text-white">
-                            {view === 'selection' ? 'Criar Nova Análise' :
-                                view === 'match_builder' ? 'Montar Partida' : 'Configurar Partida'}
-                        </h2>
-                    </div>
-                    <button
-                        onClick={onClose}
-                        className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors"
-                    >
-                        <X className="w-5 h-5" />
+                <div className="mh border-b border-z-sep">
+                    {(view === 'custom_form' || view === 'match_builder') && (
+                        <button type="button" onClick={handleBack} className="z-ibtn sm" aria-label="Voltar">
+                            <ArrowLeft size={16} />
+                        </button>
+                    )}
+                    <h2 id="new-analysis-title">
+                        {view === 'selection' ? 'Criar análise' :
+                            view === 'match_builder' ? 'Montar partida' : 'Configurar partida'}
+                    </h2>
+                    <button type="button" onClick={onClose} className="z-ibtn sm close" aria-label="Fechar">
+                        <X size={16} />
                     </button>
                 </div>
 
                 {/* Content */}
-                <div className="p-6 overflow-y-auto custom-scrollbar flex-1">
+                <div className="mb !pt-5">
                     {view === 'selection' ? (
                         <>
-                            <p className="text-gray-400 mb-6">Escolha como deseja começar:</p>
+                            <p className="m-0 mb-5">Escolha como começar.</p>
 
                             {/* Top row - 2 columns */}
-                            <div className="grid grid-cols-2 gap-4 mb-4">
-                                {options.filter(o => !o.fullWidth).map((option) => (
-                                    <button
-                                        key={option.type}
-                                        onClick={() => handleSelect(option.type)}
-                                        disabled={!option.available || isCreating}
-                                        className={`
-                                            flex flex-col items-center justify-center p-6 rounded-xl border-2 transition-all text-center
-                                            ${option.available
-                                                ? 'border-gray-700 hover:border-green-500 hover:bg-surface-overlay cursor-pointer'
-                                                : 'border-gray-800 opacity-50 cursor-not-allowed'
-                                            }
-                                        `}
-                                    >
-                                        <div className={`mb-3 ${option.available ? 'text-green-500' : 'text-gray-600'}`}>
-                                            {option.icon}
-                                        </div>
-                                        <h3 className={`font-semibold mb-1 ${option.available ? 'text-white' : 'text-gray-500'}`}>
-                                            {option.title}
-                                        </h3>
-                                        <p className="text-sm text-gray-500">
-                                            {option.description}
-                                        </p>
-                                    </button>
-                                ))}
+                            <div className="mb-4 grid grid-cols-2 gap-4">
+                                {options.filter(o => !o.fullWidth).map(optionButton)}
                             </div>
 
                             {/* Bottom row - full width */}
-                            {options.filter(o => o.fullWidth).map((option) => (
-                                <button
-                                    key={option.type}
-                                    onClick={() => handleSelect(option.type)}
-                                    disabled={!option.available || isCreating}
-                                    className={`
-                                        w-full flex flex-col items-center justify-center p-6 rounded-xl border-2 transition-all text-center
-                                        ${option.available
-                                            ? 'border-gray-700 hover:border-green-500 hover:bg-surface-overlay cursor-pointer'
-                                            : 'border-gray-800 opacity-50 cursor-not-allowed'
-                                        }
-                                    `}
-                                >
-                                    <div className={`mb-3 ${option.available ? 'text-green-500' : 'text-gray-600'}`}>
-                                        {option.icon}
-                                    </div>
-                                    <h3 className={`font-semibold mb-1 ${option.available ? 'text-white' : 'text-gray-500'}`}>
-                                        {option.title}
-                                    </h3>
-                                    <p className="text-sm text-gray-500">
-                                        {option.description}
-                                    </p>
-                                    {!option.available && (
-                                        <span className="mt-2 text-xs text-gray-600 bg-gray-800 px-2 py-1 rounded">
-                                            Em breve
-                                        </span>
-                                    )}
-                                </button>
-                            ))}
+                            {options.filter(o => o.fullWidth).map(optionButton)}
                         </>
                     ) : view === 'match_builder' ? (
                         <div className="h-full min-h-[400px]">
@@ -285,70 +247,60 @@ export default function NewAnalysisModal({ isOpen, onClose }: NewAnalysisModalPr
                             />
                         </div>
                     ) : (
-                        <form onSubmit={handleCreateCustom} className="space-y-4">
+                        <form onSubmit={handleCreateCustom} className="flex flex-col gap-4">
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <label className="text-sm font-medium text-gray-300">Time da Casa</label>
+                                <label className="z-field">
+                                    <span>Mandante</span>
                                     <input
                                         type="text"
                                         value={customHome}
                                         onChange={(e) => setCustomHome(e.target.value)}
-                                        placeholder="Ex: Brasil"
-                                        className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-accent-green focus:ring-1 focus:ring-accent-green transition"
+                                        placeholder="Ex.: Brasil"
+                                        className="z-input"
                                         required
                                     />
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-sm font-medium text-gray-300">Time Visitante</label>
+                                </label>
+                                <label className="z-field">
+                                    <span>Visitante</span>
                                     <input
                                         type="text"
                                         value={customAway}
                                         onChange={(e) => setCustomAway(e.target.value)}
-                                        placeholder="Ex: Argentina"
-                                        className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-accent-green focus:ring-1 focus:ring-accent-green transition"
+                                        placeholder="Ex.: Argentina"
+                                        className="z-input"
                                         required
                                     />
-                                </div>
+                                </label>
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <label className="text-sm font-medium text-gray-300">Data da Partida</label>
+                                <label className="z-field">
+                                    <span>Data da partida</span>
                                     <input
                                         type="date"
                                         value={customDate}
                                         onChange={(e) => setCustomDate(e.target.value)}
-                                        className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-accent-green focus:ring-1 focus:ring-accent-green transition"
+                                        className="z-input"
                                         required
                                     />
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-sm font-medium text-gray-300">Horário</label>
+                                </label>
+                                <label className="z-field">
+                                    <span>Horário</span>
                                     <input
                                         type="time"
                                         value={customTime}
                                         onChange={(e) => setCustomTime(e.target.value)}
-                                        className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-accent-green focus:ring-1 focus:ring-accent-green transition"
+                                        className="z-input"
                                         required
                                     />
-                                </div>
+                                </label>
                             </div>
 
-                            <button
-                                type="submit"
-                                disabled={isCreating}
-                                className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-green-900/20 transition flex items-center justify-center gap-3 transform hover:scale-[1.02] active:scale-[0.98] mt-4"
-                            >
+                            <button type="submit" disabled={isCreating} className="z-btn primary lg w-full mt-4">
                                 {isCreating ? (
-                                    <>
-                                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                        Criando...
-                                    </>
+                                    <><span className="spin" />Criando análise…</>
                                 ) : (
-                                    <>
-                                        <PlusCircle className="w-6 h-6" />
-                                        Iniciar Análise
-                                    </>
+                                    <><PlusCircle size={16} />Começar análise</>
                                 )}
                             </button>
                         </form>

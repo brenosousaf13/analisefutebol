@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import toast, { Toaster } from 'react-hot-toast';
-import { CalendarDays, ChevronUp, Plus, Search, Trophy, X } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { AlertTriangle, CalendarDays, ChevronDown, Plus, Search, Trophy, X } from 'lucide-react';
 import Z14Shell from '../design-system/Z14Shell';
 import Z14MatchCard, { Z14LeagueLogo } from '../design-system/Z14MatchCard';
 import DayStrip from '../components/home/DayStrip';
@@ -40,9 +40,9 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
 ];
 
 const STATUS_EMPTY: Record<Exclude<StatusFilter, 'todos'>, string> = {
-    aovivo: 'Nenhum jogo ao vivo agora.',
-    proximos: 'Nenhum jogo por começar.',
-    encerrados: 'Nenhum jogo encerrado ainda.',
+    aovivo: 'Nenhum jogo ao vivo agora',
+    proximos: 'Nenhum jogo por começar',
+    encerrados: 'Nenhum jogo encerrado ainda',
 };
 
 function matchesStatus(fixture: ApiFixture, status: StatusFilter): boolean {
@@ -150,14 +150,11 @@ const Home: React.FC = () => {
             const { analysisId, usedRealLineups } = await createAnalysisFromFixture(fixture);
 
             if (!usedRealLineups) {
-                toast('Escalação ainda não publicada — análise criada com time padrão.', {
-                    icon: '⚠️',
-                    duration: 5000,
-                });
+                toast('Escalação ainda não saiu: a análise abre com o time padrão.', { duration: 5000 });
             }
             navigate(`/analysis-complete/saved/${analysisId}`);
         } catch {
-            toast.error('Não foi possível criar a análise deste jogo.');
+            toast.error('Não deu para criar a análise deste jogo. Tente de novo.');
             setCreatingFixtureId(null);
         }
     };
@@ -196,8 +193,8 @@ const Home: React.FC = () => {
     };
 
     const search = (
-        <div className="z14-search z14-agenda-search">
-            <Search size={18} />
+        <div className="z-input z-search home-team-search">
+            <Search size={17} />
             <input
                 ref={searchRef}
                 type="text"
@@ -210,59 +207,61 @@ const Home: React.FC = () => {
                 spellCheck={false}
             />
             {query && (
-                <button type="button" className="z14-search-clear" onClick={() => { setQuery(''); searchRef.current?.focus(); }} aria-label="Limpar busca">
+                <button type="button" className="z-search-clear" onClick={() => { setQuery(''); searchRef.current?.focus(); }} aria-label="Limpar busca">
                     <X size={15} />
                 </button>
             )}
         </div>
     );
 
+    // "+ Análise livre" no topo, ao lado da busca (no celular, só o "+").
     const freeButton = (
-        <button type="button" className="z14-btn z14-btn-primary" onClick={openFree} aria-label="Análise livre" data-tour="free-analysis">
-            <Plus size={16} strokeWidth={2.5} />
-            <span className="z14-btn-label">Análise livre</span>
+        <button type="button" className="z-btn primary home-free" onClick={openFree} aria-label="Análise livre" data-tour="free-analysis">
+            <Plus size={16} strokeWidth={2.4} />
+            <span className="home-free-label">Análise livre</span>
         </button>
     );
     const planLimited = error instanceof FootballPlanError;
 
     return (
-        <Z14Shell search={<ProfileSearchBox />} onHelp={startTour}>
-            <div className="z14-main-body">
+        <Z14Shell search={<ProfileSearchBox />} actions={freeButton} onHelp={startTour}>
+            <div className="z14-page home">
                 {searchMode ? (
                     <>
-                    <div className="z14-filters">{search}</div>
-                    <TeamGames query={query} today={today} creatingFixtureId={creatingFixtureId} onSelect={handleSelect} onCreateFree={openFree} />
+                        <div className="home-filters">{search}</div>
+                        <TeamGames query={query} today={today} creatingFixtureId={creatingFixtureId} onSelect={handleSelect} onCreateFree={openFree} />
                     </>
                 ) : (
                     <>
-                        <div className="z14-page-head">
-                            <h1>{formatDayTitle(date, today)}</h1>
-                            {freeButton}
-                        </div>
+                        <h1 className="z-display home-title">{formatDayTitle(date, today)}</h1>
 
                         {AGENDA_DATE_NAVIGATION_ENABLED && (
                             <DayStrip value={date} today={today} days={AGENDA_DAYS_BACK} calendarMin={bounds.calendarMin} onChange={changeDate} />
                         )}
 
                         {error !== null && fixtures.length > 0 && (
-                            <div role="alert" className="z14-inline-alert">
-                                <span>Não foi possível atualizar a agenda.</span>
-                                <button type="button" onClick={retry}>Tentar novamente</button>
+                            <div role="alert" className="z-alert warning home-alert">
+                                <AlertTriangle size={16} />
+                                <div>
+                                    <b>Não deu para atualizar a agenda</b>
+                                    <span>Mostrando a última lista salva.</span>
+                                    <div className="act"><button type="button" className="z-btn secondary sm" onClick={retry}>Tentar de novo</button></div>
+                                </div>
                             </div>
                         )}
 
                         {!loading && fixtures.length > 0 && (
-                            <div className="z14-filters">
-                                <div className="z14-chips" role="group" aria-label="Situação dos jogos">
+                            <div className="home-filters">
+                                <div className="home-chips" role="group" aria-label="Situação dos jogos">
                                     {STATUS_FILTERS.map(item => (
                                         <button
                                             key={item.value}
                                             type="button"
-                                            className="z14-chip"
+                                            className="z-chip"
                                             aria-pressed={status === item.value}
                                             onClick={() => setStatus(item.value)}
                                         >
-                                            {item.value === 'aovivo' && <span className="z14-chip-dot" aria-hidden="true" />}
+                                            {item.value === 'aovivo' && <i className="live" aria-hidden="true" />}
                                             {item.label}
                                         </button>
                                     ))}
@@ -271,105 +270,97 @@ const Home: React.FC = () => {
                         )}
 
                         {loading && (
-                            <div role="status" aria-label="Carregando partidas">
-                                <ul className="z14-grid">
-                                    {Array.from({ length: 6 }, (_, i) => <li key={i} className="z14-skeleton" />)}
-                                </ul>
+                            <div role="status" aria-label="Carregando partidas" className="home-groups">
+                                {[0, 1].map(block => (
+                                    <div key={block} className="z-glass home-league">
+                                        <div className="home-skel-head">
+                                            <div className="z-skel home-skel-logo" />
+                                            <div className="z-skel home-skel-name" />
+                                        </div>
+                                        <ul className="home-grid">
+                                            {[0, 1, 2].map(i => <li key={i} className="z-skel home-skel-card" />)}
+                                        </ul>
+                                    </div>
+                                ))}
                             </div>
                         )}
 
                         {!loading && error !== null && fixtures.length === 0 && (
-                            <div role="alert" className="z14-empty">
-                                <div className="z14-empty-icon"><Trophy size={18} /></div>
-                                <h3>{error instanceof FootballApiError ? error.message : 'Não foi possível carregar as partidas.'}</h3>
-                                {planLimited && <p>Datas fora desse intervalo só ficam disponíveis em um plano pago da API-Football.</p>}
-                                <div className="actions">
-                                    {planLimited && date !== today && (
-                                        <button type="button" className="z14-btn z14-btn-primary" onClick={() => changeDate(today)}>Voltar para hoje</button>
-                                    )}
-                                    <button type="button" className="z14-btn z14-btn-secondary" onClick={retry}>Tentar novamente</button>
-                                    <button type="button" className="z14-btn z14-btn-secondary" onClick={openFree}>
-                                        <Plus size={16} strokeWidth={2.5} />
-                                        Criar análise livre
-                                    </button>
-                                </div>
+                            <div role="alert" className="z-empty home-empty">
+                                <span className="ic"><Trophy size={22} /></span>
+                                <b>{error instanceof FootballApiError ? error.message : 'Não deu para carregar as partidas'}</b>
+                                <p>{planLimited ? 'Datas fora desse intervalo só ficam disponíveis em um plano pago da API-Football.' : 'Confira a conexão e tente de novo.'}</p>
+                                {planLimited && date !== today
+                                    ? <button type="button" className="z-btn primary" onClick={() => changeDate(today)}>Voltar para hoje</button>
+                                    : <button type="button" className="z-btn primary" onClick={retry}>Tentar de novo</button>}
                             </div>
                         )}
 
                         {!loading && error === null && fixtures.length === 0 && (
-                            <div className="z14-empty">
-                                <div className="z14-empty-icon"><CalendarDays size={18} /></div>
+                            <div className="z-empty home-empty">
+                                <span className="ic"><CalendarDays size={22} /></span>
                                 {hiddenByPreference ? (
                                     <>
-                                        <h3>Há jogos hoje, mas nas ligas que você ocultou.</h3>
-                                        <p>Mostre essas competições de novo em Minha conta, ou crie uma análise livre.</p>
+                                        <b>Os jogos de hoje estão nas ligas ocultas</b>
+                                        <p>Mostre essas competições de novo em Minha conta.</p>
+                                        <Link to="/conta?aba=ligas" className="z-btn primary">Escolher ligas</Link>
                                     </>
                                 ) : (
                                     <>
-                                        <h3>{date === today ? 'Não há nenhum jogo hoje.' : 'Não há nenhum jogo neste dia.'}</h3>
-                                        <p>Nenhuma das competições acompanhadas tem partida marcada. Que tal criar uma análise livre?</p>
+                                        <b>{date === today ? 'Nenhum jogo hoje' : 'Nenhum jogo neste dia'}</b>
+                                        <p>As competições que você acompanha não têm partidas {date === today ? 'hoje' : 'neste dia'}.</p>
+                                        <button type="button" className="z-btn primary" onClick={openFree}>
+                                            <Plus size={16} strokeWidth={2.4} />
+                                            Criar análise livre
+                                        </button>
                                     </>
                                 )}
-                                <div className="actions">
-                                    {hiddenByPreference && (
-                                        <Link to="/conta?aba=ligas" className="z14-btn z14-btn-secondary">Escolher ligas</Link>
-                                    )}
-                                    <button type="button" className="z14-btn z14-btn-primary" onClick={openFree}>
-                                        <Plus size={16} strokeWidth={2.5} />
-                                        Criar análise livre
-                                    </button>
-                                </div>
                             </div>
                         )}
 
                         {!loading && fixtures.length > 0 && matchCount === 0 && (
-                            <div className="z14-empty">
-                                <div className="z14-empty-icon"><Search size={18} /></div>
+                            <div className="z-empty home-empty">
+                                <span className="ic"><Search size={22} /></span>
                                 {filtering ? (
                                     <>
-                                        <h3>Nenhuma equipe encontrada</h3>
+                                        <b>Nenhuma equipe encontrada</b>
                                         <p>Nenhum jogo {date === today ? 'de hoje' : 'deste dia'} tem uma equipe com “{query.trim()}”.</p>
+                                        <button type="button" className="z-btn primary" onClick={() => { setQuery(''); focusSearch(); }}>Limpar busca</button>
                                     </>
                                 ) : (
-                                    <h3>{status === 'todos' ? 'Nenhum jogo para mostrar.' : STATUS_EMPTY[status]}</h3>
+                                    <>
+                                        <b>{status === 'todos' ? 'Nenhum jogo para mostrar' : STATUS_EMPTY[status]}</b>
+                                        <p>Troque o filtro para ver os outros jogos do dia.</p>
+                                        {status !== 'todos' && <button type="button" className="z-btn primary" onClick={() => setStatus('todos')}>Ver todos os jogos</button>}
+                                    </>
                                 )}
-                                <div className="actions">
-                                    {filtering && <button type="button" className="z14-btn z14-btn-secondary" onClick={() => { setQuery(''); focusSearch(); }}>Limpar busca</button>}
-                                    {!filtering && status !== 'todos' && <button type="button" className="z14-btn z14-btn-secondary" onClick={() => setStatus('todos')}>Ver todos os jogos</button>}
-                                    <button type="button" className="z14-btn z14-btn-primary" onClick={openFree}>
-                                        <Plus size={16} strokeWidth={2.5} />
-                                        Criar análise livre
-                                    </button>
-                                </div>
                             </div>
                         )}
 
                         {!loading && fixtures.length > 0 && (
-                            <div ref={gridRef}>
+                            <div ref={gridRef} className="home-groups">
                                 {groups.map(group => {
                                     const visibleCount = group.fixtures.filter(isVisible).length;
                                     const headingId = `league-${group.leagueId}`;
                                     const gridId = `league-grid-${group.leagueId}`;
                                     const closed = isCollapsed(group.leagueId);
                                     return (
-                                        <section key={group.leagueId} aria-labelledby={headingId} className="z14-league" hidden={visibleCount === 0}>
-                                            <h2 className="z14-league-heading">
+                                        <section key={group.leagueId} aria-labelledby={headingId} className="z-glass home-league" hidden={visibleCount === 0}>
+                                            <h2 className="home-league-heading">
                                                 <button
                                                     type="button"
-                                                    className="z14-league-head"
+                                                    className="z-league home-league-head"
                                                     aria-expanded={!closed}
                                                     aria-controls={gridId}
                                                     onClick={() => toggleLeague(group.leagueId)}
                                                 >
                                                     <Z14LeagueLogo key={group.league.logo} league={group.league} />
-                                                    <span className="z14-league-title">
-                                                        <span className="z14-league-name" id={headingId}>{group.name}</span>
-                                                        {group.subtitle && <span className="z14-league-sub">{group.subtitle}</span>}
-                                                    </span>
-                                                    <ChevronUp size={16} className={`z14-league-chev${closed ? ' is-flipped' : ''}`} aria-hidden="true" />
+                                                    <b id={headingId}>{group.name}</b>
+                                                    {group.subtitle && <span>{group.subtitle}</span>}
+                                                    <ChevronDown size={18} className={`chev${closed ? ' is-closed' : ''}`} aria-hidden="true" />
                                                 </button>
                                             </h2>
-                                            <ul id={gridId} className="z14-grid" hidden={closed}>
+                                            <ul id={gridId} className="home-grid" hidden={closed}>
                                                 {group.fixtures.map(f => (
                                                     <li
                                                         key={f.fixture.id}
@@ -394,13 +385,11 @@ const Home: React.FC = () => {
                         )}
 
                         {!loading && fixtures.length > 0 && (
-                            <div className="z14-endcard">
-                                <span className="z14-endcard-icon" aria-hidden="true"><Plus size={18} strokeWidth={2.25} /></span>
-                                <div className="z14-endcard-text">
-                                    <b>Não achou o jogo?</b>
-                                    <span>Crie uma análise livre com qualquer time da base.</span>
-                                </div>
-                                <button type="button" className="z14-btn z14-btn-secondary" onClick={openFree}>Criar análise livre</button>
+                            <div className="z-empty home-endcard">
+                                <span className="ic"><Plus size={22} /></span>
+                                <b>Não achou o jogo?</b>
+                                <p>Crie uma análise livre com qualquer time da base.</p>
+                                <button type="button" className="z-btn secondary" onClick={openFree}>Criar análise livre</button>
                             </div>
                         )}
                     </>
@@ -409,8 +398,6 @@ const Home: React.FC = () => {
 
             {freeOpen && <FreeAnalysisModal onClose={() => setFreeOpen(false)} today={today} />}
             {tourSteps && !freeOpen && <HomeTour steps={tourSteps} onFinish={finishTour} />}
-
-            <Toaster position="bottom-right" />
         </Z14Shell>
     );
 };

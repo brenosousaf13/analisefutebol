@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { apiFootballService } from '../services/apiFootballService';
 import type { ApiCountry, ApiTeam } from '../types/api-football';
-import { Loader2, Search, ChevronDown, Check } from 'lucide-react';
+import { Search, Check } from 'lucide-react';
 import { useDebounce } from '../hooks/useDebounce';
 import TeamLogoImage from './TeamLogoImage';
 
@@ -79,16 +79,16 @@ export default function TeamSelection({ label, onSelect }: TeamSelectionProps) {
     }
 
     return (
-        <div className="bg-surface-overlay rounded-xl p-4 border border-gray-700">
-            <h3 className="text-sm font-bold text-gray-300 mb-4 uppercase tracking-wider">{label}</h3>
+        <div className="rounded-lg border border-z-sep bg-z-fill-subtle p-4">
+            <h3 className="z-lbl m-0 mb-4">{label}</h3>
 
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
                 {/* Country Selection */}
-                <div className="space-y-1">
-                    <label className="text-xs text-gray-500">País</label>
-                    <div className="relative">
+                <label className="z-field">
+                    <span>País</span>
+                    <span className="relative">
                         <select
-                            className="w-full bg-surface-raised border border-gray-700 rounded-lg px-3 py-2 text-white appearance-none focus:border-green-500 focus:outline-none"
+                            className="z-input"
                             value={selectedCountry || ''}
                             onChange={(e) => {
                                 setSelectedCountry(e.target.value);
@@ -98,30 +98,28 @@ export default function TeamSelection({ label, onSelect }: TeamSelectionProps) {
                             }}
                             disabled={loadingCountries}
                         >
-                            <option value="">Selecione o país...</option>
+                            <option value="">Escolha o país</option>
                             {countries.map((c) => (
                                 <option key={c.name} value={c.name}>
                                     {c.name}
                                 </option>
                             ))}
                         </select>
-                        {loadingCountries ? (
-                            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-green-500" />
-                        ) : (
-                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+                        {loadingCountries && (
+                            <span className="z-spin sm absolute right-9 top-1/2 -translate-y-1/2" />
                         )}
-                    </div>
-                </div>
+                    </span>
+                </label>
 
                 {/* Team Search */}
-                <div className="space-y-1 relative">
-                    <label className="text-xs text-gray-500">Clube</label>
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                <div className="z-field relative">
+                    <label htmlFor={`team-search-${label}`}>Clube</label>
+                    <span className="z-input">
+                        <Search size={16} />
                         <input
+                            id={`team-search-${label}`}
                             type="text"
-                            placeholder={selectedCountry ? "Digite o nome do time..." : "Selecione um país primeiro"}
-                            className="w-full bg-surface-raised border border-gray-700 rounded-lg pl-10 pr-4 py-2 text-white focus:border-green-500 focus:outline-none disabled:opacity-50"
+                            placeholder={selectedCountry ? 'Digite o nome do time' : 'Escolha um país primeiro'}
                             value={searchTerm}
                             onChange={(e) => {
                                 setSearchTerm(e.target.value);
@@ -129,25 +127,26 @@ export default function TeamSelection({ label, onSelect }: TeamSelectionProps) {
                             }}
                             disabled={!selectedCountry}
                         />
-                        {loadingTeams && (
-                            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-green-500" />
-                        )}
-                    </div>
+                        {loadingTeams && <span className="z-spin sm" />}
+                    </span>
 
                     {/* Search Results Dropdown */}
                     {teams.length > 0 && !selectedTeam && (
-                        <div className="absolute z-10 w-full mt-1 bg-surface-raised border border-gray-700 rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar">
+                        <div className="z-menu absolute left-0 right-0 top-full mt-1 max-h-60 overflow-y-auto" role="listbox">
                             {teams.map((t) => (
                                 <button
                                     key={t.team.id}
+                                    type="button"
+                                    role="option"
+                                    aria-selected={false}
                                     onClick={() => handleTeamSelect(t)}
-                                    className="w-full flex items-center gap-3 p-3 hover:bg-surface-overlay transition border-b border-gray-800 last:border-0 text-left"
+                                    className="it !h-auto py-2"
                                 >
-                                    <TeamLogoImage logoUrl={t.team.logo} teamName={t.team.name} className="w-8 h-8 flex-shrink-0" />
-                                    <div>
-                                        <p className="font-semibold text-white text-sm">{t.team.name}</p>
-                                        <p className="text-xs text-gray-500">{t.venue.city}</p>
-                                    </div>
+                                    <TeamLogoImage logoUrl={t.team.logo} teamName={t.team.name} className="h-7 w-7 flex-shrink-0" />
+                                    <span className="min-w-0">
+                                        <span className="block truncate font-bold">{t.team.name}</span>
+                                        <span className="z-caption block">{t.venue.city}</span>
+                                    </span>
                                 </button>
                             ))}
                         </div>
@@ -156,13 +155,9 @@ export default function TeamSelection({ label, onSelect }: TeamSelectionProps) {
 
                 {/* Selected Team Preview */}
                 {selectedTeam && (
-                    <div className="mt-2 flex items-center justify-center p-4 bg-surface-raised rounded-lg border border-green-500/30 animate-fadeIn">
-                        {(() => (
-                            <>
-                                <Check className="w-5 h-5 text-green-500 mr-2" />
-                                <span className="text-green-500 text-sm font-medium">Time selecionado</span>
-                            </>
-                        ))()}
+                    <div className="z-alert info !items-center">
+                        <Check size={16} />
+                        <span>Time escolhido</span>
                     </div>
                 )}
             </div>

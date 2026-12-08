@@ -1,0 +1,108 @@
+/* Editor (tela da partida) · complementos locais do design system v1.0.
+   Só o que o ds.css não traz pronto: dica em hover, bolinhas de aviso, cápsula do placar, gaveta do
+   menu, fundo deslizante das cenas, janelas de anotação (time, jogador, técnico), a paleta do celular
+   (z-palette, definida no documento do DS e ausente do ds.css) e as ações da barra do jogador (z-pbar span).
+   Só variáveis do ds.css; nada de cor solta fora do campo. */
+
+/* ───────── Dica (z-tip) em hover/foco, só com mouse e a partir de 1024 px ───────── */
+.z14-tip-host { position: relative; display: inline-flex; }
+.z14-tip-host > .z-tip { position: absolute; left: 50%; top: calc(100% + 8px); transform: translate(-50%, -2px); opacity: 0; visibility: hidden; transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), visibility 0s linear var(--t-fast); }
+.z14-tip-host.up > .z-tip { top: auto; bottom: calc(100% + 8px); transform: translate(-50%, 2px); }
+@media (hover: hover) and (min-width: 1024px) {
+  .z14-tip-host:hover > .z-tip, .z14-tip-host:has(:focus-visible) > .z-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 500ms, 500ms, 500ms; }
+}
+@media (max-width: 1023px) { .z14-tip-host > .z-tip { display: none; } }
+
+/* ───────── Bolinhas de aviso ───────── */
+.z14-ibtn-badge { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: var(--r-full); background: var(--warning); box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+.z14-unsaved-dot { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: var(--r-full); background: var(--warning); box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+.z14-roster-dot { position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: var(--r-full); background: var(--lime-ring); box-shadow: 0 0 0 2px var(--glass-strong); pointer-events: none; }
+
+/* ───────── Topo: cápsula de vidro com campeonato | time, placar, time | data ───────── */
+@media (min-width: 1024px) {
+  .z14-match-capsule { padding: 6px 16px; border-radius: var(--r-xl); background: var(--glass); border: 1px solid var(--edge); box-shadow: var(--sh-1); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+}
+
+/* ───────── Gaveta do menu (telas de análise) ───────── */
+.z14-nav-drawer { position: absolute; top: 12px; bottom: 12px; left: 12px; width: min(300px, calc(100vw - 48px)); display: flex; flex-direction: column; padding: 12px; border-radius: var(--r-xl); transform: translateX(calc(-100% - 24px)); transition: transform var(--t-slow) var(--ease); }
+.z14-nav-drawer.is-open { transform: none; }
+.z14-nav-drawer-list.z-menu { flex: 1; min-width: 0; margin-top: 8px; padding: 0; border: 0; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; animation: none; overflow-y: auto; }
+
+/* ───────── Cenas: fundo da aba ativa desliza (bloco único, 320 ms) ───────── */
+.z14-scene-thumb { position: absolute; left: 0; top: 0; border-radius: var(--r-md); background: var(--glass-strong); border: 1px solid var(--edge); box-shadow: var(--sh-1); pointer-events: none; transition: transform var(--t-slow) var(--ease), width var(--t-slow) var(--ease), height var(--t-slow) var(--ease); }
+.z14-scenes [data-tab] { z-index: 1; }
+.z14-scenes .z-scene.is-current { color: var(--text); }
+.z14-scenes .z-scene.is-current:hover { background: transparent; }
+
+/* ───────── Janelas de anotação: time, jogador e técnico (sobre z-modal) ─────────
+   Entrada 200 ms (sobe 8 px, 98% → 100%), saída 120 ms; o modal fica no DOM durante a saída.
+   Por cima de outra janela (jogador sobre o time) o fundo usa --scrim-stacked. Até 639 px vira folha. */
+.z14-entity-layer { --z-exit: 120ms; }
+.z14-entity-layer > .z14-entity-scrim { animation: none; opacity: 0; }
+.z14-entity-layer.is-stacked > .z14-entity-scrim { background: var(--scrim-stacked); }
+.z14-entity-layer .z14-entity-panel { height: min(780px, 100%); animation: none; opacity: 0; transform: translateY(8px) scale(.98); }
+.z14-entity-layer.is-compact .z14-entity-panel { height: min(720px, 100%); }
+.z14-entity-layer[data-state="open"] > .z14-entity-scrim { opacity: 1; transition: opacity 180ms var(--ease); }
+.z14-entity-layer[data-state="open"] .z14-entity-panel { opacity: 1; transform: none; transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
+.z14-entity-layer[data-state="closing"] > .z14-entity-scrim { opacity: 0; transition: opacity 120ms ease-out; }
+.z14-entity-layer[data-state="closing"] .z14-entity-panel { opacity: 0; transform: translateY(4px) scale(.985); transition: opacity 120ms ease-out, transform 120ms ease-out; }
+.z14-entity-handle { display: none; touch-action: none; cursor: grab; }
+.z14-entity-body { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; border-top: 1px solid var(--sep); }
+.z14-entity-fade { animation: z-fade 140ms var(--ease); }
+@media (max-width: 639px) {
+  .z14-entity-layer { --z-exit: 220ms; }
+  .z14-entity-layer .z14-entity-panel, .z14-entity-layer.is-compact .z14-entity-panel { height: 92%; max-height: none; opacity: 1; transform: translateY(100%); }
+  .z14-entity-layer[data-state="open"] .z14-entity-panel { transform: none; transition: transform 320ms var(--ease); }
+  .z14-entity-layer[data-state="closing"] .z14-entity-panel { opacity: 1; transform: translateY(100%); transition: transform 220ms var(--ease); }
+  .z14-entity-handle { display: block; }
+  /* Na tela da partida a folha sobe até a borda de cima do campo; com o teclado aberto, a tela toda. */
+  .z14-entity-layer.has-anchor .z14-entity-panel { height: calc(100% - var(--z-sheet-top, 8%)); }
+  .z14-entity-layer.has-keyboard .z14-entity-panel { height: 100%; border-radius: 0; }
+  .z14-entity-layer.has-keyboard .z14-entity-handle { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .z14-entity-layer { --z-exit: 100ms; }
+  .z14-entity-layer .z14-entity-panel, .z14-entity-layer.is-compact .z14-entity-panel { transform: none !important; opacity: 0; }
+  .z14-entity-layer[data-state="open"] .z14-entity-panel { opacity: 1; transition: opacity 100ms ease-out; }
+  .z14-entity-layer[data-state="closing"] .z14-entity-panel { opacity: 0; transition: opacity 100ms ease-out; }
+  .z14-entity-fade { animation: none; }
+}
+
+/* ───────── Paleta do celular = z-palette do DS ─────────
+   Botões 40 px, r-md; ativo em vidro claro com sombra e ponto de 5 px embaixo (lima, ou a cor do
+   desenho). Ferramenta de desenho: as outras se recolhem e as 5 cores (28 px) entram uma a uma. */
+.z14-palette { --b: min(40px, calc((100vw - 56px) / 10)); display: flex; align-items: center; gap: 0; padding: 4px; max-width: calc(100vw - 12px); border-radius: var(--r-lg); }
+.z14-palette-btn { position: relative; display: grid; place-items: center; flex: none; width: var(--b); height: 40px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 1px solid transparent; border-radius: var(--r-md); background: transparent; color: var(--text-2); overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: width 220ms var(--ease), opacity 160ms var(--ease), transform 220ms var(--ease), background var(--t-fast), color var(--t-fast); }
+.z14-palette-btn:active { transform: scale(.94); }
+.z14-palette-btn.is-active { background: var(--glass-strong); border-color: var(--edge); box-shadow: var(--sh-1); color: var(--text); }
+.z14-palette-btn.is-off { color: var(--lime-text); background: var(--lime-soft); }
+.z14-palette-btn:disabled { opacity: .35; cursor: default; }
+.z14-palette-btn.is-gone { width: 0; border-width: 0; opacity: 0; transform: scale(.4); pointer-events: none; }
+.z14-palette-btn:focus-visible, .z14-palette-sw:focus-visible { outline: 2px solid var(--lime-ring); outline-offset: 1px; }
+.z14-palette-dot { position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: var(--r-full); background: var(--lime-ring); box-shadow: 0 0 0 1px rgba(0, 0, 0, .18); }
+.z14-palette-swatches { display: flex; align-items: center; width: 0; overflow: hidden; transition: width 240ms var(--ease); }
+.z14-palette.is-open .z14-palette-swatches { width: 190px; }
+.z14-palette-sw { display: grid; place-items: center; flex: none; width: 34px; height: 40px; min-width: 0; min-height: 0; margin: 0 2px; padding: 0; border: 0; border-radius: var(--r-full); background: transparent; opacity: 0; transform: scale(.3); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: opacity 120ms ease-out, transform 160ms ease-out; }
+.z14-palette-sw span { width: 28px; height: 28px; border-radius: var(--r-full); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); transition: box-shadow var(--t-fast); }
+.z14-palette-sw.is-on span { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18), 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+.z14-palette.is-open .z14-palette-sw { opacity: 1; transform: none; transition: opacity 180ms ease-out calc(60ms + var(--i, 0) * 30ms), transform 260ms cubic-bezier(.34, 1.56, .64, 1) calc(60ms + var(--i, 0) * 30ms); }
+.z14-palette-sep { flex: none; width: 1px; height: 24px; margin: 0 4px; background: var(--sep-strong); }
+@media (prefers-reduced-motion: reduce) {
+  .z14-palette-btn, .z14-palette-swatches, .z14-palette-sw, .z14-palette.is-open .z14-palette-sw { transition: opacity 120ms ease-out; }
+  .z14-palette-sw { transform: none; }
+}
+
+/* ───────── Barra do jogador = z-pbar (escura nos dois temas) com ações em coluna ───────── */
+.z14-pbar { width: min(100%, 440px); justify-content: space-between; animation: z14-pbar-in 220ms var(--ease); }
+@keyframes z14-pbar-in { from { opacity: 0; transform: translateY(10px); } }
+.z14-pbar-act { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 0; padding: 6px 4px; border: 0; border-radius: var(--r-sm); background: transparent; color: inherit; font: 700 11px/1.1 var(--font-ui); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background var(--t-fast), transform var(--t-fast); }
+.z14-pbar-act svg { color: var(--ink-text-2); }
+.z14-pbar-act:hover, .z14-pbar-act:active { background: rgba(255, 255, 255, .08); }
+.z14-pbar-act:active { transform: scale(.96); }
+.z14-pbar-act:disabled { opacity: .35; cursor: default; background: transparent; }
+.z14-pbar-act:focus-visible { outline: 2px solid var(--lime); outline-offset: 1px; }
+.z14-pbar-close { flex: none; padding: 6px 8px; align-self: stretch; }
+.z14-pbar-sep { flex: none; width: 1px; height: 28px; margin: 0 2px; background: var(--ink-edge); }
+@media (prefers-reduced-motion: reduce) { .z14-pbar { animation: z-fade 120ms ease-out; } }

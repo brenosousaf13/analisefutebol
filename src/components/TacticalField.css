@@ -1,35 +1,60 @@
-/* ── Campo e jogadores do TacticalField ───────────────────────────────
-   Gramado liso com faixas de corte e uma luz leve no centro. Tudo em gradientes/SVG compatíveis com o html2canvas (o
-   "Baixar imagem" precisa sair igual à tela): nada de
-   repeating-*-gradient, mix-blend-mode ou color-mix aqui. Sombras são
-   sempre filter: drop-shadow — o html2canvas desenha box-shadow como
-   uma forma preenchida (manchas claras no PNG), mas ignora filter.   */
+/* ── Campo do TacticalField (design system v1.0, seção "Campo") ─────────────
+   Gramado do Estádio: grama cortada em xadrez (faixas de 7,5 m claras a 3,5% e
+   transversais escuras a 4,5%), faixa fora das linhas mais escura, luz de refletor e
+   cantos escuros, com os cantos arredondados (30 px) do Vidro. Igual nos dois temas.
+   Tudo compatível com o html2canvas (o "Baixar imagem" sai igual à tela): nada de
+   repeating-*-gradient, mix-blend-mode ou color-mix aqui, e nada de box-shadow — o
+   html2canvas desenha box-shadow como forma cheia. Sombras só com filter: drop-shadow. */
 
 .z14-pitch {
     /* Medidas das marcações (cqw/cqh/cqmin) usam o próprio campo como referência. */
     container-type: size;
-    /* Campo do wireframe aprovado (11/2026): verde-escuro liso, faixas de corte
-       discretas e linhas em verde-claro. Igual nos temas claro e escuro. */
     --pitch-line: #5f8b72;
+    border-radius: 30px;
     background-color: #1c3226;
     background-image:
-        radial-gradient(ellipse 75% 65% at 50% 45%, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 70%),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.028) 50%, rgba(255, 255, 255, 0) 50%),
+        /* Cantos escuros */
+        radial-gradient(ellipse 72% 72% at 50% 50%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, 0.38) 100%),
+        /* Luz de refletor */
+        radial-gradient(ellipse 65% 65% at 50% 42%, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 70%),
+        /* Faixa fora das linhas (2 m de 105 x 68) */
+        linear-gradient(90deg, rgba(0, 0, 0, 0.12) 1.9%, rgba(0, 0, 0, 0) 1.9%, rgba(0, 0, 0, 0) 98.1%, rgba(0, 0, 0, 0.12) 98.1%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.12) 2.94%, rgba(0, 0, 0, 0) 2.94%, rgba(0, 0, 0, 0) 97.06%, rgba(0, 0, 0, 0.12) 97.06%),
+        /* Faixas transversais escuras (8 de 8,5 m) */
+        linear-gradient(180deg, rgba(0, 0, 0, 0.045) 50%, rgba(0, 0, 0, 0) 50%),
+        /* Faixas de corte claras (14 de 7,5 m) */
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 50%, rgba(255, 255, 255, 0) 50%),
         linear-gradient(180deg, #1e3528 0%, #1a2f23 100%);
-    background-size: 100% 100%, calc(100% / 14) 100%, 100% 100%;
-    background-repeat: no-repeat, repeat, no-repeat;
+    background-size: 100% 100%, 100% 100%, 100% 100%, 96.2% 100%, 100% 25%, calc(100% / 7) 100%, 100% 100%;
+    background-position: 0 0, 0 0, 0 0, 50% 0, 0 0, 0 0, 0 0;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-y, repeat-x, no-repeat;
 }
 
-/* Em pé (celular) as faixas de corte ficam deitadas. */
+/* Em pé (celular) o gramado gira junto com o campo. */
 .z14-pitch[data-orientation="vertical"] {
     background-image:
-        radial-gradient(ellipse 75% 65% at 50% 45%, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 70%),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.028) 50%, rgba(255, 255, 255, 0) 50%),
+        radial-gradient(ellipse 72% 72% at 50% 50%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, 0.38) 100%),
+        radial-gradient(ellipse 65% 65% at 58% 50%, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 70%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.12) 1.9%, rgba(0, 0, 0, 0) 1.9%, rgba(0, 0, 0, 0) 98.1%, rgba(0, 0, 0, 0.12) 98.1%),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.12) 2.94%, rgba(0, 0, 0, 0) 2.94%, rgba(0, 0, 0, 0) 97.06%, rgba(0, 0, 0, 0.12) 97.06%),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.045) 50%, rgba(0, 0, 0, 0) 50%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.035) 50%, rgba(255, 255, 255, 0) 50%),
         linear-gradient(90deg, #1e3528 0%, #1a2f23 100%);
-    background-size: 100% 100%, 100% calc(100% / 14), 100% 100%;
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 96.2%, 25% 100%, 100% calc(100% / 7), 100% 100%;
+    background-position: 0 0, 0 0, 0 0, 0 50%, 0 0, 0 0, 0 0;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat-y, no-repeat;
 }
 
-/* Marcações em cal: branco firme com um leve brilho. */
+/* Sombra do campo solto na tela. Fica numa camada própria atrás do gramado: o filtro
+   não é refeito a cada quadro do arrasto e não entra no "Baixar imagem". */
+.z14-pitch-shadow {
+    border-radius: 30px;
+    background-color: #1c3226;
+    filter: drop-shadow(0 30px 36px rgba(10, 30, 20, 0.32));
+}
+[data-theme="dark"] .z14-pitch-shadow { filter: drop-shadow(0 30px 36px rgba(0, 0, 0, 0.6)); }
+
+/* Marcações em cal: --pitch-line. */
 .z14-line {
     position: absolute;
     border: 2px solid var(--pitch-line);
@@ -46,57 +71,83 @@
 /* Gol com rede quadriculada, desenhado fora da linha de fundo. */
 .z14-goal {
     position: absolute;
-    border: 2px solid var(--pitch-line);
+    border: 2px solid #e8efe9;
     background-color: rgba(0, 0, 0, 0.16);
     background-image:
-        linear-gradient(0deg, rgba(255, 255, 255, 0.16) 1px, rgba(255, 255, 255, 0) 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.16) 1px, rgba(255, 255, 255, 0) 1px);
+        linear-gradient(0deg, rgba(255, 255, 255, 0.4) 1px, rgba(255, 255, 255, 0) 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.4) 1px, rgba(255, 255, 255, 0) 1px);
     background-size: 5px 5px;
 }
 
-/* ── Jogadores ──────────────────────────────────────────────────────
-   Quadrado de cantos arredondados (o raio vem do TSX, em px, para o
-   html2canvas desenhar igual). Fundo = "Cor principal" do time; número e
-   borda = "Borda + número". Brilho e sombra só com gradiente e filter. */
+/* Endereço do site, no canto do gramado. */
+.z14-pitch-mark {
+    font-family: Inter, system-ui, sans-serif;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0;
+    color: rgba(255, 255, 255, 0.22);
+}
+
+/* ── Peça de vidro ──────────────────────────────────────────────────
+   Raio de 30% (vem do TSX, em px, para o html2canvas), borda de 2 px, reflexo no canto de
+   cima e aro interno claro. Fundo = "Cor principal" do time; número e borda = "Borda + número". */
 .z14-piece {
-    font-family: "InterVariable", "Inter", system-ui, sans-serif;
+    position: relative;
+    font-family: Inter, system-ui, sans-serif;
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
     background-color: var(--piece-bg);
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 46%, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.2) 100%);
+    background-image:
+        radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 46%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.25) 100%);
     border: 2px solid var(--piece-accent);
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+    filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.45));
+}
+.z14-piece::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 24%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    pointer-events: none;
 }
 
-/* Peça com o menu aberto. */
+/* Peça selecionada (menu aberto ou barra do jogador): contorno lima afastado 4 px. */
 .z14-piece-selected {
-    outline: 2px solid #b8f03c;
-    outline-offset: 2px;
+    outline: 2.5px solid #b8f03c;
+    outline-offset: 4px;
 }
 
+/* Etiqueta do nome: Inter 700, caixa alta, sem letter-spacing (com ele o html2canvas
+   desenha letra por letra e abre buracos no nome da imagem baixada). */
 .z14-piece-label {
-    font-family: "InterVariable", "Inter", system-ui, sans-serif;
+    font-family: Inter, system-ui, sans-serif;
     font-weight: 700;
-    line-height: 1.1;
-    /* Sem letter-spacing: com ele o html2canvas desenha letra por letra e
-       abre buracos no nome da imagem baixada ("G. DELFI M"). */
+    line-height: 1;
     letter-spacing: 0;
+    text-transform: uppercase;
     color: #ffffff;
-    background-color: rgba(6, 12, 8, 0.74);
-    border-radius: 3px;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+    padding: 0.4em 0.8em;
+    border-radius: 999px;
+    background-color: rgba(6, 12, 8, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.z14-piece-label.is-selected {
+    background-color: #b8f03c;
+    color: #0b1402;
+    border-color: rgba(0, 0, 0, 0);
 }
 
 /* Borracha: círculo que segue o ponteiro; fica vermelho quando está sobre um desenho. */
 .z14-eraser {
     border: 2px solid rgba(255, 255, 255, 0.9);
     background-color: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6));
     transition: border-color 0.1s, background-color 0.1s;
 }
 .z14-eraser[data-hit="true"] {
-    border-color: #ff5a5a;
-    background-color: rgba(255, 90, 90, 0.25);
+    border-color: #ff5a50;
+    background-color: rgba(255, 90, 80, 0.25);
 }

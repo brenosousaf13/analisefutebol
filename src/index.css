@@ -1,20 +1,16 @@
-@import url('https://rsms.me/inter/inter.css');
-@import url('https://fonts.googleapis.com/css2?family=New+Amsterdam&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
 @import './design-system/tokens.css';
-@import './design-system/z14.css';
+@import './design-system/ds.css';
+@import './design-system/shell.css';
+@import './design-system/home.css';
+@import './design-system/account.css';
+@import './design-system/editor.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-    font-family: "InterVariable", "Inter", system-ui, sans-serif;
-    font-feature-settings: "salt" 1, "cv11" 1;
-    letter-spacing: -0.006em;
-    -webkit-font-smoothing: antialiased;
-    background-color: rgb(var(--c-bg-panel));
-    color: rgb(var(--c-text));
-}
+/* Fonte, cor e fundo do documento vêm de design-system/ds.css (Manrope na interface, Inter só no campo). */
 
 
 html,
@@ -39,36 +35,6 @@ body,
     }
 }
 
-/* Better touch targets on mobile */
-@media (max-width: 1023px) {
-
-    button,
-    [role="button"] {
-        min-height: 44px;
-        min-width: 44px;
-    }
-
-}
-
-/* Títulos H1: New Amsterdam (um único peso, por isso o peso e o espaçamento são fixados aqui). */
-h1 {
-    font-family: "New Amsterdam", "InterVariable", "Inter", sans-serif !important;
-    font-weight: 400 !important;
-    letter-spacing: 0.01em !important;
-    font-feature-settings: normal;
-}
-
-/* Barra de rolagem fina, igual ao DevLibraries */
-* {
-    scrollbar-width: thin;
-    scrollbar-color: var(--z-scrollbar-thumb) transparent;
-}
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--z-scrollbar-thumb); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--z-scrollbar-thumb-hover); }
-::-webkit-scrollbar-corner { background: transparent; }
-
 /* Verde-limão como texto no tema claro precisa de um tom escuro para ser legível. */
 [data-theme="light"] .text-brand-primary,
 [data-theme="light"] .text-brand-secondary,
@@ -88,30 +54,30 @@ h1 {
 
 .note-editor[data-empty="true"]::before {
     content: attr(data-placeholder);
-    color: rgb(var(--c-text-3));
+    color: var(--text-3);
     pointer-events: none;
 }
 
 .note-editor {
     white-space: pre-wrap;
-    caret-color: rgb(var(--c-text));
+    caret-color: var(--text);
     overflow-wrap: anywhere;
 }
 
 .note-editor ::selection {
-    background: rgb(var(--c-lime-brand) / 0.35);
+    background: var(--lime-soft);
 }
 
 .note-editor > p.is-editor-empty:first-child::before {
     content: attr(data-placeholder);
     float: left;
     height: 0;
-    color: rgb(var(--c-text-2));
+    color: var(--text-2);
     pointer-events: none;
 }
 
 .note-editor .ProseMirror-selectednode {
-    outline: 2px solid rgb(var(--c-accent-text));
+    outline: 2px solid var(--lime-text);
     outline-offset: 3px;
 }
 
@@ -133,7 +99,7 @@ h1 {
     font-weight: 800 !important;
     line-height: 1.25;
     margin: 0.6em 0 0.3em;
-    color: rgb(var(--c-text));
+    color: var(--text);
 }
 
 .note-editor h2,
@@ -142,7 +108,7 @@ h1 {
     font-weight: 700;
     line-height: 1.3;
     margin: 0.55em 0 0.25em;
-    color: rgb(var(--c-text));
+    color: var(--text);
 }
 
 .note-editor ul,
@@ -158,7 +124,7 @@ h1 {
     font-weight: 700;
     line-height: 1.4;
     margin: 0.5em 0 0.25em;
-    color: rgb(var(--c-text));
+    color: var(--text);
 }
 
 .note-editor figure,
@@ -180,8 +146,8 @@ h1 {
 .note-figure-resize {
     position: absolute; right: -6px; bottom: -6px;
     display: grid; place-items: center; width: 28px; height: 28px;
-    border: 1px solid rgb(var(--c-accent-text)); border-radius: 7px;
-    background: rgb(var(--c-bg-raised)); color: rgb(var(--c-accent-text)); cursor: nwse-resize;
+    border: 1px solid var(--lime-text); border-radius: var(--r-xs);
+    background: var(--pop); color: var(--lime-text); cursor: nwse-resize;
     opacity: 0; touch-action: none;
 }
 .note-figure:hover .note-figure-resize,
@@ -190,13 +156,13 @@ h1 {
 .note-figure.is-resizing .note-figure-resize { opacity: 1; }
 .note-figure-resize[hidden] { display: none; }
 .note-figure[data-editable="true"] figcaption { cursor: text; }
-.note-figure[data-editable="true"] figcaption:hover { color: rgb(var(--c-text)); }
+.note-figure[data-editable="true"] figcaption:hover { color: var(--text); }
 .note-figure-caption-input {
-    display: block; width: 100%; padding: 6px 8px; border: 1px solid rgb(var(--c-accent-text));
-    border-radius: 6px; background: rgb(var(--c-bg-raised)); color: rgb(var(--c-text)); font: inherit; outline: none;
+    display: block; width: 100%; padding: 6px 8px; border: 1px solid var(--lime-text);
+    border-radius: var(--r-xs); background: var(--pop); color: var(--text); font: inherit; outline: none;
 }
 .note-figure-caption-input[hidden] { display: none; }
-.note-figure-caption-error { display: block; color: rgb(var(--c-red-300)); font-size: 12px; }
+.note-figure-caption-error { display: block; color: var(--danger); font-size: 12px; }
 .note-figure-caption-error[hidden] { display: none; }
 @media (pointer: coarse) { .note-figure-resize { opacity: 1; width: 36px; height: 36px; } }
 
@@ -206,16 +172,16 @@ h1 {
     font-size: 0.8rem;
     line-height: 1.5;
     font-weight: 500;
-    color: rgb(var(--c-text-2));
+    color: var(--text-2);
 }
 
 .note-editor a[data-player-id],
 .note-content a[data-player-id] {
     display: inline;
     padding: 0.12em 0.35em;
-    border-radius: 5px;
-    background: rgb(var(--c-lime-brand) / 0.14);
-    color: rgb(var(--c-accent-text));
+    border-radius: var(--r-xs);
+    background: var(--lime-soft);
+    color: var(--lime-text);
     text-decoration: none;
     cursor: pointer;
     box-decoration-break: clone;
@@ -224,7 +190,7 @@ h1 {
 
 .note-editor a[data-player-id]:hover,
 .note-content a[data-player-id]:hover {
-    background: rgb(var(--c-lime-brand) / 0.26);
+    background: var(--lime-soft); box-shadow: inset 0 0 0 1px var(--lime-ring);
     text-decoration: underline;
 }
 
@@ -250,14 +216,14 @@ h1 {
 .note-content strong,
 .note-content b {
     font-weight: 700;
-    color: rgb(var(--c-text));
+    color: var(--text);
 }
 
 .note-editor img,
 .note-content img {
     max-width: 100%;
     height: auto;
-    border-radius: 8px;
+    border-radius: var(--r-sm);
     margin: 0.5em 0;
 }
 

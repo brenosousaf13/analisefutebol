@@ -30,25 +30,27 @@ interface Props {
 
 /** Itens do menu da conta — os mesmos no balão do desktop e na gaveta do celular. */
 const AccountMenu: React.FC<Props> = ({ identity, onNavigate, onSignOut, variant }) => (
-    <div className={`z14-account-menu is-${variant}`} role="menu" aria-label="Conta">
-        <div className="z14-popover-head" role="presentation">
+    <div className={`z-menu z14-account-menu is-${variant}`} role="menu" aria-label="Conta">
+        <div className="hd" role="presentation">
             {variant === 'drawer' && (
-                <span className="z14-avatar is-large"><AvatarImage name={identity.name} avatarUrl={identity.avatarUrl} /></span>
+                <span className="z-avatar"><AvatarImage name={identity.name} avatarUrl={identity.avatarUrl} /></span>
             )}
-            <div className="z14-popover-who">
+            <div style={{ minWidth: 0 }}>
                 <b>{identity.name}</b>
-                {identity.email && <span>{identity.email}</span>}
+                {identity.email && <small>{identity.email}</small>}
             </div>
         </div>
-        <Link to="/guia" role="menuitem" className="z14-menu-item" onClick={onNavigate}>
+        <hr />
+        <Link to="/guia" role="menuitem" className="it" onClick={onNavigate}>
             <BookOpen size={16} />
             Guia do Zona 14
         </Link>
-        <Link to="/conta" role="menuitem" className="z14-menu-item" onClick={onNavigate}>
+        <Link to="/conta" role="menuitem" className="it" onClick={onNavigate}>
             <UserCog size={16} />
             Minha conta
         </Link>
-        <button type="button" role="menuitem" className="z14-menu-item z14-menu-signout" onClick={onSignOut}>
+        <hr className="z14-menu-signout" />
+        <button type="button" role="menuitem" className="it" onClick={onSignOut}>
             <LogOut size={16} />
             Sair
         </button>

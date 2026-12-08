@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronRight, Loader2, Plus, Search } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ChevronRight, Plus, Search } from 'lucide-react';
 import TeamBadge from './TeamBadge';
-import { ShieldIcon } from './ShieldIcons';
 import { useDayFixtures } from '../../hooks/useDayFixtures';
 import { useTeamGames } from '../../hooks/useTeamGames';
 import { useTeamSearch } from '../../hooks/useTeamSearch';
@@ -28,28 +27,30 @@ const Row: React.FC<{ fixture: ApiFixture; creating: boolean; disabled: boolean;
     return (
         <button
             type="button"
-            className="z14-game"
+            className="home-game"
             disabled={disabled}
             onClick={() => onSelect(f)}
-            aria-label={`Analisar ${f.teams.home.name} contra ${f.teams.away.name}`}
+            aria-label={`Analisar ${f.teams.home.name} × ${f.teams.away.name}`}
         >
-            <span className={`z14-game-status${live ? ' is-live' : ''}`}>
-                {live ? `● ${f.fixture.status.elapsed ? `${f.fixture.status.elapsed}'` : 'Ao vivo'}` : finished ? 'Encerrado' : label}
+            <span className="home-game-status">
+                {live
+                    ? <span className="z-badge live">{f.fixture.status.elapsed ? `Ao vivo · ${f.fixture.status.elapsed}'` : 'Ao vivo'}</span>
+                    : finished ? <span className="z-badge neutral">Encerrado</span> : <span className="z-tnum">{label}</span>}
             </span>
-            <span className="z14-game-teams">
-                <span className="z14-game-team is-home">
-                    <span className="z14-game-name">{f.teams.home.name}</span>
-                    <TeamBadge name={f.teams.home.name} logo={f.teams.home.logo} size={22} />
+            <span className="home-game-teams">
+                <span className="home-game-team is-home">
+                    <span className="home-game-name">{f.teams.home.name}</span>
+                    <TeamBadge name={f.teams.home.name} logo={f.teams.home.logo} size={24} />
                 </span>
-                <span className="z14-game-score">{hasScore ? `${f.goals?.home ?? '–'} – ${f.goals?.away ?? '–'}` : '×'}</span>
-                <span className="z14-game-team">
-                    <TeamBadge name={f.teams.away.name} logo={f.teams.away.logo} size={22} />
-                    <span className="z14-game-name">{f.teams.away.name}</span>
+                <b className="home-game-score z-tnum">{hasScore ? <>{f.goals?.home ?? '–'}<i>–</i>{f.goals?.away ?? '–'}</> : <i>×</i>}</b>
+                <span className="home-game-team">
+                    <TeamBadge name={f.teams.away.name} logo={f.teams.away.logo} size={24} />
+                    <span className="home-game-name">{f.teams.away.name}</span>
                 </span>
             </span>
-            <span className="z14-game-comp">{leagueDisplayName(f.league)}</span>
-            <span className="z14-game-go" aria-hidden="true">
-                {creating ? <Loader2 size={16} className="z14-spin" /> : <ChevronRight size={16} />}
+            <span className="z-caption home-game-comp">{leagueDisplayName(f.league)}</span>
+            <span className="home-game-go" aria-hidden="true">
+                {creating ? <span className="z-spin sm" /> : <ChevronRight size={16} />}
             </span>
         </button>
     );
@@ -80,43 +81,46 @@ const TeamGames: React.FC<Props> = ({ query, today, creatingFixtureId, onSelect,
 
     if (!searching && !searchError && teams.length === 0) {
         return (
-            <div className="z14-empty">
-                <div className="z14-empty-icon"><Search size={18} /></div>
-                <h3>Nenhum time encontrado para “{query.trim()}”</h3>
-                <p>Confira o nome ou crie uma análise livre com os times da base.</p>
-                <div className="actions">
-                    <button type="button" className="z14-btn z14-btn-primary" onClick={onCreateFree}>
-                        <Plus size={16} strokeWidth={2.5} />
-                        Criar análise livre
-                    </button>
-                </div>
+            <div className="z-empty home-empty">
+                <span className="ic"><Search size={22} /></span>
+                <b>Nenhum time encontrado</b>
+                <p>Nenhum time da base tem “{query.trim()}” no nome. Confira a grafia.</p>
+                <button type="button" className="z-btn primary" onClick={onCreateFree}>
+                    <Plus size={16} strokeWidth={2.4} />
+                    Criar análise livre
+                </button>
             </div>
         );
     }
 
     if (searchError) {
         return (
-            <div role="alert" className="z14-inline-alert"><span>Não foi possível buscar os times. Tente de novo.</span></div>
+            <div role="alert" className="z-alert danger home-alert">
+                <AlertTriangle size={16} />
+                <div><b>Não deu para buscar os times</b><span>Confira a conexão e tente de novo.</span></div>
+            </div>
         );
     }
 
     return (
-        <section aria-label="Resultado da busca por time" className="z14-teamgames">
-            <h2 className="z14-section-title">Times encontrados</h2>
+        <section aria-label="Resultado da busca por time" className="home-teamgames">
+            <h2 className="z-lbl home-section-title">Times encontrados</h2>
             {searching && teams.length === 0 ? (
-                <div role="status" aria-label="Buscando times" className="z14-skeleton z14-skeleton-line" />
+                <div role="status" aria-label="Buscando times" className="home-chips">
+                    {[0, 1, 2].map(i => <span key={i} className="z-skel home-skel-chip" />)}
+                </div>
             ) : (
-                <div className="z14-teamchips" role="group" aria-label="Times encontrados">
+                <div className="home-chips" role="group" aria-label="Times encontrados">
                     {teams.slice(0, 8).map(team => (
                         <button
                             key={team.id}
                             type="button"
-                            className="z14-teamchip"
+                            className="z-chip"
                             aria-pressed={team.id === selected?.id}
                             onClick={() => setPickedId(team.id)}
                         >
-                            <ShieldIcon size={16} />
-                            <span>{team.name}</span>
+                            <TeamBadge name={team.name} logo={team.logo} size={20} />
+                            {team.name}
                             <small>{team.national ? 'Seleção' : countryLabel(team.country)}</small>
                         </button>
                     ))}
@@ -125,37 +129,37 @@ const TeamGames: React.FC<Props> = ({ query, today, creatingFixtureId, onSelect,
 
             {selected && (
                 <>
-                    <h2 className="z14-section-title">Jogos do {selected.name}</h2>
+                    <h2 className="z-title-s home-games-title">Jogos do {selected.name}</h2>
                     {gamesLoading && (
-                        <div role="status" aria-label="Carregando jogos" className="z14-game-list">
-                            {Array.from({ length: 4 }, (_, i) => <div key={i} className="z14-skeleton z14-skeleton-row" />)}
+                        <div role="status" aria-label="Carregando jogos" className="z-glass home-game-list">
+                            {Array.from({ length: 4 }, (_, i) => <div key={i} className="z-skel home-skel-row" />)}
                         </div>
                     )}
                     {!gamesLoading && history.error !== null && (
-                        <div role="alert" className="z14-inline-alert">
-                            <span>
-                                Não foi possível carregar os jogos anteriores do {selected.name}.
-                                {history.error instanceof FootballApiError && <> {history.error.message}</>}
-                            </span>
-                            <button type="button" onClick={() => setAttempt(n => n + 1)}>Tentar novamente</button>
-                        </div>
-                    )}
-                    {!gamesLoading && days.length === 0 && (
-                        <div className="z14-empty">
-                            <h3>Nenhum jogo recente do {selected.name}</h3>
-                            <p>Nas competições acompanhadas não há jogos recentes deste time.</p>
-                            <div className="actions">
-                                <button type="button" className="z14-btn z14-btn-primary" onClick={onCreateFree}>
-                                    <Plus size={16} strokeWidth={2.5} />
-                                    Criar análise livre
-                                </button>
+                        <div role="alert" className="z-alert warning home-alert">
+                            <AlertTriangle size={16} />
+                            <div>
+                                <b>Não deu para carregar os jogos anteriores do {selected.name}</b>
+                                {history.error instanceof FootballApiError && <span>{history.error.message}</span>}
+                                <div className="act"><button type="button" className="z-btn secondary sm" onClick={() => setAttempt(n => n + 1)}>Tentar de novo</button></div>
                             </div>
                         </div>
                     )}
+                    {!gamesLoading && days.length === 0 && (
+                        <div className="z-empty home-empty">
+                            <span className="ic"><CalendarDays size={22} /></span>
+                            <b>Nenhum jogo recente</b>
+                            <p>O {selected.name} não jogou nas competições que você acompanha.</p>
+                            <button type="button" className="z-btn primary" onClick={onCreateFree}>
+                                <Plus size={16} strokeWidth={2.4} />
+                                Criar análise livre
+                            </button>
+                        </div>
+                    )}
                     {days.map(group => (
-                        <div key={group.day} className="z14-day-group">
-                            <h3 className="z14-day-heading">{formatDayHeading(group.day, today)}</h3>
-                            <div className="z14-game-list">
+                        <div key={group.day} className="home-day-group">
+                            <h3 className="z-lbl home-day-heading">{formatDayHeading(group.day, today)}</h3>
+                            <div className="z-glass home-game-list">
                                 {group.games.map(game => (
                                     <Row
                                         key={game.fixture.id}

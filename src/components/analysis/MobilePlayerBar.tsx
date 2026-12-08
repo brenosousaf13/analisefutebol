@@ -1,6 +1,5 @@
 import { ArrowLeftRight, Library, NotebookPen, Pencil, UserMinus, X } from 'lucide-react';
 import type { Player } from '../../types/Player';
-import PlayerBadge from './PlayerBadge';
 
 export type PlayerBarAction = 'bench' | 'swap' | 'notes' | 'library' | 'edit';
 
@@ -13,10 +12,12 @@ const ACTIONS: { action: PlayerBarAction; label: string; Icon: typeof X }[] = [
 ];
 
 /**
- * Barra do jogador no celular: aparece no lugar da paleta ao tocar numa peça (modo Mover).
- * Ordem pedida pelo Lucas: Ao banco, Substituir, Anotar, Biblioteca, Editar.
+ * Barra do jogador no celular (z-pbar, escura nos dois temas porque fica sobre o campo): aparece no
+ * lugar da paleta ao tocar numa peça (modo Mover). A peça escolhida fica com o contorno e a etiqueta
+ * lima no campo. Ordem pedida pelo Lucas: Ao banco, Substituir, Anotar, Biblioteca, Editar.
+ * `teamName`, `color` e `bgColor` continuam na assinatura por compatibilidade.
  */
-export default function MobilePlayerBar({ player, teamName, color, bgColor, hasBench, onAction, onClose }: {
+export default function MobilePlayerBar({ player, hasBench, onAction, onClose }: {
     player: Player;
     teamName: string;
     color: string;
@@ -25,21 +26,13 @@ export default function MobilePlayerBar({ player, teamName, color, bgColor, hasB
     onAction: (action: PlayerBarAction) => void;
     onClose: () => void;
 }) {
-    return <div role="region" aria-label={'Ações de ' + player.name} className="z14-playerbar">
-        <div className="flex items-center gap-2.5 px-1">
-            <PlayerBadge number={player.number} color={color} bgColor={bgColor} size={34} />
-            <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] font-bold leading-tight">{player.name}</div>
-                <div className="truncate text-xs text-content-muted">{teamName} · em campo</div>
-            </div>
-            <button type="button" aria-label="Fechar ações do jogador" onClick={onClose} className="grid h-9 w-9 shrink-0 place-items-center rounded-control text-content-secondary transition-colors active:bg-surface-hover"><X size={18} /></button>
-        </div>
-        <div className="z14-playerbar-acts">
-            {ACTIONS.map(({ action, label, Icon }) => (
-                <button key={action} type="button" disabled={action === 'swap' && !hasBench} onClick={() => onAction(action)} className="z14-playerbar-act">
-                    <Icon size={19} />{label}
-                </button>
-            ))}
-        </div>
+    return <div role="region" aria-label={'Ações de ' + player.name} className="z-pbar z14-pbar">
+        {ACTIONS.map(({ action, label, Icon }) => (
+            <button key={action} type="button" disabled={action === 'swap' && !hasBench} onClick={() => onAction(action)} className="z14-pbar-act">
+                <Icon size={18} />{label}
+            </button>
+        ))}
+        <i aria-hidden className="z14-pbar-sep" />
+        <button type="button" aria-label="Fechar ações do jogador" onClick={onClose} className="z14-pbar-act z14-pbar-close"><X size={18} /></button>
     </div>;
 }

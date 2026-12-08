@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, UserRound } from 'lucide-react';
 import AppLayout from '../layouts/AppLayout';
 import { loadPlayerClub, loadPlayerExtras, loadPlayerProfile, type PlayerExtras } from '../services/profileService';
 import { loadPartidaPreview, type PartidaPreview, type PitchPlayer } from '../services/libraryService';
@@ -39,19 +38,19 @@ function usePreview(id: string, cache: Map<string, PartidaPreview>) {
 
 function SceneStrip({ match, isHim, cache }: { match: PlayerMatch; isHim: (p: PitchPlayer) => boolean; cache: Map<string, PartidaPreview> }) {
     const preview = usePreview(match.analysis.id, cache);
-    if (preview.status === 'loading') return <div className="prof-scenes"><div className="lib-skel prof-scene-skel" /><div className="lib-skel prof-scene-skel" /></div>;
-    if (preview.status === 'error' || !preview.data) return <p className="prof-none">Não foi possível carregar as cenas desta análise.</p>;
+    if (preview.status === 'loading') return <div className="prof-scenes"><div className="z-skel prof-scene-skel" /><div className="z-skel prof-scene-skel" /></div>;
+    if (preview.status === 'error' || !preview.data) return <p className="z-caption prof-none">Não foi possível carregar as cenas desta análise.</p>;
     const data = preview.data;
     const side = match.side;
     const scenes = data.scenes.filter(s => s[side].some(isHim));
-    if (scenes.length === 0) return <p className="prof-none">Ele não aparece em campo nas cenas desta análise.</p>;
+    if (scenes.length === 0) return <p className="z-caption prof-none">Ele não aparece em campo nas cenas desta análise.</p>;
     const focus = (p: PitchPlayer, s: Side) => s === side && isHim(p);
     return (
         <div className="prof-scenes">
             {scenes.map(s => (
                 <figure key={s.id ?? 'base'} className="prof-scene">
                     <div className="lib-pitchbox"><PitchSvg home={s.home} away={s.away} homeColor={data.homeColor} awayColor={data.awayColor} homeBgColor={data.homeBgColor} awayBgColor={data.awayBgColor} focus={focus} /></div>
-                    <figcaption>{s.title}</figcaption>
+                    <figcaption className="z-caption">{s.title}</figcaption>
                 </figure>
             ))}
         </div>
@@ -64,13 +63,13 @@ function MatchLine({ match }: { match: PlayerMatch }) {
     const a = match.analysis;
     return (
         <span className="prof-pl-match">
-            <span className="prof-pl-when">{[formatDay(a.created_at), a.competition, a.season].filter(Boolean).join(' · ')}</span>
+            <span className="z-caption prof-pl-when">{[formatDay(a.created_at), a.competition, a.season].filter(Boolean).join(' · ')}</span>
             <span className="prof-pl-vs">
-                <Crest logo={match.teamLogo} name={match.teamName} size={18} />
+                <Crest logo={match.teamLogo} name={match.teamName} size={20} />
                 <span className="x" aria-hidden="true">×</span>
-                <Crest logo={match.opponentLogo} name={match.opponent} size={18} />
+                <Crest logo={match.opponentLogo} name={match.opponent} size={20} />
                 <span className="t">{match.opponent || 'Adversário'}</span>
-                {match.score && <b className="sc">{match.score}</b>}
+                {match.score && <b className="sc z-tnum">{match.score.replace(' × ', ' – ')}</b>}
                 <ResultPill result={match.result} />
             </span>
         </span>
@@ -96,10 +95,10 @@ function Row({ match, open, onToggle, isHim, cache, onOpenEditor }: {
             {open && (
                 <div className="prof-pl-body" id={id}>
                     {match.noteText && <div className="lib-text note-content prof-pl-full" dangerouslySetInnerHTML={{ __html: playerNoteHtml(match.noteHtml) }} />}
-                    <div className="lib-label">Posicionamento do jogador</div>
+                    <div className="z-lbl lib-label">Posicionamento do jogador</div>
                     <SceneStrip match={match} isHim={isHim} cache={cache} />
                     <div className="prof-pl-actions">
-                        <button type="button" className="lib-btn is-primary" onClick={onOpenEditor}>{match.noteText ? 'Abrir análise' : 'Anotar na análise'}</button>
+                        <button type="button" className="z-btn primary" onClick={onOpenEditor}>{match.noteText ? 'Abrir análise' : 'Anotar na análise'}</button>
                     </div>
                 </div>
             )}
@@ -175,13 +174,16 @@ export default function PlayerProfile() {
     const toggle = (id: string) => setOpen(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
     let body: React.ReactNode;
-    if (status === 'loading') body = <div className="prof-loading"><div className="lib-skel" style={{ height: 96 }} /><div className="lib-skel" style={{ height: 320, marginTop: 24 }} /></div>;
+    if (status === 'loading') body = <div className="prof-loading" aria-busy="true" aria-label="Carregando"><div className="z-skel prof-skel-head" /><div className="z-skel prof-skel-body" /></div>;
     else if (status === 'error') body = <ErrorState onRetry={() => { setState(null); setAttempt(n => n + 1); }} />;
     else if (status === 'missing' || !data) body = (
-        <div className="prof-empty">
-            <h2>Nenhuma análise com este jogador</h2>
-            <p>O perfil reúne as análises que você criou em que ele aparece.</p>
-            <Link className="lib-btn" to="/biblioteca">Voltar para a Biblioteca</Link>
+        <div className="lib-empty-wrap">
+            <div className="z-empty" role="status">
+                <div className="ic"><UserRound size={24} /></div>
+                <h2>Nenhuma análise com este jogador</h2>
+                <p>O perfil reúne as análises que você criou em que ele aparece.</p>
+                <div className="acts"><Link className="z-btn secondary" to="/biblioteca">Voltar para a Biblioteca</Link></div>
+            </div>
         </div>
     );
     else {
@@ -192,12 +194,12 @@ export default function PlayerProfile() {
         body = (
             <>
                 <header className="prof-head">
-                    <PlayerAvatar playerId={data.playerId} name={data.name} large />
+                    <PlayerAvatar playerId={data.playerId} name={data.name} size={96} />
                     <div className="prof-head-txt">
-                        <h1>{number != null && <em className="prof-num">{number}</em>}{data.name}</h1>
+                        <h1 className="z-display">{number != null && <span className="z-num prof-num">{number}</span>}{data.name}</h1>
                         {team && (teamPath
-                            ? <Link className="prof-teamchip" to={teamPath}><Crest logo={team.logo} name={team.name} size={18} />{team.name}</Link>
-                            : <span className="prof-teamchip"><Crest logo={team.logo} name={team.name} size={18} />{team.name}</span>)}
+                            ? <Link className="z-chip prof-teamchip" to={teamPath}><Crest logo={team.logo} name={team.name} size={20} />{team.name}</Link>
+                            : <span className="z-chip prof-teamchip"><Crest logo={team.logo} name={team.name} size={20} />{team.name}</span>)}
                         {facts.length > 0 && <div className="prof-facts">{facts.map(f => <span key={f}>{f}</span>)}</div>}
                     </div>
                 </header>
@@ -208,18 +210,18 @@ export default function PlayerProfile() {
                         <i>·</i><b>{withNote}</b> com anotação
                         {matches[0] && <><i>·</i>última em <b>{formatDay(matches[0].analysis.created_at)}</b></>}
                     </p>
-                    <span className="spacer" />
-                    <label className="prof-toggle">
-                        <input type="checkbox" checked={onlyNoted} onChange={e => setOnlyNoted(e.target.checked)} />
-                        <span className="sw" aria-hidden="true" />Só com anotação
+                    <span className="prof-spacer" />
+                    <label className="z-opt prof-toggle">
+                        <button type="button" role="switch" className="z-switch" aria-checked={onlyNoted} aria-label="Só com anotação" onClick={() => setOnlyNoted(v => !v)} />
+                        <span aria-hidden="true">Só com anotação</span>
                     </label>
-                    {competitions.length > 1 && <SelectChip label="Competição" value={competition} onChange={setCompetition} options={[{ value: '', label: 'Todas' }, ...competitions.map(c => ({ value: c, label: c }))]} />}
+                    {competitions.length > 1 && <SelectChip label="Competição" value={competition} onChange={setCompetition} options={[{ value: '', label: 'Todas as competições' }, ...competitions.map(c => ({ value: c, label: c }))]} />}
                     <SearchInput value={query} onChange={setQuery} placeholder="Buscar nas anotações" />
                 </div>
 
-                {shown.length === 0 ? <p className="prof-none">Nenhuma partida com esses filtros.</p> : (
+                {shown.length === 0 ? <p className="z-caption prof-none">Nenhuma partida com esses filtros.</p> : (
                     <div className="prof-pl-table">
-                        <div className="prof-pl-colhead" aria-hidden="true"><span>Partida</span><span>Anotação</span></div>
+                        <div className="prof-pl-colhead z-lbl" aria-hidden="true"><span>Partida</span><span>Anotação</span></div>
                         {shown.map(m => (
                             <Row key={m.analysis.id} match={m} open={open.has(m.analysis.id)} onToggle={() => toggle(m.analysis.id)}
                                 isHim={isHim} cache={cache} onOpenEditor={() => openEditor(m.analysis.id)} />
@@ -238,7 +240,6 @@ export default function PlayerProfile() {
                     {body}
                 </div>
             </div>
-            <Toaster position="bottom-right" />
         </AppLayout>
     );
 }

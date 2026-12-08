@@ -27,13 +27,9 @@ interface Props extends PlayerMenuTarget {
     onClose: () => void;
 }
 
-const MENU_W = 240;
-const SUB_W = 232;
+const MENU_W = 248;
+const SUB_W = 248;
 const GAP = 4;
-
-const Kbd = ({ children }: { children: string }) => (
-    <kbd className="ml-auto rounded bg-surface-hover px-1.5 py-px font-sans text-[10px] font-semibold text-content-muted">{children}</kbd>
-);
 
 /**
  * Menu do botão direito sobre um jogador (peça no campo ou linha do elenco).
@@ -133,9 +129,6 @@ export default function PlayerContextMenu({
         else if (e.key === 'Enter') { e.preventDefault(); pick(list[activeIndex]); }
     };
 
-    const item = 'flex h-[34px] w-full items-center gap-2.5 whitespace-nowrap rounded-md px-2 text-left text-[13px] text-content-primary outline-none transition-colors hover:bg-surface-overlay focus-visible:bg-surface-overlay';
-    const icon = 'h-4 w-4 shrink-0 text-content-secondary';
-
     return createPortal(<>
         <div
             ref={menuRef}
@@ -144,34 +137,38 @@ export default function PlayerContextMenu({
             aria-label={`Ações de ${player.name}`}
             onKeyDown={onMenuKey}
             onContextMenu={e => e.preventDefault()}
-            className="fixed z-[130] rounded-control border border-line bg-surface-base p-1 shadow-pop outline-none"
+            className="z-menu fixed outline-none"
             style={{ left: x, top: y, width: MENU_W, visibility: 'hidden' }}
         >
-            <div className="mb-1 flex items-center gap-2.5 border-b border-line px-2 pb-2.5 pt-1.5">
+            <div className="hd">
                 <PlayerBadge number={player.number} color={teamColor} bgColor={teamBgColor} bench={!onField} size={24} />
                 <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold text-content-primary">{player.name}</p>
-                    <p className="text-[11px] text-content-muted">{onField ? 'Em campo' : 'No banco'}</p>
+                    <span className="block truncate">{player.name}</span>
+                    <small>{onField ? 'Em campo' : 'No banco'}</small>
                 </div>
             </div>
-            {!onField && <button type="button" role="menuitem" className={item} onClick={run(onPromote)}><UserPlus className={icon} />Colocar em campo<Kbd>Enter</Kbd></button>}
+            <hr />
+            {!onField && <button type="button" role="menuitem" className="it" onClick={run(onPromote)}><UserPlus size={16} />Colocar em campo<span className="z-kbd">Enter</span></button>}
             <button
                 ref={subItemRef}
                 type="button"
                 role="menuitem"
                 aria-haspopup="menu"
                 aria-expanded={subOpen}
-                className={`${item} ${subOpen ? 'bg-surface-overlay' : ''}`}
+                className={`it ${subOpen ? 'is-active' : ''}`}
                 onClick={() => (subOpen ? closeSub() : openSub())}
                 onMouseEnter={() => { if (!subOpen) openSub(); }}
             >
-                <ArrowLeftRight className={icon} />{onField ? 'Substituir' : 'Substituir um titular'}
-                <Kbd>S</Kbd><ChevronRight className="-mr-0.5 h-3.5 w-3.5 shrink-0 text-content-muted" />
+                <ArrowLeftRight size={16} />{onField ? 'Substituir' : 'Substituir um titular'}
+                <span className="z-kbd">S</span><ChevronRight size={14} className="-mr-0.5 !text-z-text-3" />
             </button>
-            {onField && <button type="button" role="menuitem" className={item} onClick={run(onRemove)} onMouseEnter={() => subOpen && closeSub()}><UserMinus className={icon} />Retirar do campo<Kbd>Del</Kbd></button>}
-            <div className="mx-2 my-1 h-px bg-line" />
-            <button type="button" role="menuitem" className={item} onClick={run(onNotes)} onMouseEnter={() => subOpen && closeSub()}><NotebookPen className={icon} />Anotar<Kbd>N</Kbd></button>
-            <button type="button" role="menuitem" className={item} onClick={run(onEdit)} onMouseEnter={() => subOpen && closeSub()}><Pencil className={icon} />Editar<Kbd>F2</Kbd></button>
+            <button type="button" role="menuitem" className="it" onClick={run(onNotes)} onMouseEnter={() => subOpen && closeSub()}><NotebookPen size={16} />Anotar<span className="z-kbd">N</span></button>
+            <button type="button" role="menuitem" className="it" onClick={run(onEdit)} onMouseEnter={() => subOpen && closeSub()}><Pencil size={16} />Editar<span className="z-kbd">F2</span></button>
+            {/* A ação perigosa fica por último, em vermelho. */}
+            {onField && <>
+                <hr />
+                <button type="button" role="menuitem" className="it danger" onClick={run(onRemove)} onMouseEnter={() => subOpen && closeSub()}><UserMinus size={16} />Retirar do campo<span className="z-kbd">Del</span></button>
+            </>}
         </div>
 
         {subOpen && (
@@ -181,26 +178,25 @@ export default function PlayerContextMenu({
                 aria-label={onField ? 'Quem entra' : 'Quem sai'}
                 onKeyDown={onSubKey}
                 onContextMenu={e => e.preventDefault()}
-                className="fixed z-[131] flex max-h-[min(420px,calc(100dvh-16px))] flex-col rounded-control border border-line bg-surface-base p-1 shadow-pop"
+                className="z-menu fixed flex max-h-[min(420px,calc(100dvh-16px))] flex-col"
                 style={{ left: 0, top: 0, width: SUB_W, visibility: 'hidden' }}
             >
-                <p className="px-2 pb-1.5 pt-1 text-[11px] text-content-muted">
-                    {onField ? <>Sai <b className="font-semibold text-content-primary">{player.number} {player.name}</b>. Quem entra?</> : <>Entra <b className="font-semibold text-content-primary">{player.number} {player.name}</b>. Quem sai?</>}
+                <p className="z-caption px-2.5 pb-2 pt-1.5 !font-semibold">
+                    {onField ? <>Sai <b className="font-extrabold text-z-text">{player.number} {player.name}</b>. Quem entra?</> : <>Entra <b className="font-extrabold text-z-text">{player.number} {player.name}</b>. Quem sai?</>}
                 </p>
-                <label className="mx-1 mb-1 flex h-8 items-center gap-2 rounded-md border border-transparent bg-surface-overlay px-2 text-content-muted focus-within:border-brand-primary/60 focus-within:bg-surface-base">
-                    <Search className="h-3.5 w-3.5 shrink-0" />
+                <label className="z-input sm mb-1.5">
+                    <Search size={15} />
                     <input
                         ref={searchRef}
                         value={query}
                         onChange={e => { setQuery(e.target.value); setActive(0); }}
                         placeholder={onField ? 'Nome ou número no banco' : 'Nome ou número do titular'}
                         aria-label="Buscar jogador"
-                        className="min-w-0 flex-1 bg-transparent text-[13px] text-content-primary outline-none placeholder:text-content-muted"
                     />
                 </label>
                 <div className="min-h-0 flex-1 overflow-y-auto">
                     {list.length === 0 ? (
-                        <p className="px-2 py-3 text-[12px] text-content-muted">{candidates.length === 0 ? (onField ? 'Banco vazio.' : 'Nenhum titular em campo.') : 'Nenhum jogador encontrado.'}</p>
+                        <p className="z-caption px-2.5 py-3">{candidates.length === 0 ? (onField ? 'Banco vazio.' : 'Nenhum titular em campo.') : 'Nenhum jogador encontrado.'}</p>
                     ) : list.map((p, i) => (
                         <button
                             key={p.id}
@@ -208,15 +204,16 @@ export default function PlayerContextMenu({
                             role="menuitem"
                             onMouseEnter={() => setActive(i)}
                             onClick={() => pick(p)}
-                            className={`flex h-[34px] w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] text-content-primary ${i === activeIndex ? 'bg-surface-overlay' : ''}`}
+                            className={`it ${i === activeIndex ? 'is-active' : ''}`}
                         >
-                            <PlayerBadge number={p.number} color={teamColor} bgColor={teamBgColor} bench={onField} size={20} />
+                            <PlayerBadge number={p.number} color={teamColor} bgColor={teamBgColor} bench={onField} />
                             <span className="min-w-0 flex-1 truncate">{p.name}</span>
                         </button>
                     ))}
                 </div>
-                <div className="mt-1 flex gap-3 border-t border-line px-2 pb-1 pt-1.5 text-[11px] text-content-muted">
-                    <span><Kbd>Enter</Kbd> confirma</span><span><Kbd>Esc</Kbd> volta</span>
+                <hr />
+                <div className="z-caption flex gap-3 px-2.5 pb-1">
+                    <span><span className="z-kbd">Enter</span> confirma</span><span><span className="z-kbd">Esc</span> volta</span>
                 </div>
             </div>
         )}

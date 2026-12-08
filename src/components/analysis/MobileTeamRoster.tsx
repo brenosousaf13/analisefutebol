@@ -24,18 +24,18 @@ export default function MobileTeamRoster({ starters, bench, color, bgColor, coac
     readOnly?: boolean;
 }) {
     const [openBench, setOpenBench] = useState<number | null>(null);
-    const row = 'flex w-full items-center gap-3 rounded-control px-3 py-2.5 text-left transition-colors active:bg-surface-hover';
-    const section = 'px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-[.06em] text-content-muted';
-    const action = 'flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-control bg-surface-overlay px-2 text-[13px] font-semibold text-content-primary transition-colors active:bg-surface-hover';
+    const row = 'z-row !min-h-[48px] !gap-3 active:bg-z-fill-hover';
+    const section = 'z-lbl px-2.5 pb-1.5 pt-4';
+    const action = 'z-btn secondary sm flex-1 !h-10';
 
     return <div className="px-2 pb-4 pt-2">
         <button type="button" onClick={onCoach} className={row}>
-            <CoachBadge size={30} />
+            <CoachBadge size={30} name={coachName} />
             <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-content-primary">{coachName || 'Técnico não informado'}</span>
-                <span className="block text-xs text-content-muted">Técnico{hasNote(coachNote) ? ' · com anotação' : ''}</span>
+                <span className="block truncate text-[15px] font-bold text-z-text">{coachName || 'Técnico não informado'}</span>
+                <span className="z-caption block">Técnico{hasNote(coachNote) ? ' · com anotação' : ''}</span>
             </span>
-            <NotebookPen size={16} className="shrink-0 text-content-muted" />
+            <NotebookPen size={16} className="shrink-0 text-z-text-3" />
         </button>
 
         <div className={section}>Em campo · {starters.length}</div>
@@ -43,29 +43,29 @@ export default function MobileTeamRoster({ starters, bench, color, bgColor, coac
             {starters.map(player => <li key={player.id}>
                 <button type="button" onClick={() => onOpenPlayer(player)} className={row}>
                     <PlayerBadge number={player.number} color={color} bgColor={bgColor} size={30} />
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-content-primary">{player.name}</span>
-                    {hasNote(player.note) && <NotebookPen aria-label="Tem anotação" size={15} className="shrink-0 text-content-muted" />}
-                    <ChevronRight size={16} className="shrink-0 text-content-muted" />
+                    <span className="nm text-[15px]">{player.name}</span>
+                    {hasNote(player.note) && <span role="img" aria-label="Tem anotação" className="dot" />}
+                    <ChevronRight size={16} className="shrink-0 text-z-text-3" />
                 </button>
             </li>)}
         </ul>
 
         <div className={section}>Banco · {bench.length}</div>
-        {bench.length === 0 && <p className="px-3 py-2 text-sm text-content-muted">Nenhum reserva.</p>}
+        {bench.length === 0 && <p className="z-caption px-2.5 py-2">Nenhum reserva.</p>}
         <ul>
             {bench.map(player => {
                 const open = openBench === player.id;
-                return <li key={player.id} className={open ? 'rounded-card bg-surface-raised' : ''}>
+                return <li key={player.id} className={open ? 'rounded-lg bg-z-fill' : ''}>
                     <button type="button" aria-expanded={readOnly ? undefined : open} onClick={() => readOnly ? onOpenPlayer(player) : setOpenBench(open ? null : player.id)} className={row}>
                         <PlayerBadge number={player.number} color={color} bgColor={bgColor} size={30} bench />
-                        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-content-secondary">{player.name}</span>
-                        {hasNote(player.note) && <NotebookPen aria-label="Tem anotação" size={15} className="shrink-0 text-content-muted" />}
-                        <ChevronRight size={16} className={'shrink-0 text-content-muted transition-transform ' + (open ? 'rotate-90' : '')} />
+                        <span className="nm text-[15px] text-z-text-2">{player.name}</span>
+                        {hasNote(player.note) && <span role="img" aria-label="Tem anotação" className="dot" />}
+                        <ChevronRight size={16} className={'shrink-0 text-z-text-3 transition-transform ' + (open ? 'rotate-90' : '')} />
                     </button>
-                    {open && <div className="z14-entity-fade flex gap-1.5 px-3 pb-3">
+                    {open && <div className="z14-entity-fade flex gap-1.5 px-2.5 pb-2.5">
                         {onPromote && <button type="button" onClick={() => { setOpenBench(null); onPromote(player); }} className={action}><ArrowUpToLine size={15} />Colocar em campo</button>}
                         {onSwap && <button type="button" onClick={() => { setOpenBench(null); onSwap(player); }} className={action}><ArrowRightLeft size={15} />Substituir titular</button>}
-                        <button type="button" aria-label={'Anotar ' + player.name} onClick={() => { setOpenBench(null); onOpenPlayer(player); }} className={action + ' !flex-none px-3'}><NotebookPen size={15} /></button>
+                        <button type="button" aria-label={'Anotar ' + player.name} onClick={() => { setOpenBench(null); onOpenPlayer(player); }} className={action + ' !flex-none !w-10 !px-0'}><NotebookPen size={15} /></button>
                     </div>}
                 </li>;
             })}
