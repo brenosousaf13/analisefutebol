@@ -12,9 +12,20 @@ import { AnalysisTabs } from '../components/AnalysisTabs';
 import PlayerNoteDialog from '../components/analysis/PlayerNoteDialog';
 import type { Player } from '../types/Player';
 import { splitLegacyPossession } from '../utils/legacyScenes';
+import { readAnalysisMetadata, readCoachNotes } from '../utils/analysisMetadata';
+import { useIsMobile } from '../hooks/useIsMobile';
+import TeamLogoImage from '../components/TeamLogoImage';
+
+/** "2026-10-21" vira "21/10/2026"; qualquer outro formato passa como veio. */
+function formatMatchDate(date?: string): string {
+    if (!date) return 'Data não definida';
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : date;
+}
 
 export default function SharedAnalysis() {
     const { token } = useParams<{ token: string }>();
+    const isMobile = useIsMobile();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [data, setData] = useState<AnalysisData | null>(null);
@@ -159,50 +170,41 @@ export default function SharedAnalysis() {
     // Compute score from goal events (stored homeScore/awayScore are not auto-updated)
     const computedHomeScore = (data.events || []).filter(e => e.type === 'goal' && e.team === 'home').length;
     const computedAwayScore = (data.events || []).filter(e => e.type === 'goal' && e.team === 'away').length;
+    const coachNotes = readCoachNotes(readAnalysisMetadata(data.events));
 
     return (
         <div className="bg-surface-sunken text-white flex flex-col" style={{ height: '100dvh', overflow: 'hidden' }}>
             {/* Header */}
-            <header className="bg-surface-sunken p-4 shrink-0 z-40 relative">
-                <div className="max-w-7xl mx-auto flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <div>
-                            <h1 className="text-lg font-bold leading-tight">{data.titulo}</h1>
-                            <div className="flex items-center gap-2 text-xs text-gray-400">
-                                <span>{data.matchDate || 'Data não definida'}</span>
-                                {data.matchTime && (
-                                    <>
-                                        <span className="w-1 h-1 rounded-full bg-gray-600" />
-                                        <span>{data.matchTime}</span>
-                                    </>
-                                )}
-                            </div>
+            <header className="bg-surface-sunken px-2 py-2 lg:px-4 lg:py-3 shrink-0 z-40 relative">
+                {/* Nomes e placar no centro (como na tela de análise); campeonato, data e horário abaixo. */}
+                <div className="mx-auto flex max-w-7xl flex-col items-center gap-0.5">
+                    <div className="grid w-full max-w-3xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 lg:gap-3">
+                        <div className="flex min-w-0 items-center justify-end gap-1.5 lg:gap-2">
+                            <span className="truncate text-xs font-bold text-content-primary lg:text-[15px]">{data.homeTeam}</span>
+                            <TeamLogoImage logoUrl={data.homeTeamLogo} teamName={data.homeTeam} className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
+                        </div>
+                        <span className="shrink-0 rounded-md bg-surface-hover px-2 py-0.5 text-[11px] font-bold tabular-nums tracking-wide text-content-primary lg:px-3 lg:py-1 lg:text-base">
+                            {computedHomeScore} : {computedAwayScore}
+                        </span>
+                        <div className="flex min-w-0 items-center justify-start gap-1.5 lg:gap-2">
+                            <TeamLogoImage logoUrl={data.awayTeamLogo} teamName={data.awayTeam} className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
+                            <span className="truncate text-xs font-bold text-content-primary lg:text-[15px]">{data.awayTeam}</span>
                         </div>
                     </div>
-
-                    <div className="flex items-center gap-4">
-                        {isFullMode && (
-                            <div className="flex gap-2 mr-4">
-                                <button
-                                    onClick={() => setIsAnalysisSidebarOpen(true)}
-                                    className="bg-gray-800 hover:bg-gray-700 text-white px-3 py-1.5 rounded text-sm font-medium transition"
-                                >
-                                    Notas da Partida
-                                </button>
-                                <button
-                                    onClick={() => setIsEventsSidebarOpen(true)}
-                                    className="bg-gray-800 hover:bg-gray-700 text-white px-3 py-1.5 rounded text-sm font-medium transition"
-                                >
-                                    Linha do Tempo
-                                </button>
-                            </div>
+                    <div className="flex flex-wrap items-center justify-center gap-x-2 text-[11px] text-content-muted lg:text-xs">
+                        {data.competition && (
+                            <>
+                                <span>{data.competition}</span>
+                                <span className="h-1 w-1 rounded-full bg-content-muted/60" />
+                            </>
                         )}
-
-                        <div className="text-right hidden sm:block">
-                            <div className="text-2xl font-black tabular-nums tracking-widest bg-black/30 px-3 py-1 rounded border border-white/10">
-                                {computedHomeScore} – {computedAwayScore}
-                            </div>
-                        </div>
+                        <span>{formatMatchDate(data.matchDate)}</span>
+                        {data.matchTime && (
+                            <>
+                                <span className="h-1 w-1 rounded-full bg-content-muted/60" />
+                                <span>{data.matchTime}</span>
+                            </>
+                        )}
                     </div>
                 </div>
             </header>
@@ -226,18 +228,20 @@ export default function SharedAnalysis() {
 
                             homePlayersDef={activeData.homePlayersDef}
                             homePlayersOff={activeData.homePlayersOff}
-                            homeSubstitutes={[]}
+                            homeSubstitutes={activeData.homeSubstitutes || []}
                             homeArrows={{ 'full_home': activeData.homeArrowsDef || [] }}
                             homeRectangles={{ 'full_home': activeData.homeRectanglesDef || [] }}
 
                             awayPlayersDef={activeData.awayPlayersDef}
                             awayPlayersOff={activeData.awayPlayersOff}
-                            awaySubstitutes={[]}
+                            awaySubstitutes={activeData.awaySubstitutes || []}
                             awayArrows={{ 'full_away': activeData.awayArrowsDef || [] }}
                             awayRectangles={{ 'full_away': activeData.awayRectanglesDef || [] }}
 
                             homeCoachName={data.homeCoach || ''}
                             awayCoachName={data.awayCoach || ''}
+                            homeCoachNote={coachNotes.home}
+                            awayCoachNote={coachNotes.away}
                             homeNoteHtml={data.homeNoteHtml || ''}
                             awayNoteHtml={data.awayNoteHtml || ''}
 
@@ -273,7 +277,7 @@ export default function SharedAnalysis() {
                             isSaving={false}
                             hasUnsavedChanges={false}
                             readOnly={true}
-                            hideSidePanels={true}
+                            hideSidePanels={isMobile}
                             tabsSlot={
                                 (data.boards?.length || 0) > 0 ? (
                                     <AnalysisTabs
