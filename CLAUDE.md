@@ -10,6 +10,7 @@ npm run build     # TypeScript check + Vite production build
 npm run lint      # ESLint across all files
 npm run preview   # Serve production build locally
 npm run test:agenda # Agenda, fuso de Brasília, status e confirmação de escalações
+npm run test:account # Ligas ocultas da Home e regra de senha (Minha conta)
 ```
 
 No test framework is configured.
@@ -155,6 +156,26 @@ estrutura da referência ElevenLabs. Itens marcados `soon: true` renderizam como
 no catch-all e voltaria para a home, o que confunde.
 
 `AnalysisLayout` + `Header` (antigos) continuam servindo as telas de análise.
+
+### Menu da conta (`Z14Shell`), Guia e Minha conta
+
+O menu tem três itens ([AccountMenu](src/components/account/AccountMenu.tsx)): **Guia do Zona 14** (`/guia`),
+**Minha conta** (`/conta`) e **Sair** (embaixo). É o mesmo componente em dois formatos, ambos dentro do `Z14Shell`:
+
+- **Desktop**: balão que abre na foto do perfil (canto inferior da coluna de ícones); fecha com clique fora e Esc.
+- **Celular** (abaixo de `lg`): **gaveta que sai da esquerda** ao tocar na logo do topo (`.z14-drawer*` no
+  [z14.css](src/design-system/z14.css)). Fecha com Esc, no fundo escuro, no ✕ e ao navegar; trava a rolagem da página,
+  leva o foco para dentro e devolve à logo. Fechada fica com `inert`. O tema e o avatar saíram do topo do celular.
+- **Minha conta** ([Account.tsx](src/pages/Account.tsx), abas em `?aba=aparencia|ligas|perfil`): *Aparência* (tema, o
+  mesmo `AppTheme` da coluna de ícones); *Ligas* (marca/desmarca as 41 de `trackedLeagues.ts`, por grupo); *Perfil*
+  (foto e troca de senha, via [accountService](src/services/accountService.ts)).
+- **Ligas ocultas**: guardamos as **ocultas** (`zona14_home_hidden_leagues_v1`, neste aparelho), então liga nova na lista
+  aparece sozinha. A Home só filtra na tela (`filterHiddenLeagues`), sem gastar consulta; se tudo some, avisa e leva a
+  `/conta?aba=ligas`. Regras em [leaguePrefs.ts](src/utils/leaguePrefs.ts); `npm run test:account`.
+- **Foto**: sobe para o bucket `zona14` (mesmas regras das imagens de anotação, 5 MB) e a URL vai em
+  `user_metadata.avatar_url`; sem migration. **Senha**: `supabase.auth.updateUser({ password })`, mínimo de 8 caracteres.
+  ⚠️ Não conferido contra o Supabase real (só com a interface isolada): testar foto e senha com o login de verdade.
+- **Guia** ([Guide.tsx](src/pages/Guide.tsx)): texto estático por seção. **Atualize quando uma funcionalidade mudar.**
 
 ### Home (`/`) — "Jogos de hoje" e "Análise livre"
 

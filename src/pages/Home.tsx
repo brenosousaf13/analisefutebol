@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import toast, { Toaster } from 'react-hot-toast';
 import { CalendarDays, ChevronUp, Plus, Search, Trophy, X } from 'lucide-react';
 import Z14Shell from '../design-system/Z14Shell';
@@ -11,6 +11,7 @@ import TeamGames from '../components/home/TeamGames';
 import ProfileSearchBox from '../components/library/ProfileSearchBox';
 import { useDayFixtures } from '../hooks/useDayFixtures';
 import { useFixtureLineups } from '../hooks/useFixtureLineups';
+import { useHiddenLeagues } from '../hooks/useHiddenLeagues';
 import { MIN_TEAM_SEARCH_CHARS } from '../hooks/useTeamSearch';
 import { apiFootballService } from '../services/apiFootballService';
 import { createAnalysisFromFixture } from '../services/fixtureAnalysisService';
@@ -20,6 +21,7 @@ import {
     AGENDA_DATE_NAVIGATION_ENABLED, AGENDA_DAYS_BACK, TEAM_GAMES_SEARCH_ENABLED, agendaBounds, clampDate, formatDayTitle, todayInBrasilia,
 } from '../utils/agendaDates';
 import { groupFixturesByLeague, matchesSearch } from '../utils/leagueDisplay';
+import { filterHiddenLeagues } from '../utils/leaguePrefs';
 import { isFixtureFinished, isFixtureLive, isFixtureSettled, isFixtureStartingSoon } from '../utils/fixtureStatus';
 import { normalizeTeamText } from '../utils/teamSearch';
 
@@ -96,7 +98,13 @@ const Home: React.FC = () => {
     const [creatingFixtureId, setCreatingFixtureId] = useState<number | null>(null);
     const searchRef = useRef<HTMLInputElement>(null);
 
-    const { fixtures, loading, error } = useDayFixtures(date, 'tracked', { follow: date === today, refreshKey });
+    const { fixtures: dayFixtures, loading, error } = useDayFixtures(date, 'tracked', { follow: date === today, refreshKey });
+
+    // Ligas que o usuário escondeu em Minha conta > Ligas. O serviço guarda o dia inteiro,
+    // então o filtro é só de tela e não custa consulta.
+    const [hiddenLeagues] = useHiddenLeagues();
+    const fixtures = useMemo(() => filterHiddenLeagues(dayFixtures, hiddenLeagues), [dayFixtures, hiddenLeagues]);
+    const hiddenByPreference = dayFixtures.length > 0 && fixtures.length === 0;
 
     // Escalações confirmadas: só jogos que começam em até 1h e só cards visíveis (ver useFixtureLineups).
     const gridRef = useRef<HTMLDivElement>(null);
@@ -291,9 +299,21 @@ const Home: React.FC = () => {
                         {!loading && error === null && fixtures.length === 0 && (
                             <div className="z14-empty">
                                 <div className="z14-empty-icon"><CalendarDays size={18} /></div>
-                                <h3>{date === today ? 'Não há nenhum jogo hoje.' : 'Não há nenhum jogo neste dia.'}</h3>
-                                <p>Nenhuma das competições acompanhadas tem partida marcada. Que tal criar uma análise livre?</p>
+                                {hiddenByPreference ? (
+                                    <>
+                                        <h3>Há jogos hoje, mas nas ligas que você ocultou.</h3>
+                                        <p>Mostre essas competições de novo em Minha conta, ou crie uma análise livre.</p>
+                                    </>
+                                ) : (
+                                    <>
+                                        <h3>{date === today ? 'Não há nenhum jogo hoje.' : 'Não há nenhum jogo neste dia.'}</h3>
+                                        <p>Nenhuma das competições acompanhadas tem partida marcada. Que tal criar uma análise livre?</p>
+                                    </>
+                                )}
                                 <div className="actions">
+                                    {hiddenByPreference && (
+                                        <Link to="/conta?aba=ligas" className="z14-btn z14-btn-secondary">Escolher ligas</Link>
+                                    )}
                                     <button type="button" className="z14-btn z14-btn-primary" onClick={openFree}>
                                         <Plus size={16} strokeWidth={2.5} />
                                         Criar análise livre
