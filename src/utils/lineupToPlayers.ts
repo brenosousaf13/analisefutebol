@@ -9,24 +9,34 @@ export interface LineupLike {
     substitutes?: Array<{ player: { id: number; name: string; number: number; pos?: string } }>;
 }
 
+/** Lado do campo: o mandante fica à esquerda e o visitante à direita. */
+export type LineupSide = 'home' | 'away';
+
 /** "G" é goleiro na API-Football; sem `pos` a posição é desconhecida (undefined, não false). */
 const goalkeeperFlag = (pos?: string): boolean | undefined => pos ? pos === 'G' : undefined;
 
-// Faixa vertical ocupada pelos titulares: 90 = proximo ao proprio gol, 20 = ataque.
-const Y_DEFENSIVE = 90;
-const Y_OFFENSIVE = 20;
+// Faixa ocupada pelos titulares ao longo do comprimento do campo, medida a partir do
+// próprio gol do time (0 = linha de fundo): o goleiro perto do gol, o ataque perto do meio.
+const X_GOALKEEPER = 6;
+const X_ATTACK = 44;
 
 /**
- * Converte o `grid` da API-Football ("linha:coluna") em posicoes percentuais no campo.
+ * Converte o `grid` da API-Football ("linha:coluna") em posicoes percentuais no campo
+ * horizontal (x = comprimento, y = largura; o mandante ataca para a direita).
  *
- * A API numera as linhas a partir da defesa (1 = goleiro), entao a linha 1 fica em
- * y=90 e a ultima linha em y=20. Dentro de cada linha os jogadores sao distribuidos
- * horizontalmente em intervalos iguais.
+ * A API descreve a formacao como um campo vertical visto do gol do proprio time: as linhas
+ * sao numeradas a partir da defesa (1 = goleiro) e as colunas da esquerda para a direita do
+ * time. Aqui a formacao e girada 90 graus:
+ *  - mandante (`home`, sentido horario): a defesa vai para a esquerda e a coluna 1 (a
+ *    esquerda do time) fica no topo;
+ *  - visitante (`away`, sentido anti-horario): a defesa vai para a direita e a coluna 1 fica
+ *    embaixo — ou seja, e o espelho em ponto do mandante.
+ * Dentro de cada linha os jogadores sao distribuidos em intervalos iguais.
  *
  * Jogadores sem `grid` (a API nem sempre devolve) sao ignorados aqui — cabe ao
  * chamador decidir se entram como reservas.
  */
-export function lineupToPlayers(lineup: LineupLike): Player[] {
+export function lineupToPlayers(lineup: LineupLike, side: LineupSide = 'home'): Player[] {
     const rows = new Map<number, LineupLike['startXI'][number]['player'][]>();
 
     for (const item of lineup.startXI ?? []) {
@@ -44,7 +54,7 @@ export function lineupToPlayers(lineup: LineupLike): Player[] {
     if (rows.size === 0) return [];
 
     const maxLine = Math.max(...rows.keys());
-    const step = maxLine > 1 ? (Y_DEFENSIVE - Y_OFFENSIVE) / (maxLine - 1) : 0;
+    const step = maxLine > 1 ? (X_ATTACK - X_GOALKEEPER) / (maxLine - 1) : 0;
 
     const players: Player[] = [];
 
@@ -54,14 +64,17 @@ export function lineupToPlayers(lineup: LineupLike): Player[] {
         );
 
         const count = rowPlayers.length;
-        const y = maxLine > 1 ? Y_DEFENSIVE - (line - 1) * step : Y_DEFENSIVE;
+        const depth = X_GOALKEEPER + (line - 1) * step;
 
         rowPlayers.forEach((p, index) => {
+            const across = (100 / (count + 1)) * (index + 1);
             players.push({
                 id: p.id,
                 name: p.name,
                 number: p.number,
-                position: { x: (100 / (count + 1)) * (index + 1), y },
+                position: side === 'home'
+                    ? { x: depth, y: across }
+                    : { x: 100 - depth, y: 100 - across },
                 isStarter: true,
                 isGoalkeeper: goalkeeperFlag(p.pos),
             });

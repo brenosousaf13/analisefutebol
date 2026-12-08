@@ -318,7 +318,9 @@ headless (CDP) com a Home real — veja "Verifique mudança visual com screensho
   publicou a escalação (o caso normal para jogos distantes) — a análise é criada
   mesmo assim, com o time padrão, e a Home avisa o usuário.
 - **[src/utils/lineupToPlayers.ts](src/utils/lineupToPlayers.ts)** — converte o
-  `grid` ("linha:coluna") da API-Football em posições percentuais no campo.
+  `grid` ("linha:coluna") da API-Football em posições percentuais no campo **horizontal**:
+  `lineupToPlayers(lineup, 'home' | 'away')` gira a formação (mandante à esquerda, sentido
+  horário; visitante à direita, anti-horário). Teste: `npm run test:lineup`.
   ⚠️ A mesma lógica está duplicada inline em
   [src/pages/Analysis.tsx](src/pages/Analysis.tsx) (`convertLineupToPlayers`);
   unificar quando essa página for mexida.

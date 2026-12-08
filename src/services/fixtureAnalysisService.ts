@@ -47,13 +47,13 @@ export async function createAnalysisFromFixture(fixture: ApiFixture): Promise<Fi
         const away = lineups.find(l => l.team?.id === awayId);
 
         if (home) {
-            homeStarters = lineupToPlayers(home);
+            homeStarters = lineupToPlayers(home, 'home');
             homeSubs = substitutesToPlayers(home);
             homeCoach = home.coach?.name ?? '';
             homeColor = normalizeHex(home.team?.colors?.player?.primary);
         }
         if (away) {
-            awayStarters = lineupToPlayers(away);
+            awayStarters = lineupToPlayers(away, 'away');
             awaySubs = substitutesToPlayers(away);
             awayCoach = away.coach?.name ?? '';
             awayColor = normalizeHex(away.team?.colors?.player?.primary);
