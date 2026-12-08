@@ -24,6 +24,8 @@ interface AnalysisLayoutProps {
     onHighlightClick?: () => void;
     /** Acoes da analise renderizadas no canto direito do Header. */
     actions?: ReactNode;
+    /** Ações do topo no celular (abaixo de lg). */
+    mobileActions?: ReactNode;
     hideNavigationControls?: boolean;
     onClose?: () => void;
 }
@@ -38,6 +40,7 @@ const AnalysisLayout: React.FC<AnalysisLayoutProps> = ({
     videoUrl,
     onHighlightClick,
     actions,
+    mobileActions,
     hideNavigationControls,
     onClose,
 }) => {
@@ -77,6 +80,7 @@ const AnalysisLayout: React.FC<AnalysisLayoutProps> = ({
                     videoUrl={videoUrl}
                     onHighlightClick={onHighlightClick}
                     actions={actions}
+                    mobileActions={mobileActions}
                     hideNavigationControls={hideNavigationControls}
                     onClose={onClose}
                 />

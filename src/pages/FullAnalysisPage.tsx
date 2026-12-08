@@ -13,7 +13,8 @@ import type { FieldDrawing, NewFieldDrawing } from '../types/FieldDrawing';
 import { type MatchEvent } from '../components/MatchTimeline';
 
 import NotesModal from '../components/NotesModal';
-import PlayerEditModal from '../components/PlayerEditModal';
+import PlayerEditModal, { type PlayerModalView } from '../components/PlayerEditModal';
+import MobileHeaderActions from '../components/analysis/MobileHeaderActions';
 import ShareModal from '../components/ShareModal';
 import { FullAnalysisMode } from '../components/FullAnalysisMode';
 import { type ToolType } from '../components/Toolbar';
@@ -152,8 +153,11 @@ function FullAnalysisPage() {
     const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
     // "Editar" do menu abre a janela do jogador já com nome e número em edição.
     const [editingPlayerFields, setEditingPlayerFields] = useState(false);
-    const openPlayerModal = (player: Player, editFields = false) => {
+    // Celular: a barra do jogador abre a folha direto em Notas, Biblioteca ou na substituição.
+    const [editingPlayerView, setEditingPlayerView] = useState<PlayerModalView>('notes');
+    const openPlayerModal = (player: Player, editFields = false, view: PlayerModalView = 'notes') => {
         setEditingPlayerFields(editFields);
+        setEditingPlayerView(view);
         setEditingPlayer(player);
     };
 
@@ -1170,6 +1174,16 @@ function FullAnalysisPage() {
         <AnalysisLayout
             matchInfo={{ ...matchInfo, homeScore, awayScore }}
             onHeaderTeamClick={setNotesTeam}
+            mobileActions={
+                <MobileHeaderActions
+                    onShare={() => setIsShareModalOpen(true)}
+                    onDownload={handleDownloadField}
+                    isDownloading={isDownloading}
+                    onSave={handleSave}
+                    isSaving={saveStatus === 'loading'}
+                    hasUnsavedChanges={hasUnsavedChanges}
+                />
+            }
             actions={
                 <>
                     <IconButton icon={<Download className="h-[18px] w-[18px]" />} label="Baixar imagem do campinho" onClick={handleDownloadField} isLoading={isDownloading} />
@@ -1287,7 +1301,9 @@ function FullAnalysisPage() {
                         promote: handlePromoteToStarter,
                         openNotes: player => openPlayerModal(player),
                         edit: player => openPlayerModal(player, true),
+                        open: (player, view) => openPlayerModal(player, false, view),
                     }}
+                    mobileActionsInHeader
 
                     activeTool={activeTool}
                     onToolChange={setActiveTool}
@@ -1423,6 +1439,8 @@ function FullAnalysisPage() {
                 player={editingPlayer}
                 isOpen={!!editingPlayer}
                 startEditing={editingPlayerFields}
+                initialView={editingPlayerView}
+                stacked={!!notesTeam}
                 onClose={() => setEditingPlayer(null)}
                 onSave={(p) => {
                     handleUpdatePlayerDetails(p);

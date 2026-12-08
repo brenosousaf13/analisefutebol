@@ -408,8 +408,8 @@ funcionam bem em desktop e mobile — foram muito trabalhados. Mexa com cuidado 
 sempre compare o baseline de lint acima.
 
 Layout do desktop (redesenho de 11/2026, "versão A" escolhida pelo Lucas no relatório
-`Documents/ChatGPT/Zona 14/relatorio-partida/`). O mobile tem um branch próprio, `if (isMobile)`,
-que continua como antes:
+`Documents/ChatGPT/Zona 14/relatorio-partida/`). O mobile tem um branch próprio, `if (isMobile)`
+(ver "Celular" logo abaixo):
 
 - **Cabeçalho** ([Header.tsx](src/components/Header.tsx)): cápsula com campeonato | time, placar,
   time | data (campeonato e data só a partir de `xl`). Grade `1fr / auto / 1fr`: o placar fica no
@@ -451,6 +451,32 @@ pm: `node --test scripts/eraser-hit.test.mjs`); o clique é tratado no contêine
   folga nas laterais, é esperado.
 - As **abas de cena são renderizadas fora do `TacticalField`** no desktop. Dentro dele elas ligam
   um `pt-12` que come a altura da caixa e o campo encolhe de novo.
+
+**Celular** (abaixo de `lg`; redesenho de 12/2026, "proposta A v2" do relatório
+`Documents/ChatGPT/Zona 14/relatorio-partida-celular/`). De cima para baixo: topo com voltar, escudos +
+placar à esquerda (tocar no escudo abre a folha do time) e, via `mobileActions` do `AnalysisLayout`,
+**Compartilhar** (menu com "Compartilhar link" e "Baixar imagem") e **Salvar** (manual, decisão do Lucas;
+[MobileHeaderActions](src/components/analysis/MobileHeaderActions.tsx)); abas de cena em pílulas (toque
+longo numa cena: Renomear/Excluir, confirmação dentro do app); campo vertical na largura toda; paleta embaixo.
+
+- **Paleta** ([MobileToolPalette](src/components/analysis/MobileToolPalette.tsx), CSS `.z14-palette*`):
+  Mover, Seta, Linha, Área, Círculo, Texto, Borracha, Bola | Desfazer. Tocar numa ferramenta de desenho
+  recolhe as outras e abre as 5 cores **dentro da paleta**; escolher a cor fecha **na hora**; tocar no
+  campo, em "‹" ou de novo na ferramenta também. A ferramenta ativa mostra um ponto na cor escolhida.
+  O `index.css` impõe 44 px a todo botão abaixo de `lg`: os botões da paleta zeram `min-width/min-height`.
+- **Barra do jogador** ([MobilePlayerBar](src/components/analysis/MobilePlayerBar.tsx)): toque simples
+  numa peça no modo Mover (`onPlayerTap` do `TacticalField`: soltar a menos de 6 px de onde desceu). Ordem:
+  Ao banco, Substituir, Anotar, Biblioteca, Editar. Toque duplo abre a folha do jogador; tocar no campo
+  vazio fecha. A folha abre direto na aba certa (`PlayerEditModal initialView`: notes, library, swap).
+- **Folha do time** (`TeamNotesModal` com `teamSwitch`, `visibility` e `rosterSlot`): troca de time no
+  topo sem fechar, olho (mostrar/ocultar no campo), abas Notas (primeira) · Elenco
+  ([MobileTeamRoster](src/components/analysis/MobileTeamRoster.tsx): técnico, em campo, banco com
+  "Colocar em campo"/"Substituir titular") · Biblioteca · Editar.
+- **Altura das folhas**: o `EntityModalFrame` (até 640 px) sobe até o topo do elemento
+  `data-sheet-anchor` (o campo) e, com o teclado aberto (`visualViewport` menor que a maior altura vista),
+  ocupa a área visível inteira. `MobileBottomSheet` (banco antigo) ficou sem uso.
+- `/s/:token` e o `Analysis.tsx` antigo usam o mesmo branch: sem `mobileActionsInHeader`, Compartilhar e
+  Salvar aparecem ao lado das abas; em leitura não há paleta.
 
 **Análises da época do switcher de posse** ([legacyScenes.ts](src/utils/legacyScenes.ts), teste
 `npm run test:legacy`). O editor mostra só a posse do mandante (`homePlayersOff` + `awayPlayersDef`,

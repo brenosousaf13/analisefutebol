@@ -32,7 +32,11 @@ interface Props {
     startEditing?: boolean;
     /** Abre por cima de outro modal (as notas do time): o fundo escurece menos. */
     stacked?: boolean;
+    /** Onde abrir: Notas (padrão), Biblioteca ou a lista de substituição (barra do jogador no celular). */
+    initialView?: PlayerModalView;
 }
+
+export type PlayerModalView = 'notes' | 'library' | 'swap';
 
 const ICON_BUTTON = 'grid h-9 w-9 shrink-0 place-items-center rounded-control border border-line-strong bg-surface-base/60 text-content-secondary transition-colors hover:bg-surface-hover hover:text-content-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary';
 const FIELD = 'mt-1.5 h-10 w-full rounded-control border border-line-strong bg-surface-base/70 px-3 text-base text-content-primary outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/30';
@@ -47,18 +51,18 @@ function PlayerModal(props: Omit<Props, 'player' | 'isOpen'> & { player: Player 
     return <EntityModalFrame size="compact" zIndex={140} stacked={props.stacked} labelId={id} onClose={props.onClose}><PlayerBody {...props} labelId={id} /></EntityModalFrame>;
 }
 
-function PlayerBody({ player, onClose, onSave, onChange, team, currentAnalysisId, readOnly = false, onError, benchPlayers = [], onSubstitute, onSendToBench, onPromoteToStarter, substituteListTitle = 'Substituir jogador', startEditing = false, labelId }: Omit<Props, 'player' | 'isOpen' | 'stacked'> & { player: Player; labelId: string }) {
+function PlayerBody({ player, onClose, onSave, onChange, team, currentAnalysisId, readOnly = false, onError, benchPlayers = [], onSubstitute, onSendToBench, onPromoteToStarter, substituteListTitle = 'Substituir jogador', startEditing = false, initialView = 'notes', labelId }: Omit<Props, 'player' | 'isOpen' | 'stacked'> & { player: Player; labelId: string }) {
     const { requestClose } = useEntityModal();
     const [draft, setDraft] = useState(player);
     const draftRef = useRef(player);
     const [note, setNote] = useState(() => playerNoteHtml(player.note));
-    const [tab, setTab] = useState('notes');
-    const [libraryVisited, setLibraryVisited] = useState(false);
+    const [tab, setTab] = useState(initialView === 'library' ? 'library' : 'notes');
+    const [libraryVisited, setLibraryVisited] = useState(initialView === 'library');
     const [editing, setEditing] = useState(startEditing && !readOnly);
     const [number, setNumber] = useState(String(player.number));
     const [error, setError] = useState('');
     const [menu, setMenu] = useState(false);
-    const [view, setView] = useState<'main' | 'swap'>('main');
+    const [view, setView] = useState<'main' | 'swap'>(initialView === 'swap' && !!onSubstitute && !readOnly ? 'swap' : 'main');
     const [search, setSearch] = useState('');
     const pencilRef = useRef<HTMLButtonElement>(null);
     const moreRef = useRef<HTMLButtonElement>(null);

@@ -441,3 +441,50 @@
   .z14-entity-layer[data-state="closing"] .z14-entity-panel { opacity: 0; transition: opacity 100ms ease-out; }
   .z14-entity-fade { animation: none; }
 }
+
+/* ───────── Tela da partida no celular (proposta A v2, 12/2026) ─────────
+   Paleta presa embaixo do campo. Ao tocar numa ferramenta de desenho as outras se recolhem
+   (largura e escala a zero, 220 ms) e as cinco cores entram uma a uma (60 ms + 30 ms cada,
+   com um leve "quique"). Movimento reduzido: só um fade de 120 ms. */
+.z14-palette { display: flex; align-items: center; padding: 4px; border-radius: 16px; background: var(--z-bg-muted); border: 1px solid var(--z-border-strong); box-shadow: var(--z-shadow-pop); max-width: calc(100vw - 12px); }
+.z14-palette { --b: min(36px, calc((100vw - 44px) / 9)); }
+/* min-width/min-height: o index.css impõe 44 px a todo botão abaixo de lg; aqui a medida é a da paleta. */
+.z14-palette-btn { position: relative; display: grid; place-items: center; flex: none; width: var(--b); height: 40px; min-width: 0; min-height: 0; margin: 0 1px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--z-text-2); overflow: hidden; -webkit-tap-highlight-color: transparent;
+  transition: width 220ms cubic-bezier(.2,.8,.2,1), margin 220ms cubic-bezier(.2,.8,.2,1), opacity 160ms ease-out, transform 220ms cubic-bezier(.2,.8,.2,1), background-color 150ms, color 150ms; }
+.z14-palette-btn:active { transform: scale(.94); }
+.z14-palette-btn.is-active { background: var(--z-lime); color: var(--z-on-lime); }
+.z14-palette-btn.is-off { color: var(--z-accent-text); background: var(--z-accent-soft); }
+.z14-palette-btn:disabled { opacity: .35; }
+.z14-palette-btn.is-gone { width: 0; margin: 0; opacity: 0; transform: scale(.4); pointer-events: none; }
+.z14-palette-btn:focus-visible, .z14-palette-sw:focus-visible { outline: 2px solid var(--z-accent-line); outline-offset: 1px; }
+.z14-palette-dot { position: absolute; right: 4px; bottom: 4px; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--z-lime), inset 0 0 0 1px rgba(128,128,128,.55); }
+.z14-palette-swatches { display: flex; align-items: center; width: 0; overflow: hidden; transition: width 240ms cubic-bezier(.2,.8,.2,1); }
+.z14-palette.is-open .z14-palette-swatches { width: 200px; }
+.z14-palette-sw { display: grid; place-items: center; flex: none; width: 36px; height: 40px; min-width: 0; min-height: 0; margin: 0 2px; padding: 0; border: 0; border-radius: 50%; background: transparent; opacity: 0; transform: scale(.3); -webkit-tap-highlight-color: transparent;
+  transition: opacity 120ms ease-out, transform 120ms ease-out; }
+.z14-palette-sw span { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(128,128,128,.5); transition: box-shadow 150ms; }
+.z14-palette-sw.is-on span { box-shadow: inset 0 0 0 1px rgba(128,128,128,.5), 0 0 0 2px var(--z-bg-muted), 0 0 0 4px var(--z-text); }
+.z14-palette.is-open .z14-palette-sw { opacity: 1; transform: none; transition: opacity 180ms ease-out calc(60ms + var(--i, 0) * 30ms), transform 260ms cubic-bezier(.34,1.56,.64,1) calc(60ms + var(--i, 0) * 30ms); }
+.z14-palette-sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--z-border-strong); }
+@media (prefers-reduced-motion: reduce) {
+  .z14-palette-btn, .z14-palette-swatches, .z14-palette-sw, .z14-palette.is-open .z14-palette-sw { transition: opacity 120ms ease-out; transform: none !important; }
+}
+
+/* Barra do jogador: aparece no lugar da paleta ao tocar numa peça (modo Mover). */
+.z14-playerbar { width: min(100%, 460px); padding: 10px 10px 8px; border-radius: 18px; background: var(--z-bg-muted); border: 1px solid var(--z-border-strong); box-shadow: var(--z-shadow-pop); color: var(--z-text); animation: z14-playerbar-in 220ms cubic-bezier(.2,.8,.2,1); }
+@keyframes z14-playerbar-in { from { opacity: 0; transform: translateY(12px); } }
+.z14-playerbar-acts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+.z14-playerbar-act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; padding: 6px 2px; border: 0; border-radius: 12px; background: var(--z-bg-subtle); color: var(--z-text); font-size: 11px; font-weight: 600; line-height: 1.1; -webkit-tap-highlight-color: transparent; transition: background-color 150ms, transform 120ms; }
+.z14-playerbar-act svg { color: var(--z-text-2); }
+.z14-playerbar-act:active { transform: scale(.96); background: var(--z-rail-active); }
+.z14-playerbar-act:disabled { opacity: .35; }
+.z14-playerbar-act:focus-visible { outline: 2px solid var(--z-accent-line); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .z14-playerbar { animation: z14-entity-fade 120ms ease-out; } }
+
+/* Folhas (time, jogador, técnico) na tela da partida: sobem até a borda de cima do campo
+   (--z-sheet-top, medido pelo EntityModalFrame) e, com o teclado aberto, até o topo da tela. */
+@media (max-width: 640px) {
+  .z14-entity-layer.has-anchor .z14-entity-panel { --h: calc(100% - var(--z-sheet-top, 8%)); }
+  .z14-entity-layer.has-keyboard .z14-entity-panel { --h: 100%; border-radius: 0; }
+  .z14-entity-layer.has-keyboard .z14-entity-handle { display: none; }
+}

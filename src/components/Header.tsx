@@ -28,11 +28,13 @@ interface HeaderProps {
     onHighlightClick?: () => void;
     /** Acoes da analise (baixar, compartilhar, salvar) no canto direito. */
     actions?: React.ReactNode;
+    /** Ações no celular (abaixo de lg). Com elas o placar vai para a esquerda e só os escudos aparecem. */
+    mobileActions?: React.ReactNode;
     hideNavigationControls?: boolean;
     onClose?: () => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ matchInfo, activeTeam, onTeamChange, onHeaderTeamClick, videoUrl, onHighlightClick, actions, hideNavigationControls = false, onClose }) => {
+const Header: React.FC<HeaderProps> = ({ matchInfo, activeTeam, onTeamChange, onHeaderTeamClick, videoUrl, onHighlightClick, actions, mobileActions, hideNavigationControls = false, onClose }) => {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, signOut } = useAuth();
@@ -88,7 +90,7 @@ const Header: React.FC<HeaderProps> = ({ matchInfo, activeTeam, onTeamChange, on
             {/* Centro: time, placar, time. As duas metades têm a mesma largura (grade 1fr/auto/1fr), então o
                 placar fica no centro exato da tela. */}
             {matchInfo ? (
-                <div className="absolute left-1/2 top-1/2 max-w-[calc(100%-96px)] -translate-x-1/2 -translate-y-1/2 lg:max-w-[calc(100%-600px)] 2xl:max-w-[calc(100%-560px)]">
+                <div className={`absolute top-1/2 -translate-y-1/2 lg:left-1/2 lg:max-w-[calc(100%-600px)] lg:-translate-x-1/2 2xl:max-w-[calc(100%-560px)] ${mobileActions ? 'left-11' : 'left-1/2 max-w-[calc(100%-96px)] -translate-x-1/2'}`}>
                     <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 lg:h-11 lg:gap-3 lg:px-4">
                         <div className="flex min-w-0 items-center justify-end gap-2 lg:gap-3">
                             <button
@@ -97,10 +99,10 @@ const Header: React.FC<HeaderProps> = ({ matchInfo, activeTeam, onTeamChange, on
                                 onClick={() => onHeaderTeamClick?.('home')}
                                 title={`Anotações de ${matchInfo.homeTeam}`}
                             >
-                                <span className={`max-w-[72px] truncate text-xs font-bold lg:max-w-[200px] lg:text-[15px] ${activeTeam === 'away' ? 'text-content-muted' : 'text-content-primary'}`}>
+                                <span className={`max-w-[72px] truncate text-xs font-bold lg:inline lg:max-w-[200px] lg:text-[15px] ${mobileActions ? 'hidden' : ''} ${activeTeam === 'away' ? 'text-content-muted' : 'text-content-primary'}`}>
                                     {matchInfo.homeTeam}
                                 </span>
-                                <TeamLogoImage logoUrl={matchInfo.homeTeamLogo} teamName={matchInfo.homeTeam} className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
+                                <TeamLogoImage logoUrl={matchInfo.homeTeamLogo} teamName={matchInfo.homeTeam} className={`shrink-0 lg:h-6 lg:w-6 ${mobileActions ? 'h-6 w-6' : 'h-5 w-5'}`} />
                             </button>
                         </div>
 
@@ -119,8 +121,8 @@ const Header: React.FC<HeaderProps> = ({ matchInfo, activeTeam, onTeamChange, on
                                 onClick={() => onHeaderTeamClick?.('away')}
                                 title={`Anotações de ${matchInfo.awayTeam}`}
                             >
-                                <TeamLogoImage logoUrl={matchInfo.awayTeamLogo} teamName={matchInfo.awayTeam} className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
-                                <span className={`max-w-[72px] truncate text-xs font-bold lg:max-w-[200px] lg:text-[15px] ${activeTeam === 'home' ? 'text-content-muted' : 'text-content-primary'}`}>
+                                <TeamLogoImage logoUrl={matchInfo.awayTeamLogo} teamName={matchInfo.awayTeam} className={`shrink-0 lg:h-6 lg:w-6 ${mobileActions ? 'h-6 w-6' : 'h-5 w-5'}`} />
+                                <span className={`max-w-[72px] truncate text-xs font-bold lg:inline lg:max-w-[200px] lg:text-[15px] ${mobileActions ? 'hidden' : ''} ${activeTeam === 'home' ? 'text-content-muted' : 'text-content-primary'}`}>
                                     {matchInfo.awayTeam}
                                 </span>
                             </button>
@@ -168,6 +170,7 @@ const Header: React.FC<HeaderProps> = ({ matchInfo, activeTeam, onTeamChange, on
 
                 {/* Acoes da analise: no fim do lado direito */}
                 {actions && <div className="hidden items-center gap-1 lg:flex">{actions}</div>}
+                {mobileActions && <div className="flex items-center lg:hidden">{mobileActions}</div>}
             </div>
 
             {/* Sidebar Overlay - Rendered outside the header flow conceptually via fixed positioning */}

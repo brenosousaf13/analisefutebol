@@ -20,6 +20,8 @@ interface TacticalFieldProps {
     onPlayerMove: (id: number, pos: { x: number, y: number }) => void;
     onPlayerClick?: (player: Player) => void;
     onPlayerDoubleClick?: (player: Player) => void;
+    /** Toque/clique simples na peca, sem arrastar (celular: abre a barra do jogador). */
+    onPlayerTap?: (player: Player) => void;
     /** Botao direito (ou toque longo) sobre a peca: abre o menu de acoes do jogador. */
     onPlayerContextMenu?: (player: Player, clientX: number, clientY: number) => void;
     selectedPlayerId?: number | null;
@@ -145,6 +147,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
     onPlayerMove,
     onPlayerClick: _onPlayerClick,
     onPlayerDoubleClick,
+    onPlayerTap,
     onPlayerContextMenu,
     selectedPlayerId,
     playerNotes = {},
@@ -272,6 +275,8 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
     };
 
     // === PLAYER DRAGGING ===
+    // Onde o dedo/mouse desceu: com `onPlayerTap`, soltar a menos de 6 px dali e um toque, nao um arrasto.
+    const pressStartRef = useRef<{ x: number; y: number } | null>(null);
     const handlePlayerMouseDown = (e: React.MouseEvent | React.TouchEvent, player: Player) => {
         if (mode !== 'move' || isEraserMode) return;
         if ('button' in e && e.button !== 0) return;
@@ -308,6 +313,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
             y: visPos.y - mousePos.y
         });
         setDragLinks(findPlayerLinks(player));
+        pressStartRef.current = { x: coords.clientX, y: coords.clientY };
         setDraggingPlayer(player);
     };
 
@@ -347,7 +353,11 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                 longPressRef.current = null;
             }
             const coords = getEventCoords(e);
-            if (coords && draggingPlayer) {
+            const start = pressStartRef.current;
+            pressStartRef.current = null;
+            if (onPlayerTap && draggingPlayer && start && (!coords || Math.hypot(coords.clientX - start.x, coords.clientY - start.y) < 6)) {
+                onPlayerTap(draggingPlayer);
+            } else if (coords && draggingPlayer) {
                 const pos = getFieldPosition(coords.clientX, coords.clientY);
                 if (pos) {
                     const newX = pos.x + dragOffset.x;
@@ -395,7 +405,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
             document.removeEventListener('touchend', handleEnd);
             document.removeEventListener('touchcancel', handleEnd);
         };
-    }, [draggingPlayer, dragOffset, dragLinks, drawings, onMoveArrow, onShiftArrow, onUpdateDrawing, onPlayerMove, getFieldPosition]);
+    }, [draggingPlayer, dragOffset, dragLinks, drawings, onMoveArrow, onShiftArrow, onUpdateDrawing, onPlayerMove, onPlayerTap, getFieldPosition]);
 
     // === BALL DRAGGING ===
     const handleBallMouseDown = (e: React.MouseEvent | React.TouchEvent) => {
@@ -1034,6 +1044,7 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                             return (
                                 <div
                                     key={player.id}
+                                    data-field-player=""
                                     className={`
                                     absolute select-none flex flex-col items-center justify-center
                                     ${isDragging ? 'z-50' : 'z-10 hover:z-40'}

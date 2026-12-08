@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { dialogKeyDown, useDialogFocus } from '../../utils/dialogFocus';
@@ -38,6 +38,41 @@ export function EntityModalFrame({ size, zIndex, stacked = false, labelId, onClo
         let second = 0;
         const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setPhase(current => current === 'pre' ? 'open' : current)); });
         return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); window.clearTimeout(timer.current); };
+    }, []);
+
+    // Celular: na tela da partida a folha sobe até a borda de cima do campo (o elemento marcado com
+    // data-sheet-anchor) e, com o teclado aberto, ocupa a área visível inteira (até o topo da tela).
+    useLayoutEffect(() => {
+        const layer = layerRef.current;
+        if (!layer) return;
+        const narrow = window.matchMedia('(max-width: 640px)');
+        const viewport = window.visualViewport;
+        // Altura da tela sem teclado. No Android antigo o teclado encolhe a própria janela, então a
+        // comparação é com a maior altura já vista nesta largura (girar o aparelho zera a referência).
+        let base = { width: window.innerWidth, height: window.innerHeight };
+        const update = () => {
+            if (window.innerWidth !== base.width) base = { width: window.innerWidth, height: window.innerHeight };
+            base.height = Math.max(base.height, window.innerHeight);
+            const anchor = narrow.matches ? document.querySelector('[data-sheet-anchor]') : null;
+            const top = anchor ? Math.max(0, anchor.getBoundingClientRect().top) : 0;
+            layer.classList.toggle('has-anchor', !!anchor && top > 0);
+            if (anchor) layer.style.setProperty('--z-sheet-top', top + 'px');
+            const visible = viewport?.height ?? window.innerHeight;
+            const keyboard = narrow.matches && base.height - visible > 120;
+            layer.classList.toggle('has-keyboard', keyboard);
+            layer.style.top = keyboard ? (viewport?.offsetTop ?? 0) + 'px' : '';
+            layer.style.height = keyboard ? visible + 'px' : '';
+            layer.style.bottom = keyboard ? 'auto' : '';
+        };
+        update();
+        viewport?.addEventListener('resize', update);
+        viewport?.addEventListener('scroll', update);
+        window.addEventListener('resize', update);
+        return () => {
+            viewport?.removeEventListener('resize', update);
+            viewport?.removeEventListener('scroll', update);
+            window.removeEventListener('resize', update);
+        };
     }, []);
 
     const requestClose = useCallback((after?: () => void) => {

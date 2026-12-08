@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, X, Edit2, Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, X, Edit2, Check, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import type { AnalysisBoard } from '../services/analysisService';
 
 interface AnalysisTabsProps {
@@ -14,6 +14,9 @@ interface AnalysisTabsProps {
 }
 
 interface DeleteTarget { id: string; title: string; left: number; top: number }
+interface ActionTarget { board: AnalysisBoard; left: number; top: number; anchor: HTMLElement }
+
+const ACTIONS_W = 200;
 
 const CONFIRM_W = 288;
 
@@ -30,6 +33,29 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
     const [editTitle, setEditTitle] = useState('');
     const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
     const confirmRef = useRef<HTMLDivElement>(null);
+    // Celular: toque longo numa cena abre Renomear / Excluir (no desktop os botões aparecem na aba).
+    const [actionTarget, setActionTarget] = useState<ActionTarget | null>(null);
+    const actionsRef = useRef<HTMLDivElement>(null);
+    const pressRef = useRef<{ timer: number; x: number; y: number } | null>(null);
+    const cancelPress = () => { if (pressRef.current) window.clearTimeout(pressRef.current.timer); pressRef.current = null; };
+    const startPress = (event: React.PointerEvent<HTMLElement>, board: AnalysisBoard) => {
+        if (readOnly || event.pointerType === 'mouse') return;
+        cancelPress();
+        const anchor = event.currentTarget;
+        pressRef.current = {
+            x: event.clientX, y: event.clientY,
+            timer: window.setTimeout(() => {
+                pressRef.current = null;
+                const rect = anchor.getBoundingClientRect();
+                setActionTarget({ board, anchor, left: Math.max(8, Math.min(rect.left, window.innerWidth - ACTIONS_W - 8)), top: rect.bottom + 8 });
+                navigator.vibrate?.(10);
+            }, 500),
+        };
+    };
+    const movePress = (event: React.PointerEvent) => {
+        const press = pressRef.current;
+        if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) cancelPress();
+    };
 
     // Muitas cenas: as abas rolam na horizontal. As setas aparecem só quando há
     // abas escondidas e ficam desativadas na ponta; o "+" fica sempre à vista.
@@ -104,6 +130,22 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
         };
     }, [deleteTarget]);
 
+    useEffect(() => {
+        if (!actionTarget) return;
+        const close = () => setActionTarget(null);
+        const outside = (e: PointerEvent) => { if (!actionsRef.current?.contains(e.target as Node)) close(); };
+        const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+        document.addEventListener('pointerdown', outside, true);
+        document.addEventListener('keydown', key, true);
+        window.addEventListener('resize', close);
+        return () => {
+            document.removeEventListener('pointerdown', outside, true);
+            document.removeEventListener('keydown', key, true);
+            window.removeEventListener('resize', close);
+        };
+    }, [actionTarget]);
+    useEffect(() => cancelPress, []);
+
     const askDelete = (board: AnalysisBoard, anchor: HTMLElement) => {
         const rect = (anchor.closest('[data-tab]') ?? anchor).getBoundingClientRect();
         setDeleteTarget({
@@ -137,14 +179,14 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
     };
 
     const tabClass = (active: boolean) => `
-        group relative flex shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md px-2.5 py-1 text-xs transition-colors duration-150 lg:h-8 lg:px-3 lg:py-0 lg:text-[13px] xl:h-[34px]
+        group relative flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full px-3.5 text-[13px] transition-colors duration-150 lg:rounded-md lg:px-3 xl:h-[34px]
         ${active ? 'font-semibold text-content-primary' : 'font-medium text-content-muted hover:text-content-primary'}
     `;
-    const squareBtn = 'grid h-6 w-6 shrink-0 place-items-center rounded-md transition-colors lg:h-8 lg:w-8 xl:h-[34px] xl:w-[34px]';
+    const squareBtn = 'grid h-8 min-h-0 w-8 min-w-0 shrink-0 place-items-center rounded-full transition-colors lg:rounded-md xl:h-[34px] xl:w-[34px]';
     const arrowBtn = (enabled: boolean) => `${squareBtn} ${enabled ? 'text-content-secondary hover:bg-surface-hover hover:text-content-primary' : 'cursor-default text-content-muted opacity-35'}`;
 
     return (
-        <div data-analysis-tabs="" className="flex max-w-full select-none items-center gap-0.5 pt-0.5 lg:w-max lg:rounded-control lg:bg-surface-overlay lg:p-[3px]">
+        <div data-analysis-tabs="" className="flex max-w-full select-none items-center gap-1 lg:w-max lg:gap-0.5 lg:rounded-control lg:bg-surface-overlay lg:p-[3px]" style={{ WebkitTouchCallout: 'none' }}>
             {overflowing && (
                 <button type="button" onClick={() => scrollByPage(-1)} disabled={!edges.left} aria-label="Ver cenas anteriores" title="Cenas anteriores" className={arrowBtn(edges.left)}>
                     <ChevronLeft size={16} />
@@ -153,13 +195,13 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
 
             <div
                 ref={scrollerRef}
-                className="relative flex min-w-0 items-center gap-0.5 overflow-x-auto"
+                className="relative flex min-w-0 items-center gap-1 overflow-x-auto lg:gap-0.5"
                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
             >
                 {indicator && (
                     <span
                         aria-hidden
-                        className="pointer-events-none absolute left-0 top-0 rounded-md bg-surface-hover transition-[transform,width,height] duration-300 ease-[cubic-bezier(.3,.9,.3,1)] motion-reduce:transition-none"
+                        className="pointer-events-none absolute left-0 top-0 rounded-full bg-surface-hover shadow-[inset_0_0_0_1px_rgb(var(--c-border-strong))] transition-[transform,width,height] lg:rounded-md lg:shadow-none duration-300 ease-[cubic-bezier(.3,.9,.3,1)] motion-reduce:transition-none"
                         style={{ width: indicator.width, height: indicator.height, transform: `translate(${indicator.left}px, ${indicator.top}px)` }}
                     />
                 )}
@@ -175,6 +217,11 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
                         onClick={() => onSwitchBoard(board.id)}
                         data-tab=""
                         data-active-tab={activeBoardId === board.id}
+                        onPointerDown={e => startPress(e, board)}
+                        onPointerMove={movePress}
+                        onPointerUp={cancelPress}
+                        onPointerCancel={cancelPress}
+                        onContextMenu={e => { if (!readOnly) e.preventDefault(); }}
                         onDoubleClick={(e) => {
                             if (readOnly) return;
                             e.stopPropagation();
@@ -191,7 +238,7 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
                                     onChange={e => setEditTitle(e.target.value)}
                                     onKeyDown={handleKeyDown}
                                     onBlur={saveEditing}
-                                    className="w-28 rounded-md border border-transparent bg-surface-base px-2 py-0.5 text-xs text-content-primary focus:border-brand-primary focus:outline-none"
+                                    className="w-32 rounded-md border border-transparent bg-surface-base px-2 py-0.5 text-base text-content-primary lg:w-28 lg:text-xs focus:border-brand-primary focus:outline-none"
                                 />
                                 <button onClick={saveEditing} aria-label="Salvar nome da cena" className="text-brand-primary">
                                     <Check size={14} />
@@ -199,7 +246,7 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
                             </div>
                         ) : (
                             <>
-                                <span className="max-w-[80px] truncate lg:max-w-[140px]">{board.title}</span>
+                                <span className="max-w-[120px] truncate lg:max-w-[140px]">{board.title}</span>
                                 {!readOnly && (
                                     <span className={`-mr-1 hidden items-center gap-0.5 lg:flex ${activeBoardId === board.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}>
                                         <button
@@ -247,6 +294,24 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
                 >
                     <Plus size={14} />
                 </button>
+            )}
+
+            {actionTarget && createPortal(
+                <div
+                    ref={actionsRef}
+                    role="menu"
+                    aria-label={`Cena ${actionTarget.board.title}`}
+                    className="z14-entity-fade fixed z-[130] rounded-card border border-line-strong bg-surface-raised p-1 shadow-pop"
+                    style={{ left: actionTarget.left, top: actionTarget.top, width: ACTIONS_W }}
+                >
+                    <button type="button" role="menuitem" onClick={() => { startEditing(actionTarget.board); setActionTarget(null); }} className="flex w-full items-center gap-2.5 rounded-control px-3 py-2.5 text-left text-sm font-medium text-content-primary transition-colors active:bg-surface-hover">
+                        <Edit2 size={15} className="text-content-muted" />Renomear
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => { askDelete(actionTarget.board, actionTarget.anchor); setActionTarget(null); }} className="flex w-full items-center gap-2.5 rounded-control px-3 py-2.5 text-left text-sm font-medium text-red-400 transition-colors active:bg-surface-hover">
+                        <Trash2 size={15} />Excluir
+                    </button>
+                </div>,
+                document.body
             )}
 
             {deleteTarget && createPortal(
