@@ -259,7 +259,6 @@ const Home: React.FC = () => {
                                         </button>
                                     ))}
                                 </div>
-                                {search}
                             </div>
                         )}
 
@@ -346,9 +345,6 @@ const Home: React.FC = () => {
                                                     <span className="z14-league-title">
                                                         <span className="z14-league-name" id={headingId}>{group.name}</span>
                                                         {group.subtitle && <span className="z14-league-sub">{group.subtitle}</span>}
-                                                    </span>
-                                                    <span className="z14-badge z14-league-count">
-                                                        {visibleCount} {visibleCount === 1 ? 'jogo' : 'jogos'}
                                                     </span>
                                                     <ChevronUp size={16} className={`z14-league-chev${closed ? ' is-flipped' : ''}`} aria-hidden="true" />
                                                 </button>
