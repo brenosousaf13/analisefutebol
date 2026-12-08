@@ -195,6 +195,17 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
     // aberta/fechada. No mobile as ferramentas continuam no bottom sheet.
     const [showHomePlayers, setShowHomePlayers] = useState(true);
     const [showAwayPlayers, setShowAwayPlayers] = useState(true);
+    // Colunas dos times recolhidas (escudo e números): o campo ganha largura. Lembrado neste aparelho.
+    const [rostersCollapsed, setRostersCollapsed] = useState(() => {
+        try { return localStorage.getItem('zona14_rosters_collapsed_v1') === '1'; } catch { return false; }
+    });
+    const toggleRostersCollapsed = useCallback(() => {
+        setRostersCollapsed(prev => {
+            const next = !prev;
+            try { localStorage.setItem('zona14_rosters_collapsed_v1', next ? '1' : '0'); } catch { /* storage indisponível */ }
+            return next;
+        });
+    }, []);
     const [isBenchSheetOpen, setIsBenchSheetOpen] = useState(false);
     const [isToolsSheetOpen, setIsToolsSheetOpen] = useState(false);
     const showLabels = true;
@@ -572,6 +583,8 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
         onBenchPlayerClick,
         onPlayerDoubleClick,
         onPlayerMenu: canOpenMenu ? openPlayerMenu : undefined,
+        collapsed: rostersCollapsed,
+        onToggleCollapsed: toggleRostersCollapsed,
     };
     return (
         <div className="relative flex h-full flex-1 gap-2 overflow-hidden bg-surface-sunken px-2 pb-2">

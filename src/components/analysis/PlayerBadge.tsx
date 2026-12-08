@@ -26,4 +26,23 @@ const PlayerBadge: React.FC<{ number: number; color: string; bgColor?: string; b
     </span>
 );
 
+/**
+ * "T" do técnico: o mesmo quadrado do número do jogador, mas sem fundo e em cinza
+ * (letra e borda), para não parecer um jogador.
+ */
+export const CoachBadge: React.FC<{ size?: number }> = ({ size = 20 }) => (
+    <span
+        aria-hidden
+        className="grid shrink-0 place-items-center border-[1.5px] border-solid border-content-muted font-bold leading-none text-content-muted"
+        style={{
+            width: size,
+            height: size,
+            borderRadius: Math.round(size * 0.3),
+            fontSize: Math.round(size * 0.46),
+        }}
+    >
+        T
+    </span>
+);
+
 export default PlayerBadge;

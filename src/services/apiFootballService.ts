@@ -160,6 +160,7 @@ function lineupCacheTtl(status: LineupConfirmation): number {
 
 const FIXTURE_CACHE_PREFIX = 'zona14_fixture_';
 const FIXTURE_TTL_MS = 6 * 60 * 60 * 1000; // 6h — placar de jogo encerrado nao muda
+const FIXTURE_UNSETTLED_TTL_MS = 2 * 60 * 1000; // 2min — jogo ao vivo ou por comecar
 
 const apiTransport = axios.create({
     baseURL: BASE_URL,
@@ -500,7 +501,9 @@ export const apiFootballService = {
                 const cached = localStorage.getItem(`${FIXTURE_CACHE_PREFIX}${id}`);
                 if (cached) {
                     const { data, ts } = JSON.parse(cached) as { data: ApiFixture; ts: number };
-                    if (Date.now() - ts < FIXTURE_TTL_MS) {
+                    // Só jogo em estado final fica 6h; ao vivo ou por começar, o placar muda.
+                    const ttl = isFixtureSettled(data) ? FIXTURE_TTL_MS : FIXTURE_UNSETTLED_TTL_MS;
+                    if (Date.now() - ts < ttl) {
                         result.set(id, data);
                         continue;
                     }

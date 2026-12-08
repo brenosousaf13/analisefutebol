@@ -805,13 +805,17 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                     <FieldLines orientation={orientation} />
 
                     {/* Website Branding */}
-                    <div className="absolute pointer-events-none z-0 opacity-40" style={{ bottom: '3.5%', left: 'calc(3% + 2.4cqmin + 6px)' }}>
-                        <img
-                            src="/url-branco.svg"
-                            alt="zona14.app.br"
-                            className="h-[8px] sm:h-[10px] w-auto"
-                            style={{ display: 'block' }}
-                        />
+                    <div
+                        className="absolute pointer-events-none z-0 text-[11px] sm:text-[14px] leading-none"
+                        style={{
+                            bottom: '3.5%',
+                            right: 'calc(3% + 2.4cqmin + 6px)',
+                            fontFamily: '"New Amsterdam", "InterVariable", "Inter", sans-serif',
+                            letterSpacing: 0,
+                            color: 'rgba(0, 0, 0, 0.5)',
+                        }}
+                    >
+                        zona14.app.br
                     </div>
 
                     {/* BALL */}
