@@ -66,8 +66,8 @@ export default function FieldDrawingLayer({ drawings, mode, color, vertical, rea
             'data-drawing-id': temporary ? undefined : drawing.id,
             'data-drawing-type': drawing.type,
             stroke: drawing.color,
-            // Traço de 0,55 m (o lado curto do campo tem 68 m), como no design system.
-            strokeWidth: Math.max(2, 0.55 * shortSide / 68),
+            // Traço de 0,35 m (o lado curto do campo tem 68 m).
+            strokeWidth: Math.max(1.5, 0.35 * shortSide / 68),
             opacity: temporary ? 0.65 : 1,
             style: { pointerEvents: interactive ? 'auto' as const : 'none' as const, cursor: erasing ? 'pointer' : 'grab', touchAction: 'none' },
             onPointerDown: (e: React.PointerEvent) => startMove(e, drawing),

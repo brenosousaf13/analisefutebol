@@ -828,9 +828,9 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
         ? drawings.map(d => d.type === 'line' && linkedLines.has(d.id) ? shiftSegment(d, linkedLines.get(d.id)!, linkDelta.x, linkDelta.y) : d)
         : drawings;
 
-    // Metro do campo em px (105 m no lado comprido): traço dos desenhos = 0,55 m.
+    // Metro do campo em px (105 m no lado comprido): traço dos desenhos = 0,35 m.
     const meter = ((isVertical ? dimensions.height : dimensions.width) || 700) / 105;
-    const drawStroke = compact ? 1.5 : Math.max(2, 0.55 * meter);
+    const drawStroke = compact ? 1.25 : Math.max(1.5, 0.35 * meter);
 
     return (
         <div ref={wrapperRef} className={`w-full h-full flex ${orientation === 'vertical' ? 'items-stretch' : 'items-center'} justify-center overflow-visible relative ${orientation === 'vertical' ? (tabsSlot ? 'pt-7' : '') : (tabsSlot ? 'pt-12 px-2 pb-2' : 'p-2')}`}>
@@ -928,8 +928,8 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                         {/* Arrow head marker definitions */}
                         <defs>
                             {/* Ponta cheia do design system (proporcional ao traço). */}
-                            {arrows.map(arrow => <marker key={arrow.id} id={`${markerPrefix}-${arrow.id}`} viewBox="0 0 10 10" markerWidth="3.6" markerHeight="3.6" refX="5.5" refY="5" orient="auto"><path d="M1 1 9 5 1 9 2.6 5z" fill={arrow.color || '#f2f2f2'} stroke={arrow.color || '#f2f2f2'} strokeWidth="1" strokeLinejoin="round" /></marker>)}
-                            <marker id={`${markerPrefix}-arrowhead-temp`} viewBox="0 0 10 10" markerWidth="3.6" markerHeight="3.6" refX="5.5" refY="5" orient="auto">
+                            {arrows.map(arrow => <marker key={arrow.id} id={`${markerPrefix}-${arrow.id}`} viewBox="0 0 10 10" markerWidth="5.6" markerHeight="5.6" refX="5.5" refY="5" orient="auto"><path d="M1 1 9 5 1 9 2.6 5z" fill={arrow.color || '#f2f2f2'} stroke={arrow.color || '#f2f2f2'} strokeWidth="1" strokeLinejoin="round" /></marker>)}
+                            <marker id={`${markerPrefix}-arrowhead-temp`} viewBox="0 0 10 10" markerWidth="5.6" markerHeight="5.6" refX="5.5" refY="5" orient="auto">
                                 <path d="M1 1 9 5 1 9 2.6 5z" fill={drawingColor} stroke={drawingColor} strokeWidth="1" strokeLinejoin="round" />
                             </marker>
                         </defs>

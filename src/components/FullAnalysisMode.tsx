@@ -227,17 +227,10 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
     const [possession] = useState<'home' | 'away'>('home');
     // A toolbar do desktop agora e sempre visivel, entao nao ha mais estado de
     // aberta/fechada. No mobile as ferramentas continuam no bottom sheet.
-    // Colunas dos times recolhidas (escudo e números): o campo ganha largura. Lembrado neste aparelho.
-    const [rostersCollapsed, setRostersCollapsed] = useState(() => {
-        try { return localStorage.getItem('zona14_rosters_collapsed_v1') === '1'; } catch { return false; }
-    });
-    const toggleRostersCollapsed = useCallback(() => {
-        setRostersCollapsed(prev => {
-            const next = !prev;
-            try { localStorage.setItem('zona14_rosters_collapsed_v1', next ? '1' : '0'); } catch { /* storage indisponível */ }
-            return next;
-        });
-    }, []);
+    // Colunas dos times recolhidas (escudo e números): o campo ganha largura.
+    // Sempre começam abertas; o botão no pé de cada coluna recolhe.
+    const [rostersCollapsed, setRostersCollapsed] = useState(false);
+    const toggleRostersCollapsed = useCallback(() => setRostersCollapsed(prev => !prev), []);
     // Celular: cores abertas dentro da paleta e jogador tocado (barra do jogador).
     const [paletteOpen, setPaletteOpen] = useState(false);
     const [selectedFieldId, setSelectedFieldId] = useState<number | null>(null);
