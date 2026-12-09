@@ -143,8 +143,7 @@ function NoteBody({ item, when }: { item: AnotacaoItem; when: string }) {
         <>
             <span className="nt">
                 <b className="lib-note-who">
-                    <PlayerAvatar playerId={item.playerId} name={item.playerName} size={24} />
-                    {item.number != null && <span className="z-num lib-note-num">{item.number}</span>}
+                    <PlayerAvatar playerId={item.playerId} name={item.playerName} size={64} />
                     <span className="lib-note-name">{item.playerName}</span>
                 </b>
                 <span className="lib-note-text">{item.noteText}</span>
