@@ -73,7 +73,7 @@ export default function ProfileSearchResults({ hits, active, onPick, onHover }: 
                                 onMouseEnter={() => onHover(index)}
                                 onClick={() => onPick(h)}
                             >
-                                {h.kind === 'time' ? <Crest logo={h.logo} name={h.name} size={22} /> : <PlayerAvatar playerId={h.playerId ?? 0} name={h.name} size={24} />}
+                                {h.kind === 'time' ? <Crest logo={h.logo} name={h.name} size={24} /> : <PlayerAvatar playerId={h.playerId ?? 0} name={h.name} size={24} />}
                                 <b>{h.name}</b>
                                 <span className="sub lib-psearch-meta">{meta}</span>
                             </button>

@@ -74,7 +74,7 @@
   .z14-drawer-root.is-open .z14-drawer { opacity: 1; }
 }
 .z14-mobile-logo { display: none; border: 0; padding: 0; background: none; }
-@media (max-width: 1023px) { .z14-mobile-logo { display: grid; } }
+@media (max-width: 1023px) { .z14-mobile-logo { display: grid; margin-bottom: 0; align-self: center; } }
 
 /* Cabeçalho de página (título display + ações): Home, Biblioteca */
 .z14-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); margin: var(--s-2) 0 var(--s-6); }
