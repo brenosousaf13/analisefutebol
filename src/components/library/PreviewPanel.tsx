@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, ExternalLink, Share2, X } from 'lucide-react';
 import type { SavedAnalysisSummary } from '../../services/analysisService';
 import { loadPartidaPreview, type PartidaPreview, type PitchPlayer } from '../../services/libraryService';
-import { KIND_LABEL, formatDay, formatRelative, type AnotacaoItem, type LibraryItem, type MidiaItem, type PartidaItem } from '../../utils/libraryModel';
+import { KIND_LABEL, formatDay, type AnotacaoItem, type LibraryItem, type MidiaItem, type PartidaItem } from '../../utils/libraryModel';
 import { parseVideoUrl } from '../../utils/mediaEmbed';
 import { playerNoteHtml } from '../../utils/playerNotes';
 import { Crest, PlayerAvatar } from './ui';
@@ -196,7 +196,7 @@ function AnotacaoPanel({ item, items, analysesById, onClose, onSelectKey, onOpen
         .slice(0, 3);
     return (
         <>
-            <Head tag="Anotação" onClose={onClose} />
+            <Head onClose={onClose} />
             <div className="lib-panel-body">
                 <div className="lib-person-head">
                     <PlayerAvatar playerId={item.playerId} name={item.playerName} size={56} />
@@ -205,7 +205,7 @@ function AnotacaoPanel({ item, items, analysesById, onClose, onSelectKey, onOpen
                         <div className="lib-sub">{item.number ? `#${item.number} · ` : ''}<TeamLink name={item.teamName} logo={analysis ? teamOf(analysis, item.teamName).logo : undefined} /></div>
                     </div>
                 </div>
-                <div className="lib-sub lib-sub-gap">Escrita em {formatDay(item.createdAt)} · análise editada {formatRelative(item.updatedAt)}</div>
+                <div className="lib-sub lib-sub-gap">Escrita em {formatDay(item.createdAt)}</div>
                 <div className="lib-text note-content" dangerouslySetInnerHTML={{ __html: playerNoteHtml(item.noteHtml) }} />
 
                 {analysis && (<><div className="z-lbl lib-label">Ligada a</div><PartidaLink analysis={analysis} onClick={() => onSelectKey(`partida:${analysis.id}`)} /></>)}

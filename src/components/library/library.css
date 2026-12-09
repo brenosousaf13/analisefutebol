@@ -81,15 +81,11 @@
 .lib-card .kind { pointer-events: none; }
 .lib-card.is-skel { padding: 6px; }
 
-/* "⋯" no canto e caixa de seleção ao lado dele (aparecem no passar do mouse) */
-.lib-card-menu { position: absolute; right: 10px; top: 10px; z-index: 3; }
-.lib-card-menu .more { position: static; }
+/* Caixa de seleção no canto (aparece no passar do mouse) */
 .lib-card-check { position: absolute; top: 14px; right: 14px; z-index: 3; display: grid; }
-.lib-card.has-menu .lib-card-check { right: 46px; }
 .lib-card-check .z-check { box-shadow: var(--sh-1); }
 @media (hover: hover) {
-  .lib-card-menu, .lib-card-check { opacity: 0; transition: opacity var(--t-fast); }
-  .lib-card:hover .lib-card-menu, .lib-card:focus-within .lib-card-menu, .lib-card-menu:focus-within,
+  .lib-card-check { opacity: 0; transition: opacity var(--t-fast); }
   .lib-card:hover .lib-card-check, .lib-card:focus-within .lib-card-check, .lib-card.is-checked .lib-card-check { opacity: 1; }
 }
 
@@ -98,7 +94,9 @@
 .lib-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lib-pitch-teams { position: relative; display: flex; align-items: center; gap: 14px; }
 .lib-score { min-width: 44px; text-align: center; font: 800 22px/1 var(--font-ui); letter-spacing: -.02em; color: var(--ink-text); white-space: nowrap; }
-.lib-score.is-vs { color: var(--ink-text-2); font-weight: 700; }
+/* Escudos inteiros (sem corte): o .cr do DS esconde o que passa da caixa */
+.lib-pitch-teams .cr, .lib-match-line .cr, .lib-linkrow-crests .cr, .lib-thumb-crests .cr { flex: none; overflow: visible; }
+.lib-pitch-teams .cr.img img, .lib-match-line .cr.img img, .lib-linkrow-crests .cr.img img, .lib-thumb-crests .cr.img img { width: 100%; height: 100%; object-fit: contain; }
 
 /* Capa de vídeo (como no DS: degradê do campo e botão de play na forma-mãe) */
 .lib-vid { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(135deg, var(--pitch), var(--ink)); color: var(--ink-text); font-weight: 700; }
@@ -200,7 +198,8 @@
   .lib-page .z14-page-head { margin-bottom: var(--s-4); }
   .lib-btn-label { display: none; }
   .lib-toolbar { gap: var(--s-2); }
-  .lib-toolbar > .z-seg { max-width: 100%; }
+  .lib-toolbar > .z-seg { display: flex; width: 100%; max-width: 100%; }
+  .lib-toolbar > .z-seg > button { flex: 1; min-width: 0; padding: 0 var(--s-2); }
   .lib-tools { width: 100%; }
   .lib-tools .lib-filters-mobile { display: flex; }
   .lib-tools > .z-seg { margin-left: auto; }
@@ -216,7 +215,7 @@
   .lib-pop .lib-pop-list { max-height: none; }
 
   .lib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }
-  .lib-card-menu, .lib-row-menu { display: none; }
+  .lib-row-menu { display: none; }
   .lib-card-check { display: none; }
   .lib-note-who { padding-right: 0; }
   .lib-card.is-checked .lib-card-check { display: grid; }

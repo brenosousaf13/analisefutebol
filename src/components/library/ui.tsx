@@ -134,8 +134,7 @@ export function PlayerAvatar({ playerId, name, size = 36 }: { playerId: number; 
     const src = playerPhotoUrl(playerId);
     const [failed, setFailed] = useState(false);
     return (
-        <span className="z-avatar lib-avatar" style={{ width: size, height: size, fontSize: Math.max(9, Math.round(size * 0.32)) }} aria-hidden="true">
-            {initials(name)}
+        <span className="z-avatar lib-avatar" title={name} style={{ width: size, height: size }} aria-hidden="true">
             {src && !failed && <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />}
         </span>
     );

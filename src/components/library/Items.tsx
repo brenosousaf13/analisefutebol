@@ -1,4 +1,4 @@
-import { Image as ImageIcon, Play, Swords } from 'lucide-react';
+import { Image as ImageIcon, Play } from 'lucide-react';
 import {
     KIND_LABEL, competitionLabel, formatDay, formatRelative,
     type AnotacaoItem, type LibraryItem, type MidiaItem, type PartidaItem, type SortKey,
@@ -33,7 +33,7 @@ export function AnalysisCover({ analysis: a }: { analysis: PartidaItem['analysis
             <PitchLines />
             <span className="lib-pitch-teams">
                 <Crest logo={a.home_team_logo} name={a.home_team_name} size={48} />
-                <span className={`lib-score z-tnum${score ? '' : ' is-vs'}`}>{score ?? '×'}</span>
+                {score && <span className="lib-score z-tnum">{score}</span>}
                 <Crest logo={a.away_team_logo} name={a.away_team_name} size={48} />
             </span>
         </span>
@@ -81,7 +81,6 @@ export function ItemThumb({ item }: { item: LibraryItem }) {
 }
 
 function KindBadge({ item }: { item: LibraryItem }) {
-    if (item.kind === 'partida') return <span className="kind"><span className="z-badge onmedia"><Swords size={12} />Partida</span></span>;
     if (item.kind === 'midia') {
         return (
             <span className="kind">
@@ -108,10 +107,10 @@ export interface ItemViewProps {
     onCheck: (checked: boolean) => void;
 }
 
-export function ItemCard({ item, selected, checked, selectable, menu, partidaTitle, onSelect, onOpen, onCheck }: ItemViewProps) {
+export function ItemCard({ item, selected, checked, selectable, partidaTitle, onSelect, onOpen, onCheck }: ItemViewProps) {
     const linked = linkedText(item, partidaTitle);
     const when = formatDay(item.createdAt);
-    const classes = `z-card lib-card${selected ? ' on' : ''}${checked ? ' is-checked' : ''}${menu.length ? ' has-menu' : ''}`;
+    const classes = `z-card lib-card${selected ? ' on' : ''}${checked ? ' is-checked' : ''}`;
 
     return (
         <li className={classes}>
@@ -134,7 +133,6 @@ export function ItemCard({ item, selected, checked, selectable, menu, partidaTit
             </button>
             <KindBadge item={item} />
             {selectable && <span className="lib-card-check"><Checkbox checked={checked} onChange={onCheck} label={`Selecionar ${item.title}`} /></span>}
-            <ItemMenu entries={menu} name={item.title} className="lib-card-menu" triggerClassName="more" />
         </li>
     );
 }
@@ -145,13 +143,13 @@ function NoteBody({ item, when }: { item: AnotacaoItem; when: string }) {
         <>
             <span className="nt">
                 <b className="lib-note-who">
-                    {item.number != null ? <span className="z-num lib-note-num">{item.number}</span> : <PlayerAvatar playerId={item.playerId} name={item.playerName} size={22} />}
+                    <PlayerAvatar playerId={item.playerId} name={item.playerName} size={24} />
+                    {item.number != null && <span className="z-num lib-note-num">{item.number}</span>}
                     <span className="lib-note-name">{item.playerName}</span>
                 </b>
                 <span className="lib-note-text">{item.noteText}</span>
             </span>
             <span className="bd">
-                <span className="tt">Anotação · {item.playerName}</span>
                 <span className="mt">{[match, when].filter(Boolean).join(' · ')}</span>
             </span>
         </>
