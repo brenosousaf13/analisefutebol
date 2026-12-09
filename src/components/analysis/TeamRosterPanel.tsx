@@ -138,7 +138,7 @@ const TeamRosterPanel: React.FC<Props> = ({
                     <button type="button" onClick={onTeamNotesClick} aria-label={`Abrir anotações de ${name}`} title={`Anotações de ${name}`} className="shrink-0 rounded-md transition-opacity hover:opacity-80">
                         <TeamLogoImage logoUrl={logoUrl} teamName={name} className="h-8 w-8 shrink-0" bareFallback />
                     </button>
-                    <button type="button" onClick={onToggleVisibility} aria-label={visibilityLabel} title={visibilityLabel} aria-pressed={!isVisible} className="z-ibtn sm aria-pressed:!bg-z-fill aria-pressed:!text-z-text-3">
+                    <button type="button" onClick={onToggleVisibility} aria-label={visibilityLabel} title={visibilityLabel} aria-pressed={!isVisible} className="z-ibtn sm aria-pressed:!bg-z-fill aria-pressed:!text-z-text">
                         {isVisible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                     </button>
                 </div>
@@ -150,7 +150,7 @@ const TeamRosterPanel: React.FC<Props> = ({
                         aria-label={visibilityLabel}
                         title={isVisible ? 'Ocultar time no campo' : 'Mostrar time no campo'}
                         aria-pressed={!isVisible}
-                        className="z-ibtn sm absolute left-2.5 top-2.5 aria-pressed:!bg-z-fill aria-pressed:!text-z-text-3"
+                        className="z-ibtn sm absolute left-2.5 top-2.5 aria-pressed:!bg-z-fill aria-pressed:!text-z-text"
                     >
                         {isVisible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                     </button>
