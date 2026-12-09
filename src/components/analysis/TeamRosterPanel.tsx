@@ -166,7 +166,7 @@ const TeamRosterPanel: React.FC<Props> = ({
 
             <div className={`min-h-0 flex-1 overflow-y-auto pb-2 ${collapsed ? 'px-1' : 'px-2.5'}`} style={{ scrollbarWidth: 'thin' }}>
                 {collapsed
-                    ? <CollapsedSection label="Em campo"><CenterCircleIcon className="h-4 w-4" /></CollapsedSection>
+                    ? <CollapsedSection label="Em campo"><CenterCircleIcon className="h-4 w-4 rotate-45" /></CollapsedSection>
                     : <SectionLabel first>Em campo</SectionLabel>}
                 {starters.length === 0
                     ? (!collapsed && <p className="z-caption px-2.5 py-1">Nenhum jogador em campo.</p>)
