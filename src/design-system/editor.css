@@ -32,9 +32,9 @@
 .z14-scene-thumb { position: absolute; left: 0; top: 0; border-radius: var(--r-md); background: var(--glass-strong); border: 1px solid var(--edge); box-shadow: var(--sh-1); pointer-events: none; transition: transform var(--t-slow) var(--ease), width var(--t-slow) var(--ease), height var(--t-slow) var(--ease); }
 .z14-scenes [data-tab] { z-index: 1; }
 /* Abas não selecionadas ganham fundo próprio para se destacarem da barra */
-.z14-scenes .z-scene[data-tab]:not(.is-current) { background: var(--fill); border-color: var(--edge); }
-.z14-scenes .z-scene[data-tab]:not(.is-current):hover { background: var(--fill-hover); }
-.z14-scenes .z-scene.is-current { color: var(--text); }
+.z14-scenes .z-scene[data-tab]:not(.is-current) { background: var(--fill); border-color: var(--edge); opacity: .7; }
+.z14-scenes .z-scene[data-tab]:not(.is-current):hover { background: var(--fill-hover); opacity: 1; }
+.z14-scenes .z-scene.is-current { color: var(--text); font-weight: 800; }
 .z14-scenes .z-scene.is-current:hover { background: transparent; }
 
 /* ───────── Janelas de anotação: time, jogador e técnico (sobre z-modal) ─────────

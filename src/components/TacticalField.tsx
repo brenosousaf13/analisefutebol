@@ -928,8 +928,8 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                         {/* Arrow head marker definitions */}
                         <defs>
                             {/* Ponta cheia do design system (proporcional ao traço). */}
-                            {arrows.map(arrow => <marker key={arrow.id} id={`${markerPrefix}-${arrow.id}`} viewBox="0 0 10 10" markerWidth="5.6" markerHeight="5.6" refX="5.5" refY="5" orient="auto"><path d="M1 1 9 5 1 9 2.6 5z" fill={arrow.color || '#f2f2f2'} stroke={arrow.color || '#f2f2f2'} strokeWidth="1" strokeLinejoin="round" /></marker>)}
-                            <marker id={`${markerPrefix}-arrowhead-temp`} viewBox="0 0 10 10" markerWidth="5.6" markerHeight="5.6" refX="5.5" refY="5" orient="auto">
+                            {arrows.map(arrow => <marker key={arrow.id} id={`${markerPrefix}-${arrow.id}`} viewBox="0 0 10 10" markerWidth="3.9" markerHeight="3.9" refX="5.5" refY="5" orient="auto"><path d="M1 1 9 5 1 9 2.6 5z" fill={arrow.color || '#f2f2f2'} stroke={arrow.color || '#f2f2f2'} strokeWidth="1" strokeLinejoin="round" /></marker>)}
+                            <marker id={`${markerPrefix}-arrowhead-temp`} viewBox="0 0 10 10" markerWidth="3.9" markerHeight="3.9" refX="5.5" refY="5" orient="auto">
                                 <path d="M1 1 9 5 1 9 2.6 5z" fill={drawingColor} stroke={drawingColor} strokeWidth="1" strokeLinejoin="round" />
                             </marker>
                         </defs>

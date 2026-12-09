@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, EyeOff, MoreHorizontal, NotebookPen, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { Eye, EyeOff, MoreHorizontal, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import type { Player } from '../../types/Player';
 import { sortRoster } from '../../utils/rosterOrder';
 import TeamLogoImage from '../TeamLogoImage';
@@ -138,7 +138,7 @@ const TeamRosterPanel: React.FC<Props> = ({
                     <button type="button" onClick={onTeamNotesClick} aria-label={`Abrir anotações de ${name}`} title={`Anotações de ${name}`} className="shrink-0 rounded-md transition-opacity hover:opacity-80">
                         <TeamLogoImage logoUrl={logoUrl} teamName={name} className="h-8 w-8 shrink-0" bareFallback />
                     </button>
-                    <button type="button" onClick={onToggleVisibility} aria-label={visibilityLabel} title={visibilityLabel} className="z-ibtn sm">
+                    <button type="button" onClick={onToggleVisibility} aria-label={visibilityLabel} title={visibilityLabel} aria-pressed={!isVisible} className="z-ibtn sm aria-pressed:!bg-z-fill aria-pressed:!text-z-text-3">
                         {isVisible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                     </button>
                 </div>
@@ -150,13 +150,15 @@ const TeamRosterPanel: React.FC<Props> = ({
                         aria-label={visibilityLabel}
                         title={isVisible ? 'Ocultar time no campo' : 'Mostrar time no campo'}
                         aria-pressed={!isVisible}
-                        className="z-ibtn sm absolute left-2.5 top-2.5 aria-pressed:!bg-z-fill aria-pressed:!text-z-text"
+                        className="z-ibtn sm absolute left-2.5 top-2.5 aria-pressed:!bg-z-fill aria-pressed:!text-z-text-3"
                     >
                         {isVisible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                     </button>
-                    <button type="button" onClick={onTeamNotesClick} aria-label={`Notas de ${name}`} title={`Notas de ${name}`} className="z-ibtn sm absolute right-2.5 top-2.5">
-                        <NotebookPen className="h-4 w-4" />
-                    </button>
+                    {onToggleCollapsed && (
+                        <button type="button" onClick={onToggleCollapsed} aria-label={toggleLabel} title={toggleLabel} className="z-ibtn sm absolute right-2.5 top-2.5">
+                            <CloseIcon className="h-4 w-4" />
+                        </button>
+                    )}
                     <button type="button" onClick={onTeamNotesClick} aria-label={`Abrir anotações de ${name}`} title={`Anotações de ${name}`} className="shrink-0 rounded-md transition-opacity hover:opacity-80">
                         <TeamLogoImage logoUrl={logoUrl} teamName={name} className="h-12 w-12 shrink-0" bareFallback />
                     </button>
@@ -166,7 +168,7 @@ const TeamRosterPanel: React.FC<Props> = ({
 
             <div className={`min-h-0 flex-1 overflow-y-auto pb-2 ${collapsed ? 'px-1' : 'px-2.5'}`} style={{ scrollbarWidth: 'thin' }}>
                 {collapsed
-                    ? <CollapsedSection label="Em campo"><CenterCircleIcon className="h-4 w-4 rotate-45" /></CollapsedSection>
+                    ? <CollapsedSection label="Em campo"><CenterCircleIcon className="h-4 w-4 rotate-90" /></CollapsedSection>
                     : <SectionLabel first>Em campo</SectionLabel>}
                 {starters.length === 0
                     ? (!collapsed && <p className="z-caption px-2.5 py-1">Nenhum jogador em campo.</p>)
@@ -208,11 +210,11 @@ const TeamRosterPanel: React.FC<Props> = ({
                     : <ul className="flex flex-col">{sortRoster(bench).map(p => row(p, 'bench'))}</ul>}
             </div>
 
-            {/* Recolher a coluna (o campo ganha largura). Fica no pé, do lado de fora da tela. */}
-            {onToggleCollapsed && (
-                <div className={`flex shrink-0 border-t border-z-sep p-1.5 ${collapsed ? 'justify-center' : team === 'home' ? 'justify-start' : 'justify-end'}`}>
+            {/* Expandir a coluna recolhida. Para recolher, o botão fica no topo da coluna aberta. */}
+            {onToggleCollapsed && collapsed && (
+                <div className="flex shrink-0 justify-center border-t border-z-sep p-1.5">
                     <button type="button" onClick={onToggleCollapsed} aria-label={toggleLabel} title={toggleLabel} className="z-ibtn sm">
-                        {collapsed ? <OpenIcon className="h-4 w-4" /> : <CloseIcon className="h-4 w-4" />}
+                        <OpenIcon className="h-4 w-4" />
                     </button>
                 </div>
             )}
