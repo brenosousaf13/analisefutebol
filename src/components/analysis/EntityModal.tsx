@@ -34,6 +34,9 @@ export function EntityModalFrame({ size, stacked = false, labelId, onClose, chil
     const closeOverride = useRef<(() => void) | null>(null);
     const escapeRef = useRef<(() => boolean) | null>(null);
     const drag = useRef<{ y: number; at: number } | null>(null);
+    // Quem abre com um clique e clica de novo por hábito (duplo clique) não fecha a janela sem querer.
+    const openedAt = useRef(0);
+    useEffect(() => { openedAt.current = performance.now(); }, []);
     useDialogFocus(panelRef);
     useEffect(() => { closeRef.current = onClose; });
     useEffect(() => {
@@ -119,7 +122,7 @@ export function EntityModalFrame({ size, stacked = false, labelId, onClose, chil
     };
 
     return createPortal(<div ref={layerRef} className={'z-modal-layer z14-entity-layer' + (size === 'compact' ? ' is-compact' : '') + (stacked ? ' is-stacked' : '')} data-state={phase} onKeyDown={onKeyDown}>
-        <div className="z-scrim z14-entity-scrim" onClick={() => requestClose()} />
+        <div className="z-scrim z14-entity-scrim" onClick={() => { if (performance.now() - openedAt.current > 400) requestClose(); }} />
         <section ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={labelId} className={'z-modal z14-entity-panel ' + (size === 'team' ? 'lg' : 'md')}>
             <div className="z-sheet-handle z14-entity-handle" onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} />
             <EntityModalContext.Provider value={context}>{children}</EntityModalContext.Provider>

@@ -4,34 +4,18 @@ import {
     DEFAULT_PREFS, GROUP_LABEL, SORT_LABEL, TAB_LABEL, normalize,
     type FilterOption, type GroupKey, type LibraryPrefs, type SortKey, type TabKey,
 } from '../../utils/libraryModel';
+import PillTabs from '../ui/PillTabs';
 import { Popover } from './ui';
 
 /* ───────────── abas (z-seg) ───────────── */
 
 const TAB_ORDER: TabKey[] = ['tudo', 'partidas', 'midias', 'anotacoes'];
 
+const TABS = TAB_ORDER.map(tab => ({ value: tab, label: TAB_LABEL[tab] }));
+
+/** As mesmas abas dos modais de time e jogador: o fundo da aba ativa desliza até a escolhida. */
 export function Tabs({ value, onChange }: { value: TabKey; onChange: (tab: TabKey) => void }) {
-    const move = (e: React.KeyboardEvent, index: number) => {
-        const next = e.key === 'ArrowRight' ? index + 1 : e.key === 'ArrowLeft' ? index - 1 : null;
-        if (next === null) return;
-        e.preventDefault();
-        const tab = TAB_ORDER[(next + TAB_ORDER.length) % TAB_ORDER.length];
-        onChange(tab);
-        requestAnimationFrame(() => document.getElementById(`lib-tab-${tab}`)?.focus());
-    };
-    return (
-        <div className="z-seg" role="tablist" aria-label="Tipo de item">
-            {TAB_ORDER.map((tab, i) => (
-                <button
-                    key={tab} id={`lib-tab-${tab}`} type="button" role="tab"
-                    aria-selected={value === tab} tabIndex={value === tab ? 0 : -1}
-                    onClick={() => onChange(tab)} onKeyDown={e => move(e, i)}
-                >
-                    {TAB_LABEL[tab]}
-                </button>
-            ))}
-        </div>
-    );
+    return <PillTabs id="lib" label="Tipo de item" tabs={TABS} value={value} onChange={tab => onChange(tab as TabKey)} />;
 }
 
 /* ───────────── filtros ───────────── */

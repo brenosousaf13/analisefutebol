@@ -15,6 +15,7 @@ import { splitLegacyPossession } from '../utils/legacyScenes';
 import { readAnalysisMetadata, readCoachNotes } from '../utils/analysisMetadata';
 import { useIsMobile } from '../hooks/useIsMobile';
 import TeamLogoImage from '../components/TeamLogoImage';
+import { isSingleTeam } from '../utils/singleTeam';
 
 /** "2026-10-21" vira "21/10/2026"; qualquer outro formato passa como veio. */
 function formatMatchDate(date?: string): string {
@@ -36,7 +37,7 @@ export default function SharedAnalysis() {
     const [viewingPlayerNote, setViewingPlayerNote] = useState<Player | null>(null);
     const [activeBoardId, setActiveBoardId] = useState<string | null>(null);
 
-    const handlePlayerDoubleClick = (player: Player) => {
+    const openPlayerNote = (player: Player) => {
         if (player && player.note) {
             setViewingPlayerNote(player);
         }
@@ -147,6 +148,7 @@ export default function SharedAnalysis() {
 
     // Mode Check
     const isFullMode = data.tipo === 'analise_completa';
+    const singleTeam = isSingleTeam(data.awayTeam);
 
     // Simple Mode Data Prep
     const currentTeamPlayers = viewTeam === 'home'
@@ -179,7 +181,12 @@ export default function SharedAnalysis() {
             <header className="relative z-layer-sticky shrink-0 border-b border-z-sep px-2 py-2 lg:px-4 lg:py-3">
                 {/* Nomes e placar no centro (como na tela de análise); campeonato, data e horário abaixo. */}
                 <div className="mx-auto flex max-w-7xl flex-col items-center gap-0.5">
-                    <div className="grid w-full max-w-3xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 lg:gap-3">
+                    {singleTeam ? (
+                        <div className="flex max-w-full items-center gap-2">
+                            <TeamLogoImage logoUrl={data.homeTeamLogo} teamName={data.homeTeam} className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
+                            <span className="truncate text-ui font-bold text-z-text lg:text-body">{data.homeTeam}</span>
+                        </div>
+                    ) : <div className="grid w-full max-w-3xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 lg:gap-3">
                         <div className="flex min-w-0 items-center justify-end gap-1.5 lg:gap-2">
                             <span className="truncate text-ui font-bold text-z-text lg:text-body">{data.homeTeam}</span>
                             <TeamLogoImage logoUrl={data.homeTeamLogo} teamName={data.homeTeam} className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
@@ -191,7 +198,7 @@ export default function SharedAnalysis() {
                             <TeamLogoImage logoUrl={data.awayTeamLogo} teamName={data.awayTeam} className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" />
                             <span className="truncate text-ui font-bold text-z-text lg:text-body">{data.awayTeam}</span>
                         </div>
-                    </div>
+                    </div>}
                     <div className="z-caption flex flex-wrap items-center justify-center gap-x-2">
                         {data.competition && (
                             <>
@@ -257,7 +264,7 @@ export default function SharedAnalysis() {
 
                             onPlayerMove={() => { }}
                             onPlayerClick={() => { }}
-                            onPlayerDoubleClick={handlePlayerDoubleClick}
+                            onPlayerDoubleClick={openPlayerNote}
                             onBenchPlayerClick={() => { }}
 
                             activeTool="select"

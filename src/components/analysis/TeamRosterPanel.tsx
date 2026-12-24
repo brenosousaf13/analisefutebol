@@ -62,8 +62,9 @@ const SectionLabel = ({ children, first = false }: { children: string; first?: b
 const NoteDot = () => <span role="img" aria-label="Tem anotação" className="dot" />;
 
 /**
- * Coluna de um time no desktop (painel de vidro de 224 px): escudo e nome no centro, olho e notas
- * nos cantos, e as listas Em campo, Técnico e Banco. Gols e cartões não são mostrados aqui.
+ * Coluna de um time no desktop (painel de vidro de 224 px): escudo e nome no centro, botão de recolher
+ * no canto, e as listas Em campo (com o olho ao lado), Técnico e Banco. Recolhida, o botão de expandir
+ * fica logo abaixo do escudo e o olho some. Gols e cartões não são mostrados aqui.
  */
 const TeamRosterPanel: React.FC<Props> = ({
     team, name, logoUrl, starters, bench, color, bgColor = '#090909',
@@ -82,13 +83,17 @@ const TeamRosterPanel: React.FC<Props> = ({
         const openMenu = (x: number, y: number) => onPlayerMenu?.(player, location, x, y);
         const rowTitle = onPlayerMenu
             ? `${location === 'bench' ? 'Clique para colocar em campo. ' : ''}Botão direito: substituir, ${location === 'field' ? 'retirar' : 'colocar em campo'}, anotar, editar`
-            : 'Duplo clique para abrir as anotações';
+            : 'Clique para abrir as anotações';
+        // Em leitura um clique abre a anotação; no editor é o duplo clique (o simples põe o reserva em campo).
+        const open = () => onPlayerDoubleClick(player);
+        const onClick = readOnly ? open : location === 'bench' ? () => onBenchPlayerClick(player, team) : undefined;
+        const onDoubleClick = readOnly ? undefined : open;
         if (collapsed) {
             return (
                 <li key={player.id} className="flex justify-center">
                     <div
-                        onClick={location === 'bench' && !readOnly ? () => onBenchPlayerClick(player, team) : undefined}
-                        onDoubleClick={() => onPlayerDoubleClick(player)}
+                        onClick={onClick}
+                        onDoubleClick={onDoubleClick}
                         onContextMenu={onPlayerMenu ? e => { e.preventDefault(); openMenu(e.clientX, e.clientY); } : undefined}
                         title={`${player.name} — ${rowTitle}`}
                         className="relative grid h-8 w-10 cursor-pointer select-none place-items-center rounded-md transition-colors hover:bg-z-fill-hover"
@@ -102,8 +107,8 @@ const TeamRosterPanel: React.FC<Props> = ({
         return (
             <li key={player.id}>
                 <div
-                    onClick={location === 'bench' && !readOnly ? () => onBenchPlayerClick(player, team) : undefined}
-                    onDoubleClick={() => onPlayerDoubleClick(player)}
+                    onClick={onClick}
+                    onDoubleClick={onDoubleClick}
                     onContextMenu={onPlayerMenu ? e => { e.preventDefault(); openMenu(e.clientX, e.clientY); } : undefined}
                     title={rowTitle}
                     className="z-row hoverable group cursor-pointer select-none"
@@ -138,22 +143,14 @@ const TeamRosterPanel: React.FC<Props> = ({
                     <button type="button" onClick={onTeamNotesClick} aria-label={`Abrir anotações de ${name}`} title={`Anotações de ${name}`} className="shrink-0 rounded-md transition-opacity hover:opacity-80">
                         <TeamLogoImage logoUrl={logoUrl} teamName={name} className="h-8 w-8 shrink-0" bareFallback />
                     </button>
-                    <button type="button" onClick={onToggleVisibility} aria-label={visibilityLabel} title={visibilityLabel} aria-pressed={!isVisible} className="z-ibtn sm aria-pressed:!bg-z-fill aria-pressed:!text-z-text">
-                        {isVisible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                    </button>
+                    {onToggleCollapsed && (
+                        <button type="button" onClick={onToggleCollapsed} aria-label={toggleLabel} title={toggleLabel} className="z-ibtn sm">
+                            <OpenIcon className="h-4 w-4" />
+                        </button>
+                    )}
                 </div>
             ) : (
                 <div className="relative flex flex-col items-center gap-2 px-3 pb-3 pt-3.5">
-                    <button
-                        type="button"
-                        onClick={onToggleVisibility}
-                        aria-label={visibilityLabel}
-                        title={isVisible ? 'Ocultar time no campo' : 'Mostrar time no campo'}
-                        aria-pressed={!isVisible}
-                        className="z-ibtn sm absolute left-2.5 top-2.5 aria-pressed:!bg-z-fill aria-pressed:!text-z-text"
-                    >
-                        {isVisible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                    </button>
                     {onToggleCollapsed && (
                         <button type="button" onClick={onToggleCollapsed} aria-label={toggleLabel} title={toggleLabel} className="z-ibtn sm absolute right-2.5 top-2.5">
                             <CloseIcon className="h-4 w-4" />
@@ -169,7 +166,21 @@ const TeamRosterPanel: React.FC<Props> = ({
             <div className={`min-h-0 flex-1 overflow-y-auto pb-2 ${collapsed ? 'px-1' : 'px-2.5'}`} style={{ scrollbarWidth: 'thin' }}>
                 {collapsed
                     ? <CollapsedSection label="Em campo"><CenterCircleIcon className="h-4 w-4 rotate-90" /></CollapsedSection>
-                    : <SectionLabel first>Em campo</SectionLabel>}
+                    : (
+                        <div className="flex items-center gap-0.5">
+                            <SectionLabel first>Em campo</SectionLabel>
+                            <button
+                                type="button"
+                                onClick={onToggleVisibility}
+                                aria-label={visibilityLabel}
+                                title={isVisible ? 'Ocultar time no campo' : 'Mostrar time no campo'}
+                                aria-pressed={!isVisible}
+                                className="z-ibtn sm -ml-1.5 !h-7 !w-7 aria-pressed:!bg-z-fill aria-pressed:!text-z-text"
+                            >
+                                {isVisible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                            </button>
+                        </div>
+                    )}
                 {starters.length === 0
                     ? (!collapsed && <p className="z-caption px-2.5 py-1">Nenhum jogador em campo.</p>)
                     : <ul className="flex flex-col">{sortRoster(starters).map(p => row(p, 'field'))}</ul>}
@@ -209,15 +220,6 @@ const TeamRosterPanel: React.FC<Props> = ({
                     ? (!collapsed && <p className="z-caption px-2.5 py-1">Banco vazio.</p>)
                     : <ul className="flex flex-col">{sortRoster(bench).map(p => row(p, 'bench'))}</ul>}
             </div>
-
-            {/* Expandir a coluna recolhida. Para recolher, o botão fica no topo da coluna aberta. */}
-            {onToggleCollapsed && collapsed && (
-                <div className="flex shrink-0 justify-center border-t border-z-sep p-1.5">
-                    <button type="button" onClick={onToggleCollapsed} aria-label={toggleLabel} title={toggleLabel} className="z-ibtn sm">
-                        <OpenIcon className="h-4 w-4" />
-                    </button>
-                </div>
-            )}
         </aside>
     );
 };

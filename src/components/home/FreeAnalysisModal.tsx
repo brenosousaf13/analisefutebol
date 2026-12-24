@@ -5,6 +5,7 @@ import { ArrowLeft, X } from 'lucide-react';
 import TeamPicker from './TeamPicker';
 import { ShieldIcon, VersusShieldsIcon } from './ShieldIcons';
 import { createAnalysisFromTeam, createAnalysisFromTeams } from '../../services/customMatchService';
+import { apiFootballService } from '../../services/apiFootballService';
 import { TRACKED_LEAGUES } from '../../data/trackedLeagues';
 import { dialogKeyDown, useDialogFocus } from '../../utils/dialogFocus';
 import { isIsoDate } from '../../utils/agendaDates';
@@ -29,9 +30,29 @@ function formatFor(leagueKey: string): SeasonFormat | 'both' | null {
     return seasonFormatForLeague(Number(leagueKey));
 }
 
+/** Campeonato que a API informa para o time escolhido (o mesmo que será gravado na análise). */
+function TeamCompetitionNote({ teamId }: { teamId: number }) {
+    const [found, setFound] = useState<{ label: string | null } | null>(null);
+    React.useEffect(() => {
+        let cancelled = false;
+        apiFootballService.getTeamCompetition(teamId)
+            .catch(() => null)
+            .then(result => { if (!cancelled) setFound({ label: result ? `${result.name} · ${result.season}` : null }); });
+        return () => { cancelled = true; };
+    }, [teamId]);
+    return (
+        <small className="z-hint" role="status">
+            {!found ? 'Buscando o campeonato do time…'
+                : found.label ? <>Campeonato: <b>{found.label}</b></>
+                    : 'Não encontramos o campeonato deste time. A análise será criada sem ele.'}
+        </small>
+    );
+}
+
 /**
- * Análise livre, aberta pelo "+" da Home. Passo 1: um time ou um confronto. Passo 2: os dados
- * obrigatórios (time(s), campeonato e temporada) para a Biblioteca ficar organizada.
+ * Análise livre, aberta pelo "+" da Home. Passo 1: um time ou um confronto. Passo 2: no confronto,
+ * os dados obrigatórios (times, campeonato e temporada) para a Biblioteca ficar organizada; com um
+ * time só basta escolher o time, e o campeonato vem da API.
  * Desktop: z-modal médio (700) no centro. Até 640 px o z-modal vira folha que sobe de baixo.
  */
 const FreeAnalysisModal: React.FC<Props> = ({ onClose, today }) => {
@@ -95,7 +116,7 @@ const FreeAnalysisModal: React.FC<Props> = ({ onClose, today }) => {
     const competitionName = leagueKey === OTHER ? otherName.trim() : (league?.name ?? '');
     const detailsReady = competitionName.length > 0 && season.length > 0;
     const ready = view === 'team'
-        ? !!team && detailsReady
+        ? !!team
         : view === 'match' && !!home && !!away && home.id !== away.id && detailsReady && isIsoDate(date);
 
     const submit = async (e: React.FormEvent) => {
@@ -104,7 +125,7 @@ const FreeAnalysisModal: React.FC<Props> = ({ onClose, today }) => {
         setCreating(true);
         try {
             const result = view === 'team' && team
-                ? await createAnalysisFromTeam({ team, competition: competitionName, season, date: today })
+                ? await createAnalysisFromTeam({ team, date: today })
                 : home && away
                     ? await createAnalysisFromTeams({ home, away, competition: competitionName, season, date, time: time || undefined })
                     : null;
@@ -189,7 +210,7 @@ const FreeAnalysisModal: React.FC<Props> = ({ onClose, today }) => {
                         </h2>
                         <small>
                             {view === 'choose' && 'O que você quer analisar?'}
-                            {view === 'team' && 'O time, o campeonato e a temporada'}
+                            {view === 'team' && 'Escolha o time que você quer estudar'}
                             {view === 'match' && 'Os dois times, o campeonato, a temporada e a data'}
                         </small>
                     </div>
@@ -227,14 +248,17 @@ const FreeAnalysisModal: React.FC<Props> = ({ onClose, today }) => {
                     <form onSubmit={submit} className="home-free-form">
                         <div className="mb home-free-body">
                             {view === 'team' ? (
-                                <TeamPicker label="Time" value={team} onChange={setTeam} disabled={creating} autoFocus />
+                                <>
+                                    <TeamPicker label="Time" value={team} onChange={setTeam} disabled={creating} autoFocus />
+                                    {team && <TeamCompetitionNote key={team.id} teamId={team.id} />}
+                                </>
                             ) : (
                                 <div className="home-form-grid">
                                     <TeamPicker label="Time da casa" value={home} onChange={setHome} excludeId={away?.id} disabled={creating} autoFocus />
                                     <TeamPicker label="Time visitante" value={away} onChange={setAway} excludeId={home?.id} disabled={creating} />
                                 </div>
                             )}
-                            {details}
+                            {view === 'match' && details}
                             {view === 'match' && (
                                 <div className="home-form-grid">
                                     <div className="z-field">

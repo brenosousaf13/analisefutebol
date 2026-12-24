@@ -166,8 +166,8 @@ O menu tem três itens ([AccountMenu](src/components/account/AccountMenu.tsx)): 
 - **Celular** (abaixo de `lg`): **gaveta que sai da esquerda** ao tocar na logo do topo (`.z14-drawer*` no
   [shell.css](src/design-system/shell.css)). Fecha com Esc, no fundo escuro, no ✕ e ao navegar; trava a rolagem da página,
   leva o foco para dentro e devolve à logo. Fechada fica com `inert`. O tema e o avatar saíram do topo do celular.
-- **Minha conta** ([Account.tsx](src/pages/Account.tsx), abas em `?aba=aparencia|ligas|perfil`): *Aparência* (tema, o
-  mesmo `AppTheme` da coluna de ícones); *Ligas* (marca/desmarca as 41 de `trackedLeagues.ts`, por grupo); *Perfil*
+- **Minha conta** ([Account.tsx](src/pages/Account.tsx), abas em `?aba=aparencia|ligas|perfil`): *Aparência* (tema; é o
+  único lugar para trocá-lo, a coluna de ícones não tem mais o botão); *Ligas* (marca/desmarca as 41 de `trackedLeagues.ts`, por grupo); *Perfil*
   (foto e troca de senha, via [accountService](src/services/accountService.ts)).
 - **Ligas ocultas**: guardamos as **ocultas** (`zona14_home_hidden_leagues_v1`, neste aparelho), então liga nova na lista
   aparece sozinha. A Home só filtra na tela (`filterHiddenLeagues`), sem gastar consulta; se tudo some, avisa e leva a
@@ -207,9 +207,9 @@ De cima para baixo ([Home.tsx](src/pages/Home.tsx)):
 
 **Análise livre** ([FreeAnalysisModal](src/components/home/FreeAnalysisModal.tsx); janela no desktop, folha que
 sobe no celular). Passo 1: **Um time** (escudo) ou **Confronto** (dois escudos com "×",
-[ShieldIcons](src/components/home/ShieldIcons.tsx)). Passo 2, tudo **obrigatório** (para a Biblioteca ficar
-organizada): time(s), **campeonato** (`TRACKED_LEAGUES` agrupada + "Outra competição…" com texto livre) e
-**temporada**. No confronto também a data (horário opcional).
+[ShieldIcons](src/components/home/ShieldIcons.tsx)). Passo 2: com **um time** basta escolher o time; no
+**confronto** tudo é **obrigatório** (para a Biblioteca ficar organizada): times, **campeonato**
+(`TRACKED_LEAGUES` agrupada + "Outra competição…" com texto livre), **temporada** e data (horário opcional).
 
 - **Temporada** ([seasons.ts](src/utils/seasons.ts)): Brasil, CONMEBOL, Argentina, seleções e Copa do Mundo de
   Clubes usam o **ano** ("2026"); UEFA, ligas e copas europeias e Liga das Nações usam **"2026/27"** (a temporada
@@ -225,9 +225,13 @@ organizada): time(s), **campeonato** (`TRACKED_LEAGUES` agrupada + "Outra compet
   **vazio** e o **elenco completo** dos dois times em `homeSubstitutes`/`awaySubstitutes`
   ([squadToBench](src/utils/squadToBench.ts)). O usuário escolhe os titulares clicando no jogador.
 - **Um time** → `createAnalysisFromTeam`: o time ocupa o lado "casa" (campo vazio + elenco completo) e o lado
-  visitante nasce **sem nome**. ⚠️ **O campo para um time só ainda não foi desenhado**: o editor continua
-  esperando dois times e abre com o lado visitante vazio ("?"). O Lucas decidiu (11/2026) **não mexer no campo
-  agora**: ajustar junto com a refação da tela do campo (um lado do campo ou o campo inteiro para o time).
+  visitante nasce **sem nome**. É assim que as telas a reconhecem: `isSingleTeam(awayTeam)`
+  ([singleTeam.ts](src/utils/singleTeam.ts)). Nela não há **nada do adversário**: sem placar, sem coluna nem troca de
+  time, sem segundo escudo nos cartões, na prévia, nos perfis e em `/s/:token`. O campo continua inteiro.
+- **Campeonato de um time só**: `apiFootballService.getTeamCompetition` (`/leagues?team=…&current=true`, uma consulta,
+  cache de 7 dias; funciona no plano gratuito) + `mainCompetition` ([teamCompetition.ts](src/utils/teamCompetition.ts)):
+  liga nacional antes do estadual e das copas; seleções ficam com a competição acompanhada mais recente; amistosos por
+  último. Se a API falhar, a análise é criada sem campeonato.
 - **Busca de times** (`TeamPicker`): [useTeamSearch](src/hooks/useTeamSearch.ts) espera 250 ms e exige 3 letras;
   `apiFootballService.searchTeamOptions` custa **uma consulta nas 3 primeiras letras** e reaproveita o resultado
   para qualquer termo mais longo, com cache de 7 dias. Só contam times cujo **nome** contém o termo. "Brasil",
@@ -438,8 +442,8 @@ Layout do desktop (redesenho de 11/2026, "versão A" escolhida pelo Lucas no rel
   Salvar** e o X. Sem logo do Zona e **sem botão Highlights** nesta tela (decisão do Lucas): o
   `videoUrl` de `events._meta` continua sendo lido e regravado no salvamento, só não há botão.
 - **Colunas dos times** ([TeamRosterPanel](src/components/analysis/TeamRosterPanel.tsx)), largura
-  `clamp(184px, 13vw, 232px)`: escudo + nome, olho (ocultar time no campo), notas do time; "Em campo",
-  técnico, "Banco". Número em quadrado arredondado ([PlayerBadge](src/components/analysis/PlayerBadge.tsx)),
+  `clamp(184px, 13vw, 232px)`: escudo + nome (notas do time), botão de recolher no canto; "Em campo" com o olho
+  (ocultar time no campo) ao lado, técnico, "Banco". Recolhida, o botão de expandir fica abaixo do escudo e o olho some. Número em quadrado arredondado ([PlayerBadge](src/components/analysis/PlayerBadge.tsx)),
   tracejado no banco. **Sem formação e sem indicativos de gol/cartão/assistência** (decisão do Lucas);
   só o ícone de anotação. Clique simples no banco ainda põe o reserva em campo (comportamento antigo).
 - **Barra acima do campo**, alinhada à largura do campo: abas de cena em pílula (`AnalysisTabs`, só
@@ -453,6 +457,10 @@ pm: `node --test scripts/eraser-hit.test.mjs`); o clique é tratado no contêine
 - **Círculo/elipse** desenhado: o clique é um canto da caixa e o ponteiro o canto oposto (elipse inscrita; **Shift** = círculo perfeito). Tem **só o fundo** (cor do desenho a 20%), sem borda.
 - **Seta/linha vinculada ao jogador**: a seta ou linha com uma **ponta (início ou fim)** sobre uma peça (raio de 0,7x o tamanho da peça; cada ponta é do jogador mais próximo, [playerLinks.ts](src/utils/playerLinks.ts), `npm run test:links`) anda inteira junto quando a peça é arrastada. Se a outra ponta está sobre **outro** jogador (um passe entre dois), arrastar um deles move só a ponta dele (`onShiftArrow`; sem esse callback a seta anda inteira). **Todos os desenhos ficam abaixo das peças** (camada z-30 contra z-40): no modo de desenho as peças não interceptam o ponteiro, então o traço começa por baixo delas; só o campo de texto, ao digitar, fica por cima. O vínculo **não é gravado**: é calculado ao começar o arrasto (então vale para análises antigas) e aplicado ao soltar via `onMoveArrow`/`onUpdateDrawing`; durante o arrasto o `TacticalField` só desenha o deslocamento. Mover o desenho sozinho não afeta o jogador. Guardado como `circle` com `radius` (ao longo do comprimento do campo) e `radiusY` opcional (desenhos antigos sem ele continuam círculos; ver `ellipseRadii`).
 - **Bola**: [SoccerBall.tsx](src/components/icons/SoccerBall.tsx) (bola tradicional no campo e ícone da barra).
+- **Sair sem salvar** ([useLeaveGuard](src/hooks/useLeaveGuard.ts) + [UnsavedChangesModal](src/components/UnsavedChangesModal.tsx)):
+  com alterações, "Voltar" abre Descartar / Voltar / Salvar. O "voltar" do navegador também: como o `BrowserRouter` não
+  tem bloqueio, há uma entrada extra no histórico (`z14Guard`) enquanto existe algo não salvo. Fechar a aba usa o aviso
+  do navegador. Salvar só sai se o salvamento deu certo; descartar apaga o rascunho. Trocar de cena **não** conta como alteração.
 - **Atalhos** ([toolShortcuts.ts](src/utils/toolShortcuts.ts)): V mover, A seta, L linha, R retângulo,
   O círculo, T texto, E borracha, B bola. Ignorados em campos de texto e com janela/menu aberto.
 - **Menu do botão direito** ([PlayerContextMenu](src/components/analysis/PlayerContextMenu.tsx)) na
@@ -495,6 +503,8 @@ longo numa cena: Renomear/Excluir, confirmação dentro do app); campo vertical 
 - **Altura das folhas**: o `EntityModalFrame` (até 640 px) sobe até o topo do elemento
   `data-sheet-anchor` (o campo) e, com o teclado aberto (`visualViewport` menor que a maior altura vista),
   ocupa a área visível inteira. `MobileBottomSheet` (banco antigo) ficou sem uso.
+- **Página compartilhada** (`readOnly`): os modais de time e jogador mostram **só as notas**, sem abas, e **um clique**
+  no jogador (peça ou lista) abre a janela. Jogador sem anotação não abre nada.
 - `/s/:token` e o `Analysis.tsx` antigo usam o mesmo branch: sem `mobileActionsInHeader`, Compartilhar e
   Salvar aparecem ao lado das abas; em leitura não há paleta.
 
@@ -680,3 +690,7 @@ Especificação e wireframes: `Documents/ChatGPT/Zona 14/biblioteca-referencias/
   `localStorage` (`zona14_library_prefs_v1`).
 - Prévia de partida lê `analyses`, `analysis_boards` e `analysis_players` sem chamar `getAnalysis` (que grava "último acesso").
 - Excluir uma partida também tira da Biblioteca as anotações escritas nela; as mídias ligadas só perdem a ligação.
+- Abas: o `PillTabs` dos modais (o fundo da aba ativa desliza) e o conteúdo entra com `z14-entity-fade`.
+- Cartão de partida: "Competição · data" (`MatchMeta`); se não couber, a competição encurta e a data fica inteira.
+  Cartão de jogador: foto em cima, nome na linha de baixo. Análise sem campeonato salvo mostra só a data; ao salvar no
+  editor, o campeonato informado pela API passa a ser gravado.

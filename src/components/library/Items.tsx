@@ -4,6 +4,7 @@ import {
     type AnotacaoItem, type LibraryItem, type MidiaItem, type PartidaItem, type SortKey,
 } from '../../utils/libraryModel';
 import { Checkbox, Crest, PlayerAvatar } from './ui';
+import { isSingleTeam } from '../../utils/singleTeam';
 import { detailText, linkedText, matchTitle, providerLabel, scoreText } from './helpers';
 import { ItemMenu, type MenuEntry } from './Menus';
 
@@ -34,7 +35,7 @@ export function AnalysisCover({ analysis: a }: { analysis: PartidaItem['analysis
             <span className="lib-pitch-teams">
                 <Crest logo={a.home_team_logo} name={a.home_team_name} size={48} />
                 {score && <span className="lib-score z-tnum">{score}</span>}
-                <Crest logo={a.away_team_logo} name={a.away_team_name} size={48} />
+                {!isSingleTeam(a.away_team_name) && <Crest logo={a.away_team_logo} name={a.away_team_name} size={48} />}
             </span>
         </span>
     );
@@ -73,7 +74,7 @@ export function ItemThumb({ item }: { item: LibraryItem }) {
             {a.thumbnail_url ? <img src={a.thumbnail_url} alt="" loading="lazy" decoding="async" /> : (
                 <span className="lib-thumb-crests">
                     <Crest logo={a.home_team_logo} name={a.home_team_name} size={20} />
-                    <Crest logo={a.away_team_logo} name={a.away_team_name} size={20} />
+                    {!isSingleTeam(a.away_team_name) && <Crest logo={a.away_team_logo} name={a.away_team_name} size={20} />}
                 </span>
             )}
         </span>
@@ -122,11 +123,9 @@ export function ItemCard({ item, selected, checked, selectable, partidaTitle, on
                         </span>
                         <span className="bd">
                             <span className="tt">{item.kind === 'partida' ? matchTitle(item.analysis) : item.title}</span>
-                            <span className="mt">
-                                {item.kind === 'partida'
-                                    ? [competitionLabel(item), when].filter(Boolean).join(' · ')
-                                    : [providerLabel(item.media), item.analysisId ? linked : when].join(' · ')}
-                            </span>
+                            {item.kind === 'partida'
+                                ? <MatchMeta competition={competitionLabel(item)} when={when} />
+                                : <span className="mt">{[providerLabel(item.media), item.analysisId ? linked : when].join(' · ')}</span>}
                         </span>
                     </>
                 )}
@@ -134,6 +133,16 @@ export function ItemCard({ item, selected, checked, selectable, partidaTitle, on
             <KindBadge item={item} />
             {selectable && <span className="lib-card-check"><Checkbox checked={checked} onChange={onCheck} label={`Selecionar ${item.title}`} /></span>}
         </li>
+    );
+}
+
+/** "Competição · data" de uma partida: a competição vem antes e, se não couber, é ela que encurta; a data fica sempre inteira. */
+export function MatchMeta({ competition, when }: { competition: string; when: string }) {
+    return (
+        <span className="mt lib-match-meta">
+            {competition && <><span className="c" title={competition}>{competition}</span><span aria-hidden="true">·</span></>}
+            <span className="d">{when}</span>
+        </span>
     );
 }
 

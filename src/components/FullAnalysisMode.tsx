@@ -18,6 +18,7 @@ import { DEFAULT_DRAWING_COLORS, type DrawingColors, type DrawingTool, type Fiel
 import CoachNotesModal from './CoachNotesModal';
 import TeamNotesModal from './analysis/TeamNotesModal';
 import { teamPlayers } from '../utils/teamLibrary';
+import { isSingleTeam } from '../utils/singleTeam';
 
 interface FullAnalysisModeProps {
     currentAnalysisId?: string;
@@ -172,6 +173,8 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
     const [localNotesTeam, setLocalNotesTeam] = useState<'home' | 'away' | null>(null);
     const activeNotesTeam = notesTeam === undefined ? localNotesTeam : notesTeam;
     const openTeamNotes = onNotesTeamChange ?? setLocalNotesTeam;
+    // Análise de um time só: o lado visitante não tem nome e nada do adversário aparece.
+    const singleTeam = isSingleTeam(awayTeamName);
     const [showHomePlayers, setShowHomePlayers] = useState(true);
     const [showAwayPlayers, setShowAwayPlayers] = useState(true);
     const openPlayerSheet = (player: Player, view: PlayerModalView) => {
@@ -180,7 +183,7 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
         else onPlayerDoubleClick(player);
     };
     const mobileSheetExtras = (team: 'home' | 'away') => ({
-        teamSwitch: {
+        teamSwitch: singleTeam ? undefined : {
             active: team,
             onChange: (next: 'home' | 'away') => openTeamNotes(next),
             home: { name: homeTeamName, logo: homeTeamLogo },
@@ -324,8 +327,9 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
         tabsSlot,
         players: playersToRender,
         onPlayerMove: (id: number, pos: { x: number, y: number }) => handlePlayerMove(id, pos),
-        onPlayerClick,
-        onPlayerDoubleClick,
+        // Em leitura não há arrasto: um clique já abre a anotação.
+        onPlayerClick: readOnly ? onPlayerDoubleClick : onPlayerClick,
+        onPlayerDoubleClick: readOnly ? undefined : onPlayerDoubleClick,
         mode: (activeTool === 'select' || activeTool === 'eraser' ? 'move' : activeTool === 'arrow' ? 'draw' : activeTool) as 'move' | 'draw' | 'rectangle' | 'line' | 'circle' | 'text',
         drawings: fieldDrawings,
         onAddDrawing: onAddFieldDrawing,
@@ -526,7 +530,7 @@ export const FullAnalysisMode: React.FC<FullAnalysisModeProps> = ({
                 </div>
             </div>
 
-            {!hideSidePanels && (
+            {!hideSidePanels && !singleTeam && (
                 <TeamRosterPanel
                     {...rosterProps}
                     team="away"

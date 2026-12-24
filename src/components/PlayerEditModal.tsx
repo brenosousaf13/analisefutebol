@@ -94,7 +94,8 @@ function PlayerBody({ player, onClose, onSave, onChange, team, teamBgColor, curr
     const closeMenu = () => { setMenu(false); moreRef.current?.focus(); };
     const hasActions = !readOnly && !!(onSendToBench || onPromoteToStarter || onSubstitute);
     const matches = benchPlayers.filter(p => p.name.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')) || String(p.number).includes(search));
-    const panel = (name: string) => ({ role: 'tabpanel' as const, id: tabsId + '-panel-' + name, 'aria-labelledby': tabsId + '-tab-' + name });
+    // Em leitura só existem as notas: sem a barra de abas.
+    const panel = (name: string) => readOnly ? {} : { role: 'tabpanel' as const, id: tabsId + '-panel-' + name, 'aria-labelledby': tabsId + '-tab-' + name };
 
     useEntityEscape(() => {
         if (editing) { closeEdit(); return true; }
@@ -151,11 +152,11 @@ function PlayerBody({ player, onClose, onSave, onChange, team, teamBgColor, curr
         </header>
         <div className="z14-entity-body mt-3.5">
         <div className={view === 'main' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
-            <div className="shrink-0 px-5 pb-3.5 pt-3.5 sm:px-8"><PillTabs stretch id={tabsId} label="Jogador" value={tab} onChange={value => { setTab(value); if (value === 'library') setLibraryVisited(true); }} tabs={[{ value: 'notes', label: 'Notas' }, { value: 'library', label: 'Biblioteca', disabled: readOnly }]} /></div>
+            {!readOnly && <div className="shrink-0 px-5 pb-3.5 pt-3.5 sm:px-8"><PillTabs stretch id={tabsId} label="Jogador" value={tab} onChange={value => { setTab(value); if (value === 'library') setLibraryVisited(true); }} tabs={[{ value: 'notes', label: 'Notas' }, { value: 'library', label: 'Biblioteca' }]} /></div>}
             <div {...panel('notes')} className={tab === 'notes' ? 'z14-entity-fade flex min-h-0 flex-1 flex-col' : 'hidden'}>
                 <Suspense fallback={<div role="status" className="z-caption flex flex-1 items-center justify-center">Carregando notas…</div>}><RichTextEditor teamName={draft.name} value={note} placeholder="Escreva as notas do jogador. Digite / para inserir uma imagem." onChange={html => { setNote(html); change({ ...draftRef.current, note: isEmptyHtml(html) ? '' : html }); }} readOnly={readOnly} onError={onError} /></Suspense>
             </div>
-            <div {...panel('library')} className={tab === 'library' ? 'z14-entity-fade min-h-0 flex-1 overflow-y-auto' : 'hidden'}>{libraryVisited && !readOnly && <PlayerLibrary player={draft} team={team} currentAnalysisId={currentAnalysisId} currentNote={note} />}</div>
+            {!readOnly && <div {...panel('library')} className={tab === 'library' ? 'z14-entity-fade min-h-0 flex-1 overflow-y-auto' : 'hidden'}>{libraryVisited && <PlayerLibrary player={draft} team={team} currentAnalysisId={currentAnalysisId} currentNote={note} />}</div>}
         </div>
         {view === 'swap' && <div className="z14-entity-fade flex min-h-0 flex-1 flex-col px-5 pb-5 pt-4 sm:px-8">
             <div className="mb-3 flex items-center gap-2">

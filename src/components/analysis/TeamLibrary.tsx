@@ -53,8 +53,8 @@ export default function TeamLibrary({ teamName, teamLogo, currentAnalysisId, cur
         const players = isCurrent ? currentPlayers : data ? teamPlayers(data, item.side) : [];
         return <article key={item.id} className="z-glass overflow-hidden !rounded-lg">
             <button type="button" aria-expanded={openId === item.id} aria-controls={'team-library-' + item.id} onClick={() => { void open(item); }} className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 text-left transition-colors duration-fast hover:bg-z-fill-hover sm:flex-nowrap sm:px-5">
-                <span className="flex shrink-0 items-center gap-2"><TeamLogoImage logoUrl={teamLogo} teamName={teamName} className="h-6 w-6" bareFallback /><span className="z-caption">vs</span><TeamLogoImage logoUrl={item.opponentLogo} teamName={item.opponent} className="h-6 w-6" bareFallback /></span>
-                <span className="min-w-0 flex-1 truncate text-sm font-bold text-z-text">{item.opponent}</span>
+                <span className="flex shrink-0 items-center gap-2"><TeamLogoImage logoUrl={teamLogo} teamName={teamName} className="h-6 w-6" bareFallback />{item.opponent && <><span className="z-caption">vs</span><TeamLogoImage logoUrl={item.opponentLogo} teamName={item.opponent} className="h-6 w-6" bareFallback /></>}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-bold text-z-text">{item.opponent || 'Análise do time'}</span>
                 <span className="z-badge neutral max-w-[170px] truncate">{item.competition || 'Sem competição'}</span>
                 <time className="z-tnum whitespace-nowrap text-xs text-z-text-3" dateTime={item.match_date || item.created_at}>{formatShortDate(item.match_date || item.created_at)}</time>
                 <ChevronDown size={16} className={'shrink-0 text-z-text-3 transition-transform duration-base ' + (openId === item.id ? 'rotate-180' : '')} />

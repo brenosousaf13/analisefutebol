@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 const serviceUrl = new URL('../src/services/apiFootballService.ts', import.meta.url).href;
 registerHooks({
     resolve(specifier, context, nextResolve) {
+        if (context.parentURL?.endsWith('/customMatchService.ts') && specifier === './analysisService') return { url: 'test:analysis-service', shortCircuit: true };
         if (context.parentURL?.includes('/src/') && specifier.startsWith('.') && !/\.[a-z]+$/i.test(specifier)) {
             return nextResolve(`${specifier}.ts`, context);
         }
@@ -15,6 +16,9 @@ registerHooks({
     load(url, context, nextLoad) {
         if (url === 'test:agenda-api') {
             return { format: 'module', source: 'export default { create: () => ({ get: (...args) => globalThis.agendaApi(...args) }) };', shortCircuit: true };
+        }
+        if (url === 'test:analysis-service') {
+            return { format: 'module', source: 'export const analysisService = { createBlankAnalysis: async (type, data) => { globalThis.created = data; return "new-id"; }, setSeason: async (id, season) => { globalThis.createdSeason = season; } };', shortCircuit: true };
         }
         if (url === serviceUrl) {
             return { format: 'module-typescript', source: readFileSync(new URL(url), 'utf8').replace('import.meta.env.VITE_API_FOOTBALL_KEY', '"test-key"'), shortCircuit: true };
@@ -28,6 +32,7 @@ const { apiSeasonLabel, formatSeason, seasonForDate, seasonFormatForLeague, seas
 const { formatDayHeading, formatDayTitle, lastDays, TEAM_GAMES_SEARCH_ENABLED, AGENDA_DATE_NAVIGATION_ENABLED } = await import('../src/utils/agendaDates.ts');
 const { groupGamesByDay, mergeTeamGames } = await import('../src/utils/teamGames.ts');
 const { buildLibraryItems, competitionLabel } = await import('../src/utils/libraryModel.ts');
+const { TRACKED_LEAGUES } = await import('../src/data/trackedLeagues.ts');
 const { FootballPlanError } = await import('../src/services/footballRequestQueue.ts');
 
 const storage = new Map();
@@ -173,4 +178,67 @@ test('the library shows the season and ignores the empty away side of a one-team
     assert.equal(one.season, '2026');
     assert.ok(one.searchText.includes('2026'));
     assert.equal(items.find(item => item.key === 'partida:b').season, '');
+});
+
+const { mainCompetition } = await import('../src/utils/teamCompetition.ts');
+const { createAnalysisFromTeam } = await import('../src/services/customMatchService.ts');
+const comp = (id, name, type, country, year, start, end) => ({
+    league: { id, name, type, logo: '' }, country: { name: country, code: null, flag: null }, seasons: [{ year, start, end, current: true }],
+});
+const FLAMENGO = [
+    comp(624, 'Carioca - 1', 'League', 'Brazil', 2026, '2026-01-10', '2026-03-28'),
+    comp(667, 'Friendlies Clubs', 'Cup', 'World', 2026, '2026-01-01', '2026-12-31'),
+    comp(13, 'CONMEBOL Libertadores', 'Cup', 'World', 2026, '2026-02-03', '2026-11-28'),
+    comp(71, 'Serie A', 'League', 'Brazil', 2026, '2026-01-28', '2026-12-02'),
+];
+
+test('the main competition of a team is its national league, never the state one or a friendly', () => {
+    assert.deepEqual(mainCompetition(FLAMENGO), { name: 'Brasileirão Série A', season: '2026' });
+    assert.equal(mainCompetition([
+        comp(2, 'UEFA Champions League', 'Cup', 'World', 2026, '2026-07-07', '2027-05-29'),
+        comp(39, 'Premier League', 'League', 'England', 2026, '2026-08-21', '2027-05-23'),
+    ]).season, '2026/27');
+    // fora da lista acompanhada: vale a liga de calendário mais longo, com o nome da API
+    assert.deepEqual(mainCompetition([
+        comp(900, 'Regional', 'League', 'Brazil', 2026, '2026-01-10', '2026-03-28'),
+        comp(901, 'Primeira Liga', 'League', 'Portugal', 2026, '2026-08-07', '2027-05-16'),
+    ]), { name: 'Primeira Liga', season: '2026/27' });
+});
+
+test('a national team uses its latest tracked cup, and friendlies only as a last resort', () => {
+    const friendly = comp(10, 'Friendlies', 'Cup', 'World', 2026, '2026-01-01', '2026-12-31');
+    const best = mainCompetition([friendly,
+        comp(9, 'Copa America', 'Cup', 'World', 2024, '2024-06-20', '2024-07-14'),
+        comp(1, 'World Cup', 'Cup', 'World', 2026, '2026-06-11', '2026-07-19')]);
+    assert.deepEqual(best, { name: leagueNames(1), season: '2026' });
+    assert.equal(mainCompetition([friendly]).name, leagueNames(10));
+    assert.equal(mainCompetition([]), null);
+    assert.equal(mainCompetition([{ league: { id: 1, name: 'x', type: 'Cup' }, country: { name: 'World' }, seasons: [] }]), null);
+});
+function leagueNames(id) { return TRACKED_LEAGUES.find(league => league.id === id).name; }
+
+const TEAM = { id: 127, name: 'Flamengo', logo: 'logo/127.png', country: 'Brazil' };
+
+test('a one-team analysis takes the competition from the API, with a single cached request', async () => {
+    const calls = [];
+    globalThis.agendaApi = async (path, { params }) => {
+        calls.push([path, params]);
+        return path === '/leagues' ? reply(FLAMENGO) : reply([{ team: TEAM, players: [{ id: 1, name: 'Rossi', age: 30, number: 1, position: 'Goalkeeper', photo: '' }] }]);
+    };
+    assert.equal((await apiFootballService.getTeamCompetition(127)).name, 'Brasileirão Série A'); // a janela mostra antes de criar
+    const result = await createAnalysisFromTeam({ team: TEAM, date: '2026-11-18' });
+    assert.deepEqual(result, { analysisId: 'new-id', missingSquads: [] });
+    assert.equal(globalThis.created.competition, 'Brasileirão Série A');
+    assert.equal(globalThis.createdSeason, '2026');
+    assert.equal(globalThis.created.awayTeam, '');
+    assert.equal(globalThis.created.homeSubstitutes.length, 1);
+    assert.deepEqual(calls.filter(([path]) => path === '/leagues'), [['/leagues', { team: 127, current: 'true' }]]);
+});
+
+test('without an answer from the API the one-team analysis is still created, just without the competition', async () => {
+    globalThis.agendaApi = async () => reply([], { plan: 'blocked' });
+    const result = await createAnalysisFromTeam({ team: { ...TEAM, id: 9127 }, date: '2026-11-18' });
+    assert.equal(result.analysisId, 'new-id');
+    assert.equal(globalThis.created.competition, undefined);
+    assert.equal(globalThis.createdSeason, undefined);
 });

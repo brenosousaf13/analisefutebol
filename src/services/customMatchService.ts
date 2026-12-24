@@ -19,8 +19,6 @@ export interface CustomMatchInput {
 
 export interface OneTeamInput {
     team: TeamOption;
-    competition: string;
-    season: string;
     /** AAAA-MM-DD */
     date: string;
 }
@@ -80,13 +78,17 @@ export async function createAnalysisFromTeams(input: CustomMatchInput): Promise<
 /**
  * Análise de um time só (por exemplo, para estudar o modelo de jogo). O time ocupa o lado "casa":
  * campo vazio e o elenco completo na lista de reservas. O lado visitante nasce vazio, sem nome.
+ * É assim que as telas reconhecem a análise de um time só (ver utils/singleTeam.ts).
  *
- * ⚠️ O editor ainda espera dois times; o campo para um time só será refeito junto com a tela do
- * campo (decisão do Lucas, 11/2026). Até lá a análise abre no editor atual com o lado visitante vazio.
+ * O campeonato e a temporada vêm da API (o principal que o time disputa agora). Se ela não
+ * responder, a análise é criada sem eles.
  */
 export async function createAnalysisFromTeam(input: OneTeamInput): Promise<CustomMatchResult> {
     const { team } = input;
-    const squad = await apiFootballService.getSquad(team.id).catch(() => []);
+    const [squad, competition] = await Promise.all([
+        apiFootballService.getSquad(team.id).catch(() => []),
+        apiFootballService.getTeamCompetition(team.id).catch(() => null),
+    ]);
 
     const bench = squadToBench(squad, true);
     const analysisId = await analysisService.createBlankAnalysis('analise_completa', {
@@ -94,7 +96,7 @@ export async function createAnalysisFromTeam(input: OneTeamInput): Promise<Custo
         events: [{ type: '_meta', ...goalkeeperMetadata(bench) }],
         matchId: null,
         matchDate: input.date,
-        competition: input.competition,
+        competition: competition?.name,
         homeTeam: team.name,
         awayTeam: '',
         homeTeamLogo: team.logo,
@@ -108,7 +110,7 @@ export async function createAnalysisFromTeam(input: OneTeamInput): Promise<Custo
         homeSubstitutes: bench,
         awaySubstitutes: [],
     });
-    await analysisService.setSeason(analysisId, input.season);
+    await analysisService.setSeason(analysisId, competition?.season);
 
     return { analysisId, missingSquads: squad.length === 0 ? [team.name] : [] };
 }

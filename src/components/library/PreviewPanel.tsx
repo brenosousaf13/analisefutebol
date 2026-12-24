@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, ExternalLink, Share2, X } from 'lucide-react'
 import type { SavedAnalysisSummary } from '../../services/analysisService';
 import { loadPartidaPreview, type PartidaPreview, type PitchPlayer } from '../../services/libraryService';
 import { KIND_LABEL, formatDay, type AnotacaoItem, type LibraryItem, type MidiaItem, type PartidaItem } from '../../utils/libraryModel';
+import { isSingleTeam } from '../../utils/singleTeam';
 import { parseVideoUrl } from '../../utils/mediaEmbed';
 import { playerNoteHtml } from '../../utils/playerNotes';
 import { Crest, PlayerAvatar } from './ui';
@@ -77,7 +78,7 @@ function PartidaLink({ analysis, onClick }: { analysis: SavedAnalysisSummary; on
         <button type="button" className="z-row lib-linkrow" onClick={onClick}>
             <span className="lib-linkrow-crests">
                 <Crest logo={analysis.home_team_logo} name={analysis.home_team_name} size={28} />
-                <Crest logo={analysis.away_team_logo} name={analysis.away_team_name} size={28} />
+                {!isSingleTeam(analysis.away_team_name) && <Crest logo={analysis.away_team_logo} name={analysis.away_team_name} size={28} />}
             </span>
             <span className="nm">
                 <span className="lib-linkrow-t">{matchTitle(analysis)}</span>
@@ -137,8 +138,10 @@ function PartidaPanel({ item, items, menu, previewCache, onClose, onSelectKey, o
                 )}
                 <div className="lib-match-line">
                     <Crest logo={a.home_team_logo} name={a.home_team_name} size={30} />
-                    <span className="t z-tnum">{scoreText(a) ?? '×'}</span>
-                    <Crest logo={a.away_team_logo} name={a.away_team_name} size={30} />
+                    {!isSingleTeam(a.away_team_name) && <>
+                        <span className="t z-tnum">{scoreText(a) ?? '×'}</span>
+                        <Crest logo={a.away_team_logo} name={a.away_team_name} size={30} />
+                    </>}
                 </div>
                 <h2 className="z-title-s lib-h2 lib-match-names">
                     <TeamLink name={a.home_team_name} logo={a.home_team_logo} />

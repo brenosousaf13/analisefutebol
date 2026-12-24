@@ -4,6 +4,7 @@ import { hasConfirmedLineups, hasStartingEleven, isFixtureFinished, isFixtureLiv
 import { todayInBrasilia } from '../utils/agendaDates';
 import { normalizeTeamText, rankTeams, teamNameMatches, teamSearchAliases } from '../utils/teamSearch';
 import { isTrackedFixture } from '../utils/trackedFixtures';
+import { mainCompetition, type TeamCompetition } from '../utils/teamCompetition';
 import type { TeamOption } from '../types/teamOption';
 import { createFootballRequestQueue, FootballPlanError, planWindowError } from './footballRequestQueue';
 import type { ApiFootballResponse, ApiTeam, ApiPlayer, ApiFixture, ApiLineup, ApiCountry, ApiLeague, ApiSquadPlayer, ApiCoach } from '../types/api-football';
@@ -39,6 +40,7 @@ const TEAM_SEARCH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const SQUAD_CACHE_PREFIX = 'zona14_squad_v1_';
 const SQUAD_TTL_MS = 24 * 60 * 60 * 1000;
 const SQUAD_CACHE_MAX_ENTRIES = 30;
+const TEAM_COMPETITION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const TEAM_FIXTURES_PREFIX = 'zona14_team_fixtures_v1_';
 const TEAM_FIXTURES_TTL_MS = 30 * 60 * 1000;
 const TEAM_FIXTURES_LAST = 15;
@@ -597,6 +599,20 @@ export const apiFootballService = {
             if (Object.keys(response.data.errors ?? {}).length) throw new Error('Não foi possível consultar a equipe.');
             const team = response.data.response?.[0]?.team;
             return team ? { id: team.id, name: team.name, country: team.country ?? '' } : null;
+        });
+    },
+
+    /**
+     * Campeonato principal que o time disputa agora (análise livre de um time só). Uma consulta,
+     * guardada por 7 dias. `null` quando a API não conhece nenhum.
+     */
+    async getTeamCompetition(teamId: number): Promise<TeamCompetition | null> {
+        return cachedLookup(`zona14_team_competition_v1_${teamId}`, TEAM_COMPETITION_TTL_MS, async () => {
+            const response = await apiClient.get<ApiFootballResponse<ApiLeague>>('/leagues', { params: { team: teamId, current: 'true' } });
+            if (Object.keys(response.data.errors ?? {}).length || !Array.isArray(response.data.response)) {
+                throw new Error('Não foi possível consultar o campeonato do time.');
+            }
+            return mainCompetition(response.data.response);
         });
     },
 

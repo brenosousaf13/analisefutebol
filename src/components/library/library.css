@@ -77,6 +77,9 @@
 .lib-card-main > .cv, .lib-card-main > .bd, .lib-card-main > .nt { display: block; width: 100%; }
 .lib-card .tt, .lib-card .mt { display: block; }
 .lib-card .tt.has-pill { display: flex; }
+.lib-card .lib-match-meta { display: flex; gap: 5px; }
+.lib-match-meta .c { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lib-match-meta .d { flex: none; }
 .lib-card .cv > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lib-card .kind { pointer-events: none; }
 .lib-card.is-skel { padding: 6px; }
@@ -106,10 +109,11 @@
 
 /* Cartão de anotação (.nt do DS) */
 .lib-card .nt { display: flex; flex-direction: column; aspect-ratio: auto; }
-.lib-note-who { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); color: var(--text); font-weight: 700; min-width: 0; padding-right: 32px; }
+/* Foto em cima, nome na linha de baixo (com a largura toda do cartão) */
+.lib-note-who { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); margin-bottom: 4px; color: var(--text); font-size: 14px; font-weight: 700; min-width: 0; }
 /* Foto do jogador: ~1/3 da largura do cartão */
 .lib-note-who .lib-avatar { flex: 0 0 33%; width: 33% !important; height: auto !important; aspect-ratio: 1 / 1; }
-.lib-note-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-note-name { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Texto da anotação: 6 linhas */
 .lib-note-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; min-height: calc(6 * 1.55em); overflow: hidden; overflow-wrap: anywhere; }
 
@@ -221,7 +225,6 @@
   .lib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }
   .lib-row-menu { display: none; }
   .lib-card-check { display: none; }
-  .lib-note-who { padding-right: 0; }
   .lib-card.is-checked .lib-card-check { display: grid; }
   .lib-pitch-teams { gap: var(--s-2); }
   .lib-pitch-teams > .cr { width: 34px !important; height: 34px !important; font-size: 11px !important; }

@@ -13,7 +13,8 @@ import {
     type PositionGroup, type TeamMatchRow, type TeamPlayer,
 } from '../utils/profileModel';
 import { Crest, MasonryGrid, PlayerAvatar } from '../components/library/ui';
-import { AnalysisCover, ItemCard } from '../components/library/Items';
+import { isSingleTeam } from '../utils/singleTeam';
+import { AnalysisCover, ItemCard, MatchMeta } from '../components/library/Items';
 import { FilterMenu, MobileFilters, ViewMenu, type MenuEntry } from '../components/library/Menus';
 import { useLibraryPrefs } from '../components/library/useLibraryPrefs';
 import PreviewPanel from '../components/library/PreviewPanel';
@@ -27,6 +28,9 @@ type TabKey = 'analises' | 'jogadores' | 'midias';
 
 /* ───────────── partidas ───────────── */
 
+/** Análise de um time só: não há adversário para citar. */
+const SINGLE_TEAM_LABEL = 'Análise do time';
+
 function MatchCard({ row, selected, onSelect }: { row: TeamMatchRow; selected: boolean; onSelect: () => void }) {
     const a = row.analysis;
     return (
@@ -34,8 +38,8 @@ function MatchCard({ row, selected, onSelect }: { row: TeamMatchRow; selected: b
             <button type="button" className="lib-card-main" onClick={onSelect} aria-pressed={selected}>
                 <span className="cv"><AnalysisCover analysis={a} /></span>
                 <span className="bd">
-                    <span className="tt has-pill"><ResultPill result={row.result} /><span className="prof-ellipsis">vs {row.opponent || 'Adversário'}</span></span>
-                    <span className="mt">{[a.competition, a.season, formatDay(a.created_at)].filter(Boolean).join(' · ')}</span>
+                    <span className="tt has-pill"><ResultPill result={row.result} /><span className="prof-ellipsis">{isSingleTeam(a.away_team_name) ? SINGLE_TEAM_LABEL : `vs ${row.opponent || 'Adversário'}`}</span></span>
+                    <MatchMeta competition={[a.competition, a.season].filter(Boolean).join(' · ')} when={formatDay(a.created_at)} />
                 </span>
             </button>
             <span className="kind"><span className="z-badge onmedia"><Swords size={12} />Partida</span></span>
@@ -49,9 +53,11 @@ function MatchRowView({ row, selected, onSelect }: { row: TeamMatchRow; selected
         <button type="button" className={`z-row prof-mrow${selected ? ' on' : ''}`} onClick={onSelect} aria-pressed={selected}>
             <span className="prof-mrow-date z-tnum">{formatDay(a.created_at)}</span>
             <span className="prof-mrow-match">
-                <span className="prof-vs">vs</span>
-                <Crest logo={row.opponentLogo} name={row.opponent} size={30} />
-                <span className="nm">{row.opponent || 'Adversário'}</span>
+                {isSingleTeam(a.away_team_name) ? <span className="nm">{SINGLE_TEAM_LABEL}</span> : <>
+                    <span className="prof-vs">vs</span>
+                    <Crest logo={row.opponentLogo} name={row.opponent} size={30} />
+                    <span className="nm">{row.opponent || 'Adversário'}</span>
+                </>}
                 <ResultPill result={row.result} />
             </span>
             <span className="prof-mrow-comp">{[a.competition, a.season].filter(Boolean).join(' · ') || '—'}</span>

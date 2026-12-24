@@ -15,6 +15,7 @@ import { PitchSvg } from '../components/library/PreviewPanel';
 import { ErrorState } from '../components/library/States';
 import { BackLink, ResultPill, SearchInput, SelectChip } from '../components/profile/ProfileParts';
 import { useAnalysisActions } from '../components/profile/useAnalysisActions';
+import { isSingleTeam } from '../utils/singleTeam';
 import '../components/library/library.css';
 import '../components/profile/profile.css';
 
@@ -66,9 +67,11 @@ function MatchLine({ match }: { match: PlayerMatch }) {
             <span className="z-caption prof-pl-when">{[formatDay(a.created_at), a.competition, a.season].filter(Boolean).join(' · ')}</span>
             <span className="prof-pl-vs">
                 <Crest logo={match.teamLogo} name={match.teamName} size={20} />
-                <span className="x" aria-hidden="true">×</span>
-                <Crest logo={match.opponentLogo} name={match.opponent} size={20} />
-                <span className="t">{match.opponent || 'Adversário'}</span>
+                {isSingleTeam(a.away_team_name) ? <span className="t">{match.teamName}</span> : <>
+                    <span className="x" aria-hidden="true">×</span>
+                    <Crest logo={match.opponentLogo} name={match.opponent} size={20} />
+                    <span className="t">{match.opponent || 'Adversário'}</span>
+                </>}
                 {match.score && <b className="sc z-tnum">{match.score.replace(' × ', ' – ')}</b>}
                 <ResultPill result={match.result} />
             </span>

@@ -32,7 +32,7 @@ const SECTIONS: Section[] = [
         intro: 'Para estudar um time ou montar qualquer confronto, sem depender da agenda.',
         items: [
             <><b>Um time</b> ou <b>Confronto</b> (dois times). Use o botão “+ Análise livre” no topo da Home (só “+” no celular).</>,
-            <><b>Campeonato e temporada</b> são obrigatórios, para a Biblioteca ficar organizada. No confronto, informe também a data.</>,
+            <><b>Campeonato.</b> Com um time só, ele é preenchido sozinho. No confronto, informe o campeonato, a temporada e a data, para a Biblioteca ficar organizada.</>,
             <><b>Titulares.</b> O campo começa vazio com o elenco completo no banco: clique no jogador para colocá-lo em campo.</>,
         ],
     },
@@ -67,7 +67,7 @@ const SECTIONS: Section[] = [
         icon: Share2,
         intro: 'Leve a análise para fora do app.',
         items: [
-            <><b>Salvar.</b> O salvamento é manual: use o botão Salvar antes de sair.</>,
+            <><b>Salvar.</b> O salvamento é manual. Se você sair com alterações, o app pergunta se quer salvar, voltar ou descartar.</>,
             <><b>Baixar.</b> Gera a imagem do campo da cena atual.</>,
             <><b>Compartilhar.</b> Cria um link público (só leitura) que qualquer pessoa abre, sem conta.</>,
         ],

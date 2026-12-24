@@ -297,11 +297,11 @@ test('collective notes: real browser, keyboard, document structure and history',
         assert.ok(await check('document.querySelector("header").style.background.includes("linear-gradient")'));
         if (process.env.NOTES_SCREENSHOTS) { await mkdir(process.env.NOTES_SCREENSHOTS, { recursive: true }); const { data } = await b.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }); await writeFile(join(process.env.NOTES_SCREENSHOTS, 'jogador-desktop.png'), Buffer.from(data, 'base64')); }
     });
-    await subtest('pencil edits name and number without closing notes or losing content', async () => {
-        await b.reset('<p>Anotação preservada</p>', '&player=1'); await b.click('[aria-label="Editar nome e número do jogador"]');
-        await b.key('a', 2); await b.type('Gustavo S.'); await b.click('input[type="number"]'); await b.key('a', 2); await b.type('20'); await b.click('form button[type="submit"]');
+    await subtest('pencil edits the number without closing notes or losing content', async () => {
+        await b.reset('<p>Anotação preservada</p>', '&player=1'); await b.click('[aria-label="Editar número do jogador"]');
+        await b.click('input[type="number"]'); await b.key('a', 2); await b.type('20'); await b.click('form button[type="submit"]');
         await b.waitFor('!document.querySelector("form")');
-        assert.ok(await check('document.querySelector("header").textContent.includes("Gustavo S.")&&document.querySelector("header").textContent.includes("20")'));
+        assert.ok(await check('document.querySelector("header").textContent.includes("20")'));
         assert.equal(await text(), 'Anotação preservada'); assert.equal(await check('document.querySelectorAll("[role=dialog]").length'), 1);
     });
     await subtest('player library shows earlier individual notes and opens complete analysis in a new tab', async () => {

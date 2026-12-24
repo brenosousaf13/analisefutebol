@@ -144,7 +144,7 @@ const FieldLines: React.FC<{ orientation: 'vertical' | 'horizontal' }> = ({ orie
 const TacticalField: React.FC<TacticalFieldProps> = ({
     players,
     onPlayerMove,
-    onPlayerClick: _onPlayerClick,
+    onPlayerClick,
     onPlayerDoubleClick,
     onPlayerTap,
     onPlayerContextMenu,
@@ -1045,6 +1045,8 @@ const TacticalField: React.FC<TacticalFieldProps> = ({
                                     onMouseDown={(e) => !readOnly && handlePlayerMouseDown(e, player)}
                                     onTouchStart={(e) => !readOnly && handlePlayerMouseDown(e, player)}
                                     onTouchEnd={(e) => handlePlayerTouchEnd(e, player)}
+                                    // Leitura (link compartilhado): um clique basta. No editor o clique simples é do arrasto.
+                                    onClick={readOnly && onPlayerClick ? () => onPlayerClick(player) : undefined}
                                     onDoubleClick={() => onPlayerDoubleClick?.(player)}
                                     onContextMenu={!readOnly && onPlayerContextMenu ? (e) => {
                                         e.preventDefault();

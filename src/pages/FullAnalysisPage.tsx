@@ -16,6 +16,7 @@ import NotesModal from '../components/NotesModal';
 import PlayerEditModal, { type PlayerModalView } from '../components/PlayerEditModal';
 import MobileHeaderActions from '../components/analysis/MobileHeaderActions';
 import ShareModal from '../components/ShareModal';
+import UnsavedChangesModal from '../components/UnsavedChangesModal';
 import { FullAnalysisMode } from '../components/FullAnalysisMode';
 import { type ToolType } from '../components/Toolbar';
 import AddEventModal from '../components/AddEventModal';
@@ -32,6 +33,9 @@ import { readAnalysisMetadata, readCoachNotes, eventsWithMetadata, type CoachNot
 import { collectHiddenPhases, hiddenPhasesFor, possessionSplitMetadata, splitLegacyPossession, type HiddenPhases } from '../utils/legacyScenes';
 import { loadAnalysisCoaches } from '../services/analysisCoaches';
 import { normalizeAnalysisPlayers, normalizePlayerGroups } from '../utils/uniquePlayers.ts';
+import { isSingleTeam } from '../utils/singleTeam';
+import { leagueDisplayName } from '../utils/leagueDisplay';
+import { useLeaveGuard } from '../hooks/useLeaveGuard';
 import { updatePlayerDetails, updatePlayerGroupDetails } from '../utils/playerNotes';
 
 function FullAnalysisPage() {
@@ -180,7 +184,8 @@ function FullAnalysisPage() {
                 const f = map.get(fixtureId);
                 if (cancelled || !f) return;
                 if (f.league?.name) {
-                    setMatchInfo(prev => ({ ...prev, competition: f.league.name }));
+                    // O nome salvo vale mais: é o que a Biblioteca mostra, e o salvamento o regrava.
+                    setMatchInfo(prev => ({ ...prev, competition: prev.competition || leagueDisplayName(f.league) }));
                 }
                 if (f.goals?.home != null) setHomeScore(f.goals.home);
                 if (f.goals?.away != null) setAwayScore(f.goals.away);
@@ -483,12 +488,8 @@ function FullAnalysisPage() {
             }
         }
 
+        // Só trocar de cena não é uma alteração: o que foi mexido antes já marcou a análise como não salva.
         setActiveBoardId(newBoardId);
-        setHasUnsavedChanges(true); // Switch implies interaction/view change, usually good to ensure save sync or just manual save. 
-        // Actually, simply switching view shouldn't trigger "Unsaved Changes" flag unless we modified data.
-        // But since we are swapping global state, it's safer to flag it or manage "dirty" states per board.
-        // For now, let's NOT flag it just for reading.
-        // But wait: I just saved the previous board to `boards` state. That IS a change.
     };
 
     // Store default board state temporarily when switching tabs
@@ -579,10 +580,25 @@ function FullAnalysisPage() {
         return () => clearTimeout(timer);
     }, [hasUnsavedChanges, persistDraft]);
 
+    // Sair com alterações não salvas: pergunta se quer salvar, voltar ou descartar.
+    const [leavePromptOpen, setLeavePromptOpen] = useState(false);
+    const { rearm: rearmLeaveGuard, leave: leaveAnalysis } = useLeaveGuard(hasUnsavedChanges, () => setLeavePromptOpen(true));
     const handleCloseAnalysis = () => {
-        if (hasUnsavedChanges) persistDraft();
-        if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
-        else navigate('/biblioteca', { replace: true });
+        if (hasUnsavedChanges) setLeavePromptOpen(true);
+        else leaveAnalysis();
+    };
+    const handleStay = () => {
+        setLeavePromptOpen(false);
+        rearmLeaveGuard();
+    };
+    const handleDiscardAndLeave = () => {
+        setHasUnsavedChanges(false); // cancela o rascunho automático pendente
+        localStorage.removeItem(draftKey);
+        leaveAnalysis();
+    };
+    const handleSaveAndLeave = async () => {
+        if (await handleSave(true)) leaveAnalysis();
+        else handleStay();
     };
 
     const handleAddBoard = () => {
@@ -808,7 +824,7 @@ function FullAnalysisPage() {
         setAutoSaveStatus('saved');
     };
 
-    const handleSave = async () => {
+    const handleSave = async (leaving = false): Promise<boolean> => {
         setSaveStatus('loading');
         try {
             // Must capture current board state before saving
@@ -846,6 +862,8 @@ function FullAnalysisPage() {
                 awayTeam: matchInfo.awayTeam,
                 homeTeamLogo: matchInfo.homeTeamLogo,
                 awayTeamLogo: matchInfo.awayTeamLogo,
+                // Análises antigas de partidas nasceram sem o campeonato: ele entra quando a API o informa.
+                competition: matchInfo.competition || undefined,
                 home_score: homeScore,
                 away_score: awayScore,
 
@@ -926,14 +944,16 @@ function FullAnalysisPage() {
             setHasUnsavedChanges(false);
             localStorage.removeItem(draftKey);
 
-            if (!routeAnalysisId || routeAnalysisId === 'new') {
+            if (!leaving && (!routeAnalysisId || routeAnalysisId === 'new')) {
                 navigate(`/analysis-complete/saved/${savedId}`, { replace: true });
             }
             toast.success('Análise Completa salva!');
+            return true;
         } catch (e) {
             console.error(e);
             toast.error('Erro ao salvar');
             setSaveStatus('idle');
+            return false;
         } finally {
             setTimeout(() => setSaveStatus('idle'), 2000);
         }
@@ -1179,7 +1199,7 @@ function FullAnalysisPage() {
                     onShare={() => setIsShareModalOpen(true)}
                     onDownload={handleDownloadField}
                     isDownloading={isDownloading}
-                    onSave={handleSave}
+                    onSave={() => void handleSave()}
                     isSaving={saveStatus === 'loading'}
                     hasUnsavedChanges={hasUnsavedChanges}
                 />
@@ -1190,7 +1210,7 @@ function FullAnalysisPage() {
                     <IconButton icon={<Share2 className="h-[18px] w-[18px]" />} label="Compartilhar análise" onClick={() => setIsShareModalOpen(true)} />
                     <button
                         type="button"
-                        onClick={handleSave}
+                        onClick={() => void handleSave()}
                         disabled={saveStatus === 'loading'}
                         title={hasUnsavedChanges ? 'Há alterações não salvas' : 'Salvar análise'}
                         className="z-btn primary relative ml-1.5"
@@ -1315,7 +1335,7 @@ function FullAnalysisPage() {
                     onOpenColorPicker={() => setIsColorPickerOpen(true)}
                     onOpenAnalysis={() => setIsAnalysisSidebarOpen(true)}
                     onOpenEvents={() => setIsEventsSidebarOpen(true)}
-                    onSave={handleSave}
+                    onSave={() => void handleSave()}
                     onExport={handleDownloadField}
                     isDownloading={isDownloading}
                     isSaving={saveStatus === 'loading'}
@@ -1487,10 +1507,18 @@ function FullAnalysisPage() {
                     onClose={() => setIsShareModalOpen(false)}
                     analysisId={currentAnalysisId}
                     existingShareToken={shareToken}
-                    analysisTitle={matchInfo.homeTeam + ' vs ' + matchInfo.awayTeam}
+                    analysisTitle={isSingleTeam(matchInfo.awayTeam) ? matchInfo.homeTeam : matchInfo.homeTeam + ' vs ' + matchInfo.awayTeam}
                 />
             )}
 
+            {leavePromptOpen && (
+                <UnsavedChangesModal
+                    onSave={() => void handleSaveAndLeave()}
+                    onStay={handleStay}
+                    onDiscard={handleDiscardAndLeave}
+                    isSaving={saveStatus === 'loading'}
+                />
+            )}
         </AnalysisLayout>
 
         </>

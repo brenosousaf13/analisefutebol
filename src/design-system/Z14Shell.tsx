@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Home, Library, HelpCircle, Sun, Moon, X } from 'lucide-react';
+import { Home, Library, HelpCircle, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { useAppTheme } from './AppTheme';
 import Z14Logo from './Z14Logo';
 import AccountMenu, { AvatarImage, type AccountIdentity } from '../components/account/AccountMenu';
 
@@ -40,7 +39,6 @@ const Z14Shell: React.FC<Props> = ({ search, actions, onHelp, children }) => {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, signOut } = useAuth();
-    const { theme, toggleTheme } = useAppTheme();
     const [popoverOpen, setPopoverOpen] = useState(false);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const accountRef = useRef<HTMLDivElement>(null);
@@ -150,10 +148,6 @@ const Z14Shell: React.FC<Props> = ({ search, actions, onHelp, children }) => {
                     <button type="button" className="z14-rail-btn" disabled={!onHelp} onClick={onHelp} aria-label={onHelp ? 'Ver o tutorial' : 'Ajuda, em breve'}>
                         <HelpCircle size={20} strokeWidth={2} />
                         <span className="z-tip" aria-hidden="true">{onHelp ? 'Ver o tutorial' : 'Ajuda · em breve'}</span>
-                    </button>
-                    <button type="button" className="z14-rail-btn" onClick={toggleTheme} aria-label={theme === 'light' ? 'Usar tema escuro' : 'Usar tema claro'}>
-                        {theme === 'light' ? <Moon size={20} strokeWidth={2} /> : <Sun size={20} strokeWidth={2} />}
-                        <span className="z-tip" aria-hidden="true">{theme === 'light' ? 'Tema escuro' : 'Tema claro'}</span>
                     </button>
                     <div className="z14-account" ref={accountRef}>
                         <button

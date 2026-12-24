@@ -49,7 +49,7 @@ export async function downloadFieldImage(
 
 /** Nome de arquivo seguro a partir do confronto. */
 export function fieldFileName(homeTeam: string, awayTeam: string, suffix?: string): string {
-    const slug = [homeTeam, 'x', awayTeam, suffix]
+    const slug = [homeTeam, awayTeam && 'x', awayTeam, suffix]
         .filter(Boolean)
         .join('-')
         .normalize('NFD')

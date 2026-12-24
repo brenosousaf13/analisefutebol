@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import ThemeToggle from './ThemeToggle';
 import TeamLogoImage from './TeamLogoImage';
 import Z14Logo from '../design-system/Z14Logo';
+import { isSingleTeam } from '../utils/singleTeam';
 
 interface MatchInfo {
     homeTeam: string;
@@ -83,7 +84,22 @@ const Header: React.FC<HeaderProps> = ({ matchInfo, activeTeam, onTeamChange, on
 
             {/* Centro: time, placar, time (no desktop numa cápsula de vidro). As duas metades têm a mesma
                 largura (grade 1fr/auto/1fr), então o placar fica no centro exato da tela. */}
-            {matchInfo ? (
+            {matchInfo && isSingleTeam(matchInfo.awayTeam) ? (
+                // Análise de um time só: escudo e nome, sem placar nem adversário.
+                <div className={`absolute top-1/2 -translate-y-1/2 lg:left-1/2 lg:max-w-[calc(100%-600px)] lg:-translate-x-1/2 ${mobileActions ? 'left-11 max-w-[calc(100%-200px)]' : 'left-1/2 max-w-[calc(100%-96px)] -translate-x-1/2'}`}>
+                    <div className="z14-match-capsule flex items-center lg:h-11">
+                        <button
+                            type="button"
+                            className="flex min-w-0 items-center gap-2 rounded-sm transition-opacity hover:opacity-80"
+                            onClick={() => onHeaderTeamClick?.('home')}
+                            title={`Anotações de ${matchInfo.homeTeam}`}
+                        >
+                            <TeamLogoImage logoUrl={matchInfo.homeTeamLogo} teamName={matchInfo.homeTeam} className="h-6 w-6 shrink-0" />
+                            <span className="truncate text-[13px] font-extrabold text-z-text lg:text-[15px]">{matchInfo.homeTeam}</span>
+                        </button>
+                    </div>
+                </div>
+            ) : matchInfo ? (
                 <div className={`absolute top-1/2 -translate-y-1/2 lg:left-1/2 lg:max-w-[calc(100%-600px)] lg:-translate-x-1/2 2xl:max-w-[calc(100%-560px)] ${mobileActions ? 'left-11' : 'left-1/2 max-w-[calc(100%-96px)] -translate-x-1/2'}`}>
                     <div className="z14-match-capsule grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 lg:h-11 lg:gap-3 lg:px-4">
                         <div className="flex min-w-0 items-center justify-end gap-2 lg:gap-3">

@@ -367,7 +367,8 @@ export default function Library() {
 
                 {/* A prévia acompanha a lista: começa na mesma linha dos cartões. */}
                 <div className={`lib${selected ? ' has-panel' : ''}`}>
-                    <div className="lib-main">{content}</div>
+                    {/* A chave troca com a aba: o conteúdo entra com o mesmo fade dos modais. */}
+                    <div key={url.tab} id={`lib-panel-${url.tab}`} role="tabpanel" aria-labelledby={`lib-tab-${url.tab}`} className="lib-main z14-entity-fade">{content}</div>
                     {selected && (
                         <>
                             <div className="z-scrim lib-panel-backdrop" onClick={closePanel} aria-hidden="true" />
