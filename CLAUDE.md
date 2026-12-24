@@ -694,3 +694,4 @@ Especificação e wireframes: `Documents/ChatGPT/Zona 14/biblioteca-referencias/
 - Cartão de partida: "Competição · data" (`MatchMeta`); se não couber, a competição encurta e a data fica inteira.
   Cartão de jogador: foto em cima, nome na linha de baixo. Análise sem campeonato salvo mostra só a data; ao salvar no
   editor, o campeonato informado pela API passa a ser gravado.
+- "Novo > Análise de partida" (e "Nova análise" nas telas vazias) leva para a Home, que é onde a análise nasce. `NewAnalysisModal` ficou sem uso.

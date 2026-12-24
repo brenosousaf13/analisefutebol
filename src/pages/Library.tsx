@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { AlertTriangle, ChevronDown, Copy, ExternalLink, LayoutGrid, List, Pencil, Search, Trash2, X } from 'lucide-react';
 import AppLayout from '../layouts/AppLayout';
-import NewAnalysisModal from '../components/NewAnalysisModal';
 import { analysisService } from '../services/analysisService';
 import { deleteMedia, getPublicLink, loadLibrary, type LibraryData, type PartidaPreview } from '../services/libraryService';
 import {
@@ -140,7 +139,8 @@ export default function Library() {
     }, [checked, closePanel]);
 
     /* ───── ações ───── */
-    const [newAnalysisOpen, setNewAnalysisOpen] = useState(false);
+    // Análise de partida nasce na Home: pelos jogos do dia ou pela análise livre.
+    const goToNewAnalysis = () => navigate('/');
     const [mediaDialog, setMediaDialog] = useState<{ editing: MidiaItem | null; file: File | null } | null>(null);
     const [pendingDelete, setPendingDelete] = useState<LibraryItem[] | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -284,10 +284,10 @@ export default function Library() {
     let content: React.ReactNode;
     if (status === 'loading') content = <SkeletonList view={prefs.view} />;
     else if (status === 'error') content = <ErrorState onRetry={() => { setStatus('loading'); reload(); }} />;
-    else if (items.length === 0) content = <EmptyAll onNewAnalysis={() => setNewAnalysisOpen(true)} onNewMedia={() => setMediaDialog({ editing: null, file: null })} />;
+    else if (items.length === 0) content = <EmptyAll onNewAnalysis={goToNewAnalysis} onNewMedia={() => setMediaDialog({ editing: null, file: null })} />;
     else if (sorted.length === 0) content = refining
         ? <NoResults query={queryInput} onClear={clearAll} />
-        : <EmptyTab tab={url.tab} mediaAvailable={mediaAvailable} onNewAnalysis={() => setNewAnalysisOpen(true)} onNewMedia={() => setMediaDialog({ editing: null, file: null })} />;
+        : <EmptyTab tab={url.tab} mediaAvailable={mediaAvailable} onNewAnalysis={goToNewAnalysis} onNewMedia={() => setMediaDialog({ editing: null, file: null })} />;
     else content = renderGroups();
 
     return (
@@ -300,7 +300,7 @@ export default function Library() {
                             <h1>Biblioteca</h1>
                             <p className="lib-head-count" aria-live="polite">{countText}</p>
                         </div>
-                        <NewMenu onNewAnalysis={() => setNewAnalysisOpen(true)} onNewMedia={() => setMediaDialog({ editing: null, file: null })} />
+                        <NewMenu onNewAnalysis={goToNewAnalysis} onNewMedia={() => setMediaDialog({ editing: null, file: null })} />
                     </div>
 
                     {status === 'ready' && data?.notesFailed && (
@@ -382,7 +382,6 @@ export default function Library() {
                 </div>
             </div>
 
-            <NewAnalysisModal isOpen={newAnalysisOpen} onClose={() => setNewAnalysisOpen(false)} />
 
             {mediaDialog && (
                 <MediaDialog
